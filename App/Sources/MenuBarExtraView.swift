@@ -649,6 +649,13 @@ private struct GeneratorCard: View {
     @AppStorage("pinGenerator") private var storedPIN = Data()
     @State private var value = ""
     @State private var showGenerator = false
+    @State private var showHistory = false
+    /// A click on the value copied it: a brief "Copied" over the value says so.
+    @State private var copiedFlash = false
+    @State private var flashTask: Task<Void, Never>?
+    /// Folded every time the panel opens: only the header shows until the card is opened.
+    @State private var expanded = false
+    @Environment(\.windowVisible) private var windowVisible
 
     private static let kinds: [GeneratorView.Mode] = [.password, .passphrase, .pin]
     /// Username and SSH key (chosen on the page) show as Password here.
@@ -670,8 +677,24 @@ private struct GeneratorCard: View {
         PanelCard(padding: 12) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Text("Generator").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                    Spacer()
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                            .rotationEffect(.degrees(expanded ? 90 : 0))
+                        Text("Generator").font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(.secondary)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+                    .accessibilityAction { toggleExpanded() }
+                    Spacer(minLength: 4)
+                    // Copy without opening the card: a fresh value straight to the clipboard.
+                    CopyIcon(symbol: "doc.on.doc", help: copyHelp) { copyValue() }
+                    // Choosing a kind also opens the card: that's asking to see one.
+                    KindButtons(kinds: Self.kinds, selection: Binding(get: { kind }, set: { mode in
+                        storedMode = mode.rawValue
+                        if !expanded { toggleExpanded() }
+                    }))
                     Button { showGenerator = true } label: {
                         Image(systemName: "dice").font(.system(size: 12, weight: .medium))
                             .foregroundStyle(showGenerator ? Color.primary : .secondary)
@@ -683,42 +706,98 @@ private struct GeneratorCard: View {
                     .accessibilityLabel(Text("Generator options"))
                     .popover(isPresented: $showGenerator, arrowEdge: .trailing) {
                         GeneratorView(modes: Self.kinds, compact: true) { generated in
-                            withAnimation(.snappy) { value = generated }
+                            withAnimation(.snappy) { value = generated; expanded = true }
                             showGenerator = false
                         }
                     }
                 }
-                // Its own row: three kinds side by side need the card's full width (and longer words in other languages).
-                AppSegmented(options: Self.kinds.map { ($0, $0.title) },
-                             selection: Binding(get: { kind }, set: { storedMode = $0.rawValue }))
-                    .accessibilityLabel(Text("Generator"))
-                    .controlSize(.small)
-                ColoredSecret(value: value, separator: kind == .passphrase ? phrase.separator : nil)
-                    .font(.system(size: 13, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // A click anywhere on the header's background (not its buttons) opens or folds the card.
+                .contentShape(.rect)
+                .onTapGesture { toggleExpanded() }
+                .help(expanded ? Text("Hide generated value") : Text("Show generated value"))
+                if expanded {
+                    // A click on the value copies it.
+                    Button {
+                        copyValue()
+                        flashCopied()
+                    } label: {
+                        ColoredSecret(value: value, separator: kind == .passphrase ? phrase.separator : nil)
+                            .font(.system(size: 13, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .opacity(copiedFlash ? 0.25 : 1)
+                            .overlay {
+                                if copiedFlash {
+                                    Label("Copied to clipboard", systemImage: "checkmark.circle.fill")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(.primary)
+                                        .padding(.horizontal, 10).padding(.vertical, 4)
+                                        .background(.regularMaterial, in: .capsule)
+                                        .overlay(Capsule().strokeBorder(Color.menuEdge))
+                                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                                }
+                            }
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.link)
+                    .help(Text(copyHelp))
                     // Name first: VoiceOver on macOS reads a value before the name.
                     .accessibilityLabel(generatedName + Text(verbatim: ", \(value)"))
-                    .accessibilityAddTraits(.isStaticText)
-                HStack(spacing: 6) {
-                    if kind == .pin {
-                        Text("\(value.count) digits").font(.system(size: 11)).foregroundStyle(.secondary)
-                    } else {
-                        StrengthMeter(bits: kind == .passphrase ? phrase.entropyBits : password.entropyBits)
-                    }
-                    Spacer(minLength: 8)
-                    CopyIcon(symbol: "arrow.clockwise", help: regenerateHelp) { regenerate() }
-                    CopyIcon(symbol: "doc.on.doc", help: copyHelp) {
-                        model.copy(value, label: GeneratorView.copyLabel(kind: kind.rawValue))
+                    .accessibilityHint(Text(copyHelp))
+                    HStack(spacing: 6) {
+                        if kind == .pin {
+                            Text("\(value.count) digits").font(.system(size: 11)).foregroundStyle(.secondary)
+                        } else {
+                            StrengthMeter(bits: kind == .passphrase ? phrase.entropyBits : password.entropyBits)
+                        }
+                        Spacer(minLength: 8)
+                        Button { showHistory = true } label: {
+                            Image(systemName: "clock.arrow.circlepath").font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(showHistory ? Color.primary : .secondary)
+                                .frame(width: 28, height: 28)
+                                .background(Color.primary.opacity(showHistory ? 0.12 : 0.06), in: .circle)
+                        }
+                        .buttonStyle(.hover)
+                        .help(Text("Generator history"))
+                        .accessibilityLabel(Text("Generator history"))
+                        .popover(isPresented: $showHistory, arrowEdge: .trailing) {
+                            MenuGeneratorHistory { showHistory = false }.environment(model)
+                        }
+                        CopyIcon(symbol: "arrow.clockwise", help: regenerateHelp) { regenerate() }
                     }
                 }
             }
         }
         .onAppear(perform: regenerate)
+        // The panel stays built while it's closed: fold the card (and start a fresh value) each time it opens.
+        .onChange(of: windowVisible) { _, visible in
+            if visible { expanded = false; regenerate() }
+        }
         .onChange(of: storedMode) { regenerate() }
         // Options changed in the popover (or the Generator page): follow them.
         .onChange(of: storedPassword) { if kind == .password { regenerate() } }
         .onChange(of: storedPassphrase) { if kind == .passphrase { regenerate() } }
         .onChange(of: storedPIN) { if kind == .pin { regenerate() } }
+    }
+
+    /// Copies the shown value and keeps it in the generator history (the same one as the Generator page).
+    private func copyValue() {
+        model.copy(value, label: GeneratorView.copyLabel(kind: kind.rawValue))
+        model.rememberGenerated(value, kind: kind.rawValue)
+    }
+
+    private func flashCopied() {
+        flashTask?.cancel()
+        withAnimation(.snappy(duration: 0.18)) { copiedFlash = true }
+        flashTask = Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { copiedFlash = false }
+        }
+    }
+
+    private func toggleExpanded() {
+        withAnimation(.snappy(duration: 0.22)) { expanded.toggle() }
     }
 
     private var generatedName: Text {
@@ -750,6 +829,133 @@ private struct GeneratorCard: View {
             case .pin: value = pin.generate()
             default: value = password.generate()
             }
+        }
+    }
+}
+
+/// The generator history (values copied or used, newest first; memory only, cleared on lock). A click copies one.
+private struct MenuGeneratorHistory: View {
+    @Environment(AppModel.self) private var model
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("History").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if !model.generatorHistory.isEmpty {
+                    Button("Clear") { model.generatorHistory.removeAll() }
+                        .buttonStyle(.appSecondarySmall)
+                }
+            }
+            .padding(.horizontal, 14).frame(height: 40)
+            if model.generatorHistory.isEmpty {
+                VStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath").font(.system(size: 20)).foregroundStyle(.tertiary)
+                    Text("Nothing yet").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                    Text("Values you copy or use appear here until the vault locks.")
+                        .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                .padding(20).frame(maxWidth: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(model.generatorHistory) { entry in
+                            MenuHistoryRow(entry: entry) {
+                                model.copy(entry.value, label: GeneratorView.copyLabel(kind: entry.kind))
+                                dismiss()
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 6).padding(.bottom, 6)
+                }
+                .frame(maxHeight: 320)
+            }
+        }
+        .frame(width: 320)
+    }
+}
+
+private struct MenuHistoryRow: View {
+    let entry: AppModel.GeneratedEntry
+    let copy: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: copy) {
+            HStack(spacing: 8) {
+                Image(systemName: entry.kind == "username" ? "person" : entry.kind == "passphrase" ? "text.quote"
+                      : entry.kind == "pin" ? "number" : "key")
+                    .font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: entry.value).font(.system(size: 12, design: .monospaced))
+                        .lineLimit(1).truncationMode(.middle)
+                    HStack(spacing: 4) {
+                        if let site = entry.site {
+                            Text(verbatim: site).lineLimit(1).truncationMode(.middle)
+                            Text(verbatim: "·")
+                        }
+                        Text(entry.date, format: .relative(presentation: .named))
+                    }
+                    .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "doc.on.doc").font(.system(size: 11)).foregroundStyle(.secondary)
+                    .opacity(hovering ? 1 : 0)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(Color.primary.opacity(hovering ? 0.06 : 0), in: .rect(cornerRadius: 8, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(Text("Copy"))
+    }
+}
+
+/// Password, Phrase, PIN as one joined triple button: rounded outside, straight edges between the segments.
+private struct KindButtons: View {
+    let kinds: [GeneratorView.Mode]
+    @Binding var selection: GeneratorView.Mode
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = scheme == .dark
+        HStack(spacing: 0) {
+            ForEach(Array(kinds.enumerated()), id: \.element) { index, kind in
+                let selected = kind == selection
+                if index > 0 {
+                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1)
+                }
+                Button { selection = kind } label: {
+                    Text(title(kind))
+                        .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(selected ? (dark ? Color.white.opacity(0.16) : Color.white) : .clear)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .pointerStyle(.link)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .fixedSize()
+        .background(dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+        .clipShape(.rect(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Generator"))
+    }
+
+    /// Short names: the header has little room. "Phrase" rather than the full "Passphrase".
+    private func title(_ kind: GeneratorView.Mode) -> LocalizedStringKey {
+        switch kind {
+        case .passphrase: "Phrase"
+        case .pin: "PIN"
+        default: "Password"
         }
     }
 }
