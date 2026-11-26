@@ -764,6 +764,7 @@ final class AppModel {
     /// Brings the app forward and opens Settings (from the menu bar, the palette, the account menu).
     func showSettings(_ pane: SettingsView.Pane? = nil) {
         UserDefaults.standard.set((pane ?? .general).rawValue, forKey: SettingsView.paneKey)
+        MenuBarOpener.close() // the menu bar panel would float over the window
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
         openSettingsAction()
@@ -887,6 +888,7 @@ final class AppModel {
     /// Shows the main window, e.g. after a palette command run from another app — reopening it if it was closed, and
     /// back in the Dock if it was waiting in the menu bar.
     func bringToFront() {
+        MenuBarOpener.close() // the menu bar panel would float over the window
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
         openMainWindowAction()

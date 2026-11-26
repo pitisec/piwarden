@@ -149,6 +149,11 @@ enum MenuBarOpener {
         return panel.map { $0.isVisible && !$0.isMiniaturized } ?? false
     }
 
+    /// Puts the panel away, e.g. when the vault window or Settings opens from it: otherwise it stays on top of them.
+    static func close() {
+        if let panel, panel.isVisible { panel.orderOut(nil) }
+    }
+
     @discardableResult
     static func open() -> Bool {
         guard let item = statusItem() else { return false }
