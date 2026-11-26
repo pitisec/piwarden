@@ -68,12 +68,26 @@ struct AccountAvatar: View {
     var body: some View {
         let tint = AccountIdentity.tint(account, among: model.accounts)
         let letters = AccountIdentity.initials(account, among: model.accounts)
+        let syncFailed = model.session(for: account.id)?.lastSyncError != nil
         Text(verbatim: letters)
             .font(.system(size: size * (letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
             .foregroundStyle(Color.primary.opacity(0.85))
             .frame(width: size, height: size)
             .background(Circle().fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
             .overlay(Circle().strokeBorder(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
+            // Couldn't sync: the badge goes grey and faded, with a yellow exclamation mark at the top.
+            .grayscale(syncFailed ? 1 : 0)
+            .opacity(syncFailed ? 0.55 : 1)
+            .overlay(alignment: .topTrailing) {
+                if syncFailed {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.black, Color(.sRGB, red: 1, green: 0.8, blue: 0, opacity: 1))
+                        .font(.system(size: max(9, size * 0.42), weight: .bold))
+                        .background(Circle().fill(Color.windowBase).padding(-1))
+                        .offset(x: size * 0.12, y: -size * 0.12)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if showsLock, !model.isUnlocked(account.id) {
                     Image(systemName: "lock.fill")
