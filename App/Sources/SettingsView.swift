@@ -265,11 +265,43 @@ struct AccountDetailsSheet: View {
 
 // MARK: General
 
+/// One choice of window background: a small circle painted with the theme's glows, ringed when chosen.
+private struct BackdropSwatch: View {
+    let theme: BackdropTheme
+    let selected: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            let glows = theme.glows
+            Circle()
+                .fill(AngularGradient(colors: [glows[0], glows[1], glows[2], glows[3], glows[0]], center: .center))
+                .overlay(Circle().fill(RadialGradient(colors: [glows[4].opacity(0.9), .clear], center: .center,
+                                                      startRadius: 0, endRadius: 9)))
+                .overlay(Circle().strokeBorder(Color.primary.opacity(theme == .none ? 0.25 : 0.12), lineWidth: 0.5))
+                .overlay {
+                    if theme == .none {
+                        Image(systemName: "circle.slash").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 20, height: 20)
+                .padding(2)
+                .overlay(Circle().strokeBorder(selected ? Color.primary.opacity(0.7) : .clear, lineWidth: 1.5))
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .help(Text(theme.name))
+        .accessibilityLabel(Text(theme.name))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @State private var selectedAppearance = AppearanceSetting.current
     @AppStorage(Pref.fullDoorAnimation) private var fullDoorAnimation = false
+    @AppStorage(Pref.backdrop) private var backdrop = BackdropTheme.pastel
     @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
     @State private var autoFillOn: Bool?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -307,6 +339,13 @@ private struct GeneralSettings: View {
                     }
                     .onChange(of: appearance) { _, value in
                         if selectedAppearance != value { selectedAppearance = value }
+                    }
+                }
+                LabeledContent("Glow color") {
+                    HStack(spacing: 6) {
+                        ForEach(BackdropTheme.allCases) { theme in
+                            BackdropSwatch(theme: theme, selected: backdrop == theme) { backdrop = theme }
+                        }
                     }
                 }
                 LabeledContent {
