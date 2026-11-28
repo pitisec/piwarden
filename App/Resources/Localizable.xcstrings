@@ -104863,6 +104863,16 @@
           }
         }
       }
+    },
+    "Couldn't sync": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zsynchronizować"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
