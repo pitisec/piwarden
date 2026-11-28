@@ -31,6 +31,9 @@ struct UnlockView: View {
     /// Asks the password field to take the keyboard. A plain flag, because a FocusState that no view is
     /// attached to with `.focused(_:)` ignores every write, so the request never reached the field.
     @State private var focused = false
+    /// The vault door: the Classic lock screen only (Transparent: the blurred desktop and the field on a card).
+    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
+    private var showDoor: Bool { LockScreenStyle.showsDoor(style: lockScreen) }
 
     var body: some View {
         GeometryReader { geo in
@@ -41,10 +44,12 @@ struct UnlockView: View {
 
             ZStack {
                 // A layer over the (empty, locked) vault: frosted, then the door's own room on top.
-                Rectangle().fill(.ultraThinMaterial)
+                LockBackdrop()
 
-                VaultDoorStage(radius: radius, center: center, typed: frozen?.typed ?? password.count, turns: turns,
-                               busy: frozen?.busy ?? model.isBusy, errorAt: errorAt, openedAt: model.unlockOpenedAt, closedAt: model.lockClosedAt)
+                if showDoor {
+                    VaultDoorStage(radius: radius, center: center, typed: frozen?.typed ?? password.count, turns: turns,
+                                   busy: frozen?.busy ?? model.isBusy, errorAt: errorAt, openedAt: model.unlockOpenedAt, closedAt: model.lockClosedAt)
+                }
 
                 DoorCore(password: $password, focused: $focused, pinMode: pinMode, hasPIN: hasPIN,
                          accountDoor: model.accountDoor != nil,
@@ -52,7 +57,16 @@ struct UnlockView: View {
                          switchMode: { usePassword.toggle(); password = ""; model.errorMessage = nil; focused = true },
                          submit: submit)
                     .shake(on: errorAt)
-                    .frame(width: radius * DoorGeometry.core * 2 * 0.84)
+                    .frame(width: showDoor ? radius * DoorGeometry.core * 2 * 0.84 : 280)
+                    // Without the door the field sits on a card of its own, so it reads on any wallpaper.
+                    .padding(showDoor ? 0 : 22)
+                    .background {
+                        if !showDoor {
+                            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.regularMaterial)
+                                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+                                .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
+                        }
+                    }
                     .position(center)
                     .opacity(hubHidden ? 0 : 1)
                     .scaleEffect(hubHidden ? 0.9 : 1)
