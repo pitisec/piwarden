@@ -104863,6 +104863,76 @@
           }
         }
       }
+    },
+    "Hide generated value": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj wygenerowaną wartość"
+          }
+        }
+      }
+    },
+    "Show generated value": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż wygenerowaną wartość"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozwinięte"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwinięte"
+          }
+        }
+      }
+    },
+    "Phrase": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fraza"
+          }
+        }
+      }
+    },
+    "Copied to clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowano do schowka"
+          }
+        }
+      }
+    },
+    "Generator options: length, characters and more": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcje generatora: długość, znaki i więcej"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
