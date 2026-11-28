@@ -517,6 +517,7 @@ private struct BrowserSettings: View {
     @AppStorage(Pref.browserAutoShow) private var autoShow = true
     @AppStorage(Pref.browserUnlock) private var unlockIn = "window"
     @AppStorage(Pref.browserCopyTotpAfterFill) private var copyTotpAfterFill = false
+    @AppStorage(Pref.notchSiteHint) private var notchSiteHint = false
     @AppStorage(Pref.browserApprovalSeconds) private var approvalSeconds = 600
     /// The browsers on this Mac and whether each is connected. Read from the manifests on disk; refreshed after a connect.
     @State private var states: [String: NativeHost.State] = [:]
@@ -560,6 +561,12 @@ private struct BrowserSettings: View {
                     .disabled(!browserEnabled)
                 Toggle("Copy one-time code after filling a login", isOn: $copyTotpAfterFill)
                     .disabled(!browserEnabled)
+                Toggle(isOn: $notchSiteHint) {
+                    Text("Show in the notch when a site has a saved login")
+                    Text("For 4 seconds when a tab opens or comes forward, with the logins' names and usernames. Never while access or an approval is showing. Chrome, Brave and other Chromium browsers.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .disabled(!browserEnabled)
                 Picker("Ask before filling", selection: $approvalSeconds) {
                     Text("Every time").tag(0)
                     Text("Once per minute").tag(60)

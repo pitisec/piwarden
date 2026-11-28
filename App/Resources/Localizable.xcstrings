@@ -130472,6 +130472,88 @@
           }
         }
       }
+    },
+    "Show in the notch when a site has a saved login": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuj w notchu, że masz zapisany login dla strony"
+          }
+        }
+      }
+    },
+    "For 4 seconds when a tab opens or comes forward, with the logins' names and usernames. Never while access or an approval is showing. Chrome, Brave and other Chromium browsers.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przez 4 sekundy, gdy karta się wczyta lub przejdzie na wierzch, z nazwami loginów i użytkownikami. Nigdy, gdy widać dostęp lub prośbę o zgodę. Chrome, Brave i inne przeglądarki oparte na Chromium."
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i jeszcze %lld"
+          }
+        }
+      }
+    },
+    "%lld saved logins in Triwarden": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld saved login in Triwarden"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld saved logins in Triwarden"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zapisany login w Triwardenie"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zapisane loginy w Triwardenie"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zapisanych loginów w Triwardenie"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zapisanego loginu w Triwardenie"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

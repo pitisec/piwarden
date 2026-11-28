@@ -281,6 +281,10 @@ final class CLIBridge {
                 if da != db { return da > db }
                 return a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
+            if request.activeTab == true, !ordered.isEmpty, Self.browserIsFront(request.browser) {
+                model.notch?.showSiteHint(host: host.hasPrefix("www.") ? String(host.dropFirst(4)) : host,
+                                          logins: ordered.map { .init(name: $0.name, detail: $0.username ?? "") })
+            }
             return .list(ordered.map {
                 CLIResponse.Row(id: $0.id, name: $0.name, detail: $0.username ?? "", totpPeriod: $0.totp?.period,
                                 icon: Self.iconPNG(for: $0, model: model),
@@ -599,6 +603,12 @@ final class CLIBridge {
     // MARK: Lookup
 
     struct Message: Error { let text: String }
+
+    /// The browser that asked is the front app, so a tab loading in a background window doesn't note its site.
+    private static func browserIsFront(_ bundleID: String?) -> Bool {
+        guard let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return front == bundleID || ForegroundContext.browsers[front] != nil
+    }
 
     static func matches(_ item: VaultItem, _ q: String) -> Bool {
         item.name.localizedCaseInsensitiveContains(q) || (item.username?.localizedCaseInsensitiveContains(q) ?? false)
