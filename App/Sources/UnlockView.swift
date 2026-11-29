@@ -51,27 +51,31 @@ struct UnlockView: View {
                                    busy: frozen?.busy ?? model.isBusy, errorAt: errorAt, openedAt: model.unlockOpenedAt, closedAt: model.lockClosedAt)
                 }
 
-                DoorCore(password: $password, focused: $focused, pinMode: pinMode, hasPIN: hasPIN,
-                         accountDoor: model.accountDoor != nil,
-                         touchIDReady: unlockUIReady && !hubHidden && windowIsInteractive,
-                         switchMode: { usePassword.toggle(); password = ""; model.errorMessage = nil; focused = true },
-                         submit: submit)
+                // The hub's controls; with the door they sit at its centre (Classic), without it in the middle of the window.
+                let core = DoorCore(password: $password, focused: $focused, pinMode: pinMode, hasPIN: hasPIN,
+                                    accountDoor: model.accountDoor != nil,
+                                    touchIDReady: unlockUIReady && !hubHidden && windowIsInteractive,
+                                    switchMode: { usePassword.toggle(); password = ""; model.errorMessage = nil; focused = true },
+                                    submit: submit)
                     .shake(on: errorAt)
-                    .frame(width: showDoor ? radius * DoorGeometry.core * 2 * 0.84 : 280)
-                    // Without the door the field sits on a card of its own, so it reads on any wallpaper.
-                    .padding(showDoor ? 0 : 22)
-                    .background {
-                        if !showDoor {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.regularMaterial)
-                                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-                                .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
-                        }
+
+                if showDoor {
+                    core
+                        .frame(width: radius * DoorGeometry.core * 2 * 0.84)
+                        .position(center)
+                        .opacity(hubHidden ? 0 : 1)
+                        .scaleEffect(hubHidden ? 0.9 : 1)
+                        .blur(radius: hubHidden ? 6 : 0)
+                        .animation(.easeOut(duration: 0.25), value: assembling)
+                } else {
+                    // Transparent: the field and, just under it, who is unlocking, together in the middle of the window.
+                    VStack(spacing: 22) {
+                        core.frame(width: 280)
+                        accountFooter.opacity(opening ? 0 : 1)
                     }
-                    .position(center)
+                    .position(x: size.width / 2, y: size.height / 2)
                     .opacity(hubHidden ? 0 : 1)
-                    .scaleEffect(hubHidden ? 0.9 : 1)
-                    .blur(radius: hubHidden ? 6 : 0)
-                    .animation(.easeOut(duration: 0.25), value: assembling)
+                }
 
                 // An SSH signature brought the window forward: say who is waiting, and offer a way to refuse.
                 if let request = model.sshAgent?.unlockRequest {
@@ -84,23 +88,12 @@ struct UnlockView: View {
                         .transition(.opacity)
                 }
 
-                VStack(spacing: 10) {
-                    // Above the account pill (was under the hub).
-                    if model.accountDoor == nil {
-                        HStack(spacing: 4) {
-                            Text("Not you?").foregroundStyle(.secondary)
-                            Button("Log out") { model.confirmLogOut(model.unlockTarget?.id) }
-                                .buttonStyle(.plain).foregroundStyle(.primary).underline()
-                        }
-                        .font(.system(size: 11))
-                    }
-                    // Account pill.
-                    AccountLine()
-                        .padding(.horizontal, 24)
+                if showDoor {
+                    accountFooter
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 20)
+                        .opacity(opening ? 0 : 1)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, 20)
-                .opacity(opening ? 0 : 1)
             }
             // The calm unlock fades the controls quickly, then the gate's plates (which don't carry them) cover the door.
             .animation(.easeIn(duration: model.unlockOpenedAt == nil ? AppModel.gateFade : 0.28), value: opening)
@@ -159,6 +152,23 @@ struct UnlockView: View {
         .onChange(of: password) { _, typed in if !typed.isEmpty, model.errorMessage != nil { model.errorMessage = nil } }
         .onChange(of: password.count) { _, count in model.doorDial.typed = count }
         .onChange(of: turns) { _, turns in model.doorDial.turns = turns }
+    }
+
+    /// "Not you? Log out" (all accounts only) above the account pill.
+    private var accountFooter: some View {
+        VStack(spacing: 10) {
+            if model.accountDoor == nil {
+                HStack(spacing: 4) {
+                    Text("Not you?").foregroundStyle(.secondary)
+                    Button("Log out") { model.confirmLogOut(model.unlockTarget?.id) }
+                        .buttonStyle(.plain).foregroundStyle(.primary).underline()
+                }
+                .font(.system(size: 11))
+            }
+            // Account pill.
+            AccountLine()
+                .padding(.horizontal, 24)
+        }
     }
 
     private var hasPIN: Bool { model.unlockTarget.map { model.isPINEnabled($0.id) } ?? false }

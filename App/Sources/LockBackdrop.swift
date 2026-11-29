@@ -20,6 +20,7 @@ struct LockBackdrop: View {
         ZStack {
             BehindWindowBlur()
             (scheme == .dark ? Color.black.opacity(0.28) : Color.white.opacity(0.22))
+                .allowsHitTesting(false) // clicks reach the blur, which drags the window
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -29,7 +30,7 @@ struct LockBackdrop: View {
 /// `NSVisualEffectView` blending with what's behind the window: SwiftUI's materials only blur the window's own content.
 private struct BehindWindowBlur: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
+        let view = WindowDragEffectView()
         view.blendingMode = .behindWindow
         view.material = .fullScreenUI
         view.state = .active // stays blurred when the window isn't key
@@ -37,6 +38,13 @@ private struct BehindWindowBlur: NSViewRepresentable {
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
+/// The window has no title bar and drags from its toolbar strip, which this blur covers on the lock screen: its empty
+/// areas move the window instead (as the command palette's background does). The click stays here, so it never reaches
+/// the vault underneath, and the window doesn't become movable by its background once the vault is open.
+private final class WindowDragEffectView: NSVisualEffectView {
+    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
 }
 
 /// The look of the lock screen (Settings › General › Lock screen).
