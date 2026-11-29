@@ -407,12 +407,8 @@ struct VaultView: View {
         .sheet(isPresented: Binding(get: { model.renamingFolder != nil }, set: { if !$0 { model.renamingFolder = nil } })) {
             if let path = model.renamingFolder { RenameFolderSheet(path: path) }
         }
-        // Another account in focus: a folder it doesn't have isn't in the sidebar any more, so go back to All Items.
-        .onChange(of: model.focusedAccountID) {
-            guard case .folder(let open) = section,
-                  !model.visibleFolders.contains(where: { $0.name == open || $0.name.hasPrefix(open + "/") }) else { return }
-            section = .section(.all)
-        }
+        // Its own modifier: inline, this chain is past the compiler's type-check budget on CI (Xcode 26).
+        .modifier(FolderFocusReset(section: $section))
         // A renamed folder that's open in the sidebar stays open under its new name.
         .onChange(of: model.renamedFolder?.new) {
             guard let rename = model.renamedFolder, case .folder(let open) = section,
@@ -4844,3 +4840,16 @@ private struct APIKeyNavigation: ViewModifier {
     }
 }
 
+/// Another account in focus: an open folder it doesn't have isn't in the sidebar any more, so go back to All Items.
+private struct FolderFocusReset: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var section: SidebarSelection
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.focusedAccountID) {
+            guard case .folder(let open) = section,
+                  !model.visibleFolders.contains(where: { $0.name == open || $0.name.hasPrefix(open + "/") }) else { return }
+            section = .section(.all)
+        }
+    }
+}
