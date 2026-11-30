@@ -19,8 +19,11 @@ struct LockBackdrop: View {
     private var transparent: some View {
         ZStack {
             BehindWindowBlur()
+            // The wash takes the clicks the controls on top don't, so none reach the vault underneath, and drags the
+            // window from them: the window has no title bar and moves from its toolbar strip, which this covers.
             (scheme == .dark ? Color.black.opacity(0.28) : Color.white.opacity(0.22))
-                .allowsHitTesting(false) // clicks reach the blur, which drags the window
+                .contentShape(.rect)
+                .gesture(WindowDragGesture())
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -30,7 +33,7 @@ struct LockBackdrop: View {
 /// `NSVisualEffectView` blending with what's behind the window: SwiftUI's materials only blur the window's own content.
 private struct BehindWindowBlur: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = WindowDragEffectView()
+        let view = ClickThroughEffectView()
         view.blendingMode = .behindWindow
         view.material = .fullScreenUI
         view.state = .active // stays blurred when the window isn't key
@@ -40,11 +43,9 @@ private struct BehindWindowBlur: NSViewRepresentable {
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
-/// The window has no title bar and drags from its toolbar strip, which this blur covers on the lock screen: its empty
-/// areas move the window instead (as the command palette's background does). The click stays here, so it never reaches
-/// the vault underneath, and the window doesn't become movable by its background once the vault is open.
-private final class WindowDragEffectView: NSVisualEffectView {
-    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+/// Only draws: as an AppKit view it would otherwise win the hit test over the SwiftUI controls on top of it.
+private final class ClickThroughEffectView: NSVisualEffectView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// The look of the lock screen (Settings › General › Lock screen).
@@ -52,7 +53,7 @@ enum LockScreenStyle: String, CaseIterable {
     /// As in the original Triwarden: a frosted layer over the empty vault, the vault door (with its optional full
     /// animation), and the gate's plates closing and parting.
     case classic
-    /// The desktop blurred behind the window and the unlock field on a card, no vault door. It comes and goes at once,
+    /// The desktop blurred behind the window and the unlock field on it, no vault door. It comes and goes at once,
     /// with no animation: quicker, and lighter on the CPU and GPU.
     case transparent
 
