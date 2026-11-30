@@ -733,7 +733,9 @@ private struct GeneratorCard: View {
                                         .padding(.horizontal, 10).padding(.vertical, 4)
                                         // A solid pill, not a material: a material appearing inside the panel made the
                                         // whole panel's glass redraw lighter while the note showed.
-                                        .background(Color(nsColor: .controlBackgroundColor), in: .capsule)
+                                        .background(Color.adaptive(light: Color(red: 0xC0 / 255, green: 0xC0 / 255, blue: 0xC0 / 255),
+                                                                   dark: Color(red: 0x56 / 255, green: 0x56 / 255, blue: 0x56 / 255)),
+                                                    in: .capsule)
                                         .shadow(color: .black.opacity(0.12), radius: 4, y: 1)
                                         .overlay(Capsule().strokeBorder(Color.menuEdge))
                                         .transition(.scale(scale: 0.9).combined(with: .opacity))
