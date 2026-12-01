@@ -298,6 +298,9 @@ struct UnlockCapsuleField: View {
         .padding(.leading, 14).padding(.trailing, 5)
         .frame(height: 36)
         .background(dark ? Color.black.opacity(0.35) : Color.white.opacity(0.9), in: .capsule)
+        // The whole capsule takes the pointer: the unlock arrow while it's disabled (nothing typed yet) and the margins
+        // around it would otherwise let a drag through to the Transparent lock's backdrop, which moves the window.
+        .contentShape(.capsule)
         .overlay(Capsule().strokeBorder(focused.wrappedValue ? Color.primary.opacity(dark ? 0.35 : 0.3) : Color.primary.opacity(0.1),
                                         lineWidth: focused.wrappedValue ? 1.5 : 1))
         .animation(.easeOut(duration: 0.15), value: focused.wrappedValue)
