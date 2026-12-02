@@ -140,17 +140,6 @@ Touch ID protects a local encrypted copy of the vault key with a Secure Enclave 
 server headers live in the Keychain. See [SECURITY.md](SECURITY.md) for the details, the threat model, and how
 to report a vulnerability privately.
 
-## Support
-
-Email [support@triwarden.cc](mailto:support@triwarden.cc) for purchase or product questions. For bugs, open
-a [GitHub issue](https://github.com/sinhong2011/triwarden/issues); for security reports, see [SECURITY.md](SECURITY.md).
-
-## Contributing
-
-Issues and pull requests are welcome. Commits follow [Conventional Commits](https://www.conventionalcommits.org)
-(`feat:`, `fix:`, …), which drive the changelog and releases; see [docs/RELEASING.md](docs/RELEASING.md).
-The [roadmap](docs/ROADMAP.md) and [open issues](https://github.com/sinhong2011/triwarden/issues) show what's next.
-
 ## License
 
 piWarden is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
