@@ -9,10 +9,6 @@
   Swift and SwiftUI, built for macOS 26.
 </p>
 
-<p align="center">
-  English · <a href="README.pl.md">Polski</a>
-</p>
-
 > [!NOTE]
 > **This is a personal fork** of [sinhong2011/triwarden](https://github.com/sinhong2011/triwarden), not the official
 > Triwarden. The `develop` branch carries the fork's own changes; `main` mirrors upstream. For the official app,
@@ -28,41 +24,6 @@
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
 </p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="The vault in dark theme: sidebar, item list, and a login with its password, live one-time code and details">
-</p>
-
-> **Status:** early releases (0.x). It works with real Vaultwarden and Bitwarden accounts and is tested against both,
-> but keep your usual client around until 1.0. Screenshots show the built-in demo vault, not a real account.
-
-## Install
-
-Requires macOS 26 (Tahoe) or later.
-
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
-
-Or download the signed, notarized DMG from the [latest release](https://github.com/sinhong2011/triwarden/releases/latest).
-piWarden can check for signed updates in **Settings › About**. Automatic checks and installation are opt-in.
-Homebrew users can update with `brew upgrade --cask triwarden`.
-
-## Start here
-
-1. Open piWarden and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
-2. Enable piWarden in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
-3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in piWarden or any other app.
-   Auto-type needs Accessibility permission for **Triwarden Auto-Type**; configure it in **Settings › Shortcuts**.
-   The browser extension is optional; its integration controls are in Settings.
-
-**Offline:** you can unlock and read the encrypted vault saved on this Mac. Creating, editing, importing and deleting
-items require a connection to the account's server; changes are not queued for later.
-
-**Official builds and payment:** personal use can continue without a paid key, with all features available and no time limit.
-After about 30 days, an unregistered official build may show a purchase reminder at launch, at most once a week.
-A one-time paid key removes the reminder and covers one person on all their Macs. Using an official build with work
-accounts requires one paid key per person. See [paid license terms](docs/LICENSE-TERMS.md). Source builds retain the GPL rights described below.
 
 ## Features
 
@@ -123,54 +84,6 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
 - Import from Bitwarden, 1Password, LastPass, KeePass, Proton Pass, Dashlane, Apple Passwords, Chrome and Firefox;
   export in Bitwarden's formats, including password-protected JSON, or as a password-protected KeePass (.kdbx)
   database that opens in KeePassXC, KeePassium and Strongbox.
-
-<p align="center">
-  <img src="docs/images/search.jpg" width="820" alt="One search over My vault and the Northwind shared vault at once, with filter chips, and Northwind's shared folders nested in the sidebar">
-  <br><sub>One search over several vaults at once, filters as chips, shared folders nested like your own</sub>
-</p>
-
-<table>
-  <tr>
-    <td><img src="docs/images/palette.jpg" alt="Command palette"></td>
-    <td><img src="docs/images/palette-site.jpg" alt="The palette over Safari, putting the page's login first to type it in"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Command palette</sub></td>
-    <td align="center"><sub>Over a browser: the page's logins first, ↵ types them in</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/codes.jpg" alt="One-time codes with countdown rings"></td>
-    <td><img src="docs/images/generator.jpg" alt="Generator"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>One-time codes</sub></td>
-    <td align="center"><sub>Generator</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/watchtower.jpg" alt="Watchtower with its score, breached and reused passwords"></td>
-    <td><img src="docs/images/appearance.jpg" alt="The same vault in light and dark mode, split on a diagonal"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Watchtower</sub></td>
-    <td align="center"><sub>Light and dark mode</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/menubar.jpg" width="240" alt="The menu bar panel: the page's login first, favorites with live codes, quick actions and the generator"></td>
-    <td><img src="docs/images/signin.jpg" alt="Signing in to a self-hosted Vaultwarden"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Menu bar</sub></td>
-    <td align="center"><sub>Sign in to Vaultwarden or Bitwarden</sub></td>
-  </tr>
-</table>
-
-The optional full vault-door animation is enabled in **Settings › General**. You type the master password at its hub; each character lights one of the
-pins' runes and turns the rings (the tumbler carries the twelve signs of the zodiac). Each of the three rings has a
-notch. On unlock they turn, outside in, until the notches line up into one keyway and light runs down it to the hub;
-only then does the door take itself apart, and the screen parts like a vault's inner gate:
-
-<p align="center"><img src="docs/images/door-sequence.jpg" width="820" alt="The vault door: typing, the rings turning, the notches lined up into a keyway, unlatching, coming apart"></p>
-<p align="center"><img src="docs/images/gate.jpg" width="820" alt="The lock screen in light and dark"></p>
 
 ## Build from source
 

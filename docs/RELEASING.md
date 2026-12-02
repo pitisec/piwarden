@@ -73,8 +73,7 @@ tag, check every point against this bar:
 - **Write it yourself.** Don't paste another project's release notes or changelog, even for a matching fix.
 
 When a release changes behaviour that a README describes (features, supported servers, install or sign-in steps),
-update `README.md` and its translation, `README.pl.md`, in the same pull request. If you can't translate a change,
-say so in the pull request rather than leaving the translations to disagree silently.
+update `README.md` in the same pull request.
 
 ## One-time setup (maintainer)
 
