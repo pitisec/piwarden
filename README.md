@@ -112,11 +112,11 @@ The app is in `App/`, the AutoFill extension in `AutoFill/`, browser extensions 
 
 ## Command line
 
-For vault lookups, turn on **Settings > Developer > Answer the tw command**.
+For vault lookups, turn on **Settings > Developer > Answer the pw command**.
 Open **Terminal Helper Setup…** on that page (or **Triwarden › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
-Paste the command, enter your Mac password, and the sheet notices when `tw` is installed. **Show command** shows exactly what runs.
+Paste the command, enter your Mac password, and the sheet notices when `pw` is installed. **Show command** shows exactly what runs.
 
-`tw status`, `tw get github | pbcopy`, `tw code github`, `tw list mail`, `tw generate --length 32`, `tw lock`.
+`pw status`, `pw get github | pbcopy`, `pw code github`, `pw list mail`, `pw generate --length 32`, `pw lock`.
 Reading from the vault asks for Touch ID in the app.
 
 Local API-key tools are optional developer features. New users start with these pages hidden.
@@ -125,9 +125,9 @@ Start with **Import from an .env file**, **Use a key already in the vault**, or 
 The guide covers key storage, tool setup, helper installation, first approval, and repeat use.
 It includes a dummy-key exercise that needs no provider account or API charges.
 
-Use the copied launch command or its `tw-` alias to start the saved tool. Once remains the default approval.
+Use the copied launch command or its `pw-` alias to start the saved tool. Once remains the default approval.
 While a tool has temporary access, a status at the top of the screen can show the time left and let you end it.
-Use `tw run` to choose a saved tool in Terminal and `tw tools list` to see its exact launch commands.
+Use `pw run` to choose a saved tool in Terminal and `pw tools list` to see its exact launch commands.
 Each API-key item shows which tools use it; **Access › Permissions** and **Access › History** show active grants and previous decisions.
 The program receives the selected keys and can retain or transmit them.
 Start with [Getting started](docs/local-api-keys-getting-started.md).
