@@ -93,12 +93,6 @@ Requirements: macOS 26, Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeG
 brew install xcodegen node pnpm
 ```
 
-```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
-make run        # generate the project, build and open the app
-```
-
 | Command | What it does |
 | --- | --- |
 | `make` | List all commands |
