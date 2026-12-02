@@ -1,0 +1,19 @@
+# The fork's CI: runs the full CI (ci.yml) on pull requests into develop. ci.yml itself is disabled in the fork's
+# Actions settings, so syncing main from upstream starts nothing; this workflow calls it as a reusable workflow.
+name: CI (develop)
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.sha }}
+    secrets: inherit
