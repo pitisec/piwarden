@@ -10,16 +10,13 @@
 </p>
 
 <p align="center">
-  English ·
-  <a href="README.zh-Hant.md">繁體中文</a> ·
-  <a href="README.zh-HK.md">粵語</a> ·
-  <a href="README.zh-Hans.md">简体中文</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.ko.md">한국어</a> ·
-  <a href="README.fr.md">Français</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  English · <a href="README.pl.md">Polski</a>
 </p>
+
+> [!NOTE]
+> **This is a personal fork** of [sinhong2011/triwarden](https://github.com/sinhong2011/triwarden), not the official
+> Triwarden. The `develop` branch carries the fork's own changes; `main` mirrors upstream. For the official app,
+> its releases and its issue tracker, go to the upstream repository.
 
 <p align="center">
   <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/Download-for%20macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download the latest Triwarden DMG for macOS"></a>
