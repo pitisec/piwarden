@@ -102,6 +102,7 @@ make run        # generate the project, build and open the app
 | Command | What it does |
 | --- | --- |
 | `make` | List all commands |
+| `make run` | Generate the project, build the Debug app and open it (quits any other running copy first) |
 | `make test` | Unit tests for the crypto, API, import/export and SSH agent (`Packages/VaultCore`) |
 | `make test-dev` | Integration tests against the disposable Vaultwarden environments on the configured remote Docker host |
 | `make selftest` | End-to-end app self-test against that remote development environment (`DevServer/`) |
