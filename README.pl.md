@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Ikona aplikacji Triwarden">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Ikona aplikacji piWarden">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">piWarden</h1>
 
 <p align="center">
   Natywny menedżer haseł dla Maca, zgodny z <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> i Bitwarden.<br>
@@ -30,12 +30,12 @@
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Sejf Triwarden w trybie ciemnym">
+  <img src="promo/public/shots/vault-dark.png" width="820" alt="Sejf piWarden w trybie ciemnym">
 </p>
 
 > To tłumaczenie zostało zsynchronizowane z [angielskim README](README.md) 28 listopada 2026 r. Tam znajdziesz pełną listę funkcji i więcej szczegółów technicznych.
 
-> **Status:** Triwarden jest wciąż na wczesnym etapie rozwoju (0.x). Aplikacja działa z prawdziwymi kontami Vaultwarden i Bitwarden i jest testowana z oboma serwisami. Do wersji 1.0 warto mieć pod ręką dotychczasowego klienta. Zrzuty ekranu pokazują wbudowany sejf demonstracyjny.
+> **Status:** piWarden jest wciąż na wczesnym etapie rozwoju (0.x). Aplikacja działa z prawdziwymi kontami Vaultwarden i Bitwarden i jest testowana z oboma serwisami. Do wersji 1.0 warto mieć pod ręką dotychczasowego klienta. Zrzuty ekranu pokazują wbudowany sejf demonstracyjny.
 
 ## Instalacja
 
@@ -49,8 +49,8 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 ## Pierwsze kroki
 
-1. Otwórz Triwarden, wybierz swój serwer Vaultwarden, Bitwarden US lub Bitwarden EU i zaloguj się na istniejące konto.
-2. Włącz Triwarden w **Ustawienia systemowe › Ogólne › Autouzupełnianie i hasła**, aby wypełniać hasła, klucze dostępu i kody weryfikacyjne.
+1. Otwórz piWarden, wybierz swój serwer Vaultwarden, Bitwarden US lub Bitwarden EU i zaloguj się na istniejące konto.
+2. Włącz piWarden w **Ustawienia systemowe › Ogólne › Autouzupełnianie i hasła**, aby wypełniać hasła, klucze dostępu i kody weryfikacyjne.
 3. Szukaj w sejfie skrótem **⌘F** albo otwórz paletę poleceń z dowolnej aplikacji skrótem **⇧⌘Spacja**.
    Automatyczne wpisywanie (**Triwarden Auto-Type**) wymaga dostępu do funkcji Dostępności. Rozszerzenie przeglądarki jest opcjonalne i łączy się je w Ustawieniach.
 
@@ -77,7 +77,7 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 - Systemowe Autouzupełnianie obsługuje hasła, klucze dostępu i kody jednorazowe. Sejf odblokujesz przez Touch ID lub kod PIN.
 - Skopiowane poufne dane są automatycznie usuwane ze schowka. Agent SSH może podpisywać commity Git kluczami SSH z twojego sejfu.
-- Triwarden można ukryć na zrzutach ekranu, nagraniach i podczas udostępniania ekranu. Serwery hostowane samodzielnie mogą używać prywatnych urzędów certyfikacji i dodatkowych nagłówków HTTP, np. Cloudflare Access.
+- piWarden można ukryć na zrzutach ekranu, nagraniach i podczas udostępniania ekranu. Serwery hostowane samodzielnie mogą używać prywatnych urzędów certyfikacji i dodatkowych nagłówków HTTP, np. Cloudflare Access.
 - Watchtower wykrywa słabe, powtórzone i ujawnione hasła, loginy przez nieszyfrowane HTTP oraz strony, na których nie masz jeszcze logowania dwuetapowego. Porządkowanie powtórzonych haseł prowadzi cię krok po kroku: wybierasz login, który zostaje, a pozostałe zmieniasz lub usuwasz.
 - Logowanie dwuetapowe, zarządzanie urządzeniami, dostęp awaryjny, Send, generatory haseł i nazw użytkowników oraz wiele formatów importu i eksportu, w tym chroniona hasłem baza KeePass (.kdbx), którą otworzysz w KeePassXC, KeePassium i Strongbox.
 
@@ -120,7 +120,7 @@ make run
 
 Hasło główne i odszyfrowane klucze sejfu nigdy nie opuszczają Maca. Serwer otrzymuje wyłącznie zaszyfrowane dane sejfu. Szczegóły, model zagrożeń i zasady poufnego zgłaszania podatności znajdziesz w [SECURITY.md](SECURITY.md).
 
-Triwarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
+piWarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Wsparcie i współpraca
 
@@ -128,4 +128,4 @@ W sprawach zakupu lub produktu napisz na [support@triwarden.cc](mailto:support@t
 
 ## Licencja
 
-Triwarden to wolne oprogramowanie na licencji [GNU General Public License v3.0](LICENSE). Licencja kodu źródłowego nie obejmuje nazwy „Triwarden” ani ikony aplikacji. Bez zgody zmodyfikowane wersje muszą mieć własną nazwę i ikonę. Triwarden nie jest powiązany z Bitwarden, Inc. ani z projektem Vaultwarden.
+piWarden to wolne oprogramowanie na licencji [GNU General Public License v3.0](LICENSE). Licencja kodu źródłowego nie obejmuje nazwy „Triwarden” ani ikony aplikacji. Bez zgody zmodyfikowane wersje muszą mieć własną nazwę i ikonę. piWarden nie jest powiązany z Bitwarden, Inc. ani z projektem Vaultwarden.

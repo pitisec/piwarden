@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Triwarden app icon">
+  <img src="docs/images/icon.png" width="128" height="128" alt="piWarden app icon">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">piWarden</h1>
 
 <p align="center">
   A native Mac password manager for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden.<br>
@@ -45,14 +45,14 @@ brew install --cask sinhong2011/tap/triwarden
 ```
 
 Or download the signed, notarized DMG from the [latest release](https://github.com/sinhong2011/triwarden/releases/latest).
-Triwarden can check for signed updates in **Settings › About**. Automatic checks and installation are opt-in.
+piWarden can check for signed updates in **Settings › About**. Automatic checks and installation are opt-in.
 Homebrew users can update with `brew upgrade --cask triwarden`.
 
 ## Start here
 
-1. Open Triwarden and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
-2. Enable Triwarden in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
-3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in Triwarden or any other app.
+1. Open piWarden and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
+2. Enable piWarden in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
+3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in piWarden or any other app.
    Auto-type needs Accessibility permission for **Triwarden Auto-Type**; configure it in **Settings › Shortcuts**.
    The browser extension is optional; its integration controls are in Settings.
 
@@ -85,7 +85,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   one-time code, passkey and Watchtower issue. Pick them from the filter menu or type them — `type:card`, `has:otp`,
   `#Work` — with suggestions as you type; ⌫ takes the last one off. See [Search](docs/search.md).
 - Every shortcut on one page: Help › Keyboard Shortcuts (⌃⇧/).
-- A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item or run any
+- A command palette from anywhere (⇧⌘Space in any app, piWarden included, or a shortcut you choose) to find any item or run any
   command. Called over a browser or an app, it puts that page's (or app's) logins first, and ↵ types the username
   and password in, like KeePass auto-type (⌃↵ username, ⌥↵ password, ⇧ also submits). The menu bar panel shows the
   page's logins too.
@@ -107,7 +107,7 @@ accounts requires one paid key per person. See [paid license terms](docs/LICENSE
   (connect them in Settings). On sign-up forms it suggests a strong password and your email or a private
   `you+tag@` address, then asks "Save this login?" in the page.
   Passkey sign-in uses macOS System AutoFill; it is not yet handled by the browser extension.
-- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Triwarden from screenshots, recordings and screen sharing.
+- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide piWarden from screenshots, recordings and screen sharing.
 
 **Security tools**
 - Watchtower: weak, reused, breached and unsecured (http://) passwords, and sites that offer two-step login you
@@ -251,7 +251,7 @@ The [roadmap](docs/ROADMAP.md) and [open issues](https://github.com/sinhong2011/
 
 ## License
 
-Triwarden is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
+piWarden is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
 change it, and anyone who distributes a modified version must publish its full source under the same license.
 Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the app
 shows them in Settings › About › Acknowledgements.
@@ -260,5 +260,5 @@ shows them in Settings › About › Acknowledgements.
 modified versions or other products without permission: forks must use their own name and icon, and must not
 suggest they are the official app.
 
-Triwarden is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
+piWarden is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
 Bitwarden, Inc.
