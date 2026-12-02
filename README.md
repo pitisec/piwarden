@@ -140,12 +140,6 @@ Touch ID protects a local encrypted copy of the vault key with a Secure Enclave 
 server headers live in the Keychain. See [SECURITY.md](SECURITY.md) for the details, the threat model, and how
 to report a vulnerability privately.
 
-## Accessibility and languages
-
-The app provides VoiceOver labels, keyboard shortcuts, Increase Contrast and Reduce Motion support.
-Validation limits and remaining gaps are documented in
-[ACCESSIBILITY.md](ACCESSIBILITY.md). The app speaks English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย.
-
 ## Support
 
 Email [support@triwarden.cc](mailto:support@triwarden.cc) for purchase or product questions. For bugs, open
