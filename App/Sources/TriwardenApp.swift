@@ -106,8 +106,9 @@ struct TriwardenApp: App {
                 .modifier(LiveAppearance())
                 .tracksWindowVisibility() // the panel stays built while it's closed
         } label: {
-            Image(nsImage: MenuBarGlyph.image(pending: model.sshAgent.pendingCount > 0 || model.sshAgent.unlockRequest != nil))
-                .opacity(model.isUnlocked ? 1 : 0.55)
+            // The shield says locked or open by itself (outline or full), so it's no longer dimmed while locked.
+            Image(nsImage: MenuBarGlyph.image(pending: model.sshAgent.pendingCount > 0 || model.sshAgent.unlockRequest != nil,
+                                              locked: !model.isUnlocked))
         }
         .menuBarExtraStyle(.window)
 

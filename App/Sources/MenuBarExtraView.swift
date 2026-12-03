@@ -1047,11 +1047,33 @@ private struct AccountMenu: View {
     }
 }
 
-/// Menu bar glyph: a compact vault dial. A fine bezel and three rings share their opening at six o'clock, below the
-/// keyhole. It remains legible at menu-bar size without the visual noise of the full application icon. A template image.
-/// `pending` adds a filled mark at the top trailing while an SSH signature is waiting.
+/// Menu bar glyph: a shield, full while the vault is open and outlined while it's locked
+/// (App/Resources/TrayIcon[Locked]Template.svg). A template image. `pending` adds a filled mark at the top trailing
+/// while an SSH signature is waiting. Without the files, the original vault dial below.
 enum MenuBarGlyph {
-    static func image(pending: Bool) -> NSImage {
+    private static func shield(locked: Bool) -> NSImage? {
+        Bundle.main.url(forResource: locked ? "TrayIconLockedTemplate" : "TrayIconTemplate", withExtension: "svg")
+            .flatMap(NSImage.init(contentsOf:))
+    }
+
+    static func image(pending: Bool, locked: Bool = false) -> NSImage {
+        guard let mark = shield(locked: locked) else { return dial(pending: pending) }
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            mark.draw(in: rect)
+            if pending {
+                NSColor.black.set()
+                NSBezierPath(ovalIn: NSRect(x: rect.maxX - 5, y: rect.maxY - 5, width: 4.5, height: 4.5)).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = pending ? String(localized: "Triwarden, SSH signature waiting") : "Triwarden"
+        return image
+    }
+
+    /// The original glyph: a compact vault dial. A fine bezel and three rings share their opening at six o'clock, below
+    /// the keyhole.
+    private static func dial(pending: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             let c = NSPoint(x: rect.midX, y: rect.midY)
             NSColor.black.set()
