@@ -106,7 +106,7 @@ The app is in `App/`, the AutoFill extension in `AutoFill/`, browser extensions 
 ## Command line
 
 For vault lookups, turn on **Settings > Developer > Answer the pw command**.
-Open **Terminal Helper Setup…** on that page (or **Triwarden › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
+Open **Terminal Helper Setup…** on that page (or **piWarden › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
 Paste the command, enter your Mac password, and the sheet notices when `pw` is installed. **Show command** shows exactly what runs.
 
 `pw status`, `pw get github | pbcopy`, `pw code github`, `pw list mail`, `pw generate --length 32`, `pw lock`.
@@ -140,9 +140,7 @@ change it, and anyone who distributes a modified version must publish its full s
 Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the app
 shows them in Settings › About › Acknowledgements.
 
-**Name and icon.** The license covers the code, not the name. "Triwarden" and the app icon may not be used for
-modified versions or other products without permission: forks must use their own name and icon, and must not
-suggest they are the official app.
+piWarden is a fork of [Triwarden](https://github.com/sinhong2011/triwarden) by sinhong2011, under the same license.
 
 piWarden is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
 Bitwarden, Inc.
