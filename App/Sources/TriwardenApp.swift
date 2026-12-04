@@ -483,9 +483,19 @@ enum AppearanceSetting: String {
     func apply() {
         let appearance = nsAppearance
         if NSApp.appearance?.name != appearance?.name { NSApp.appearance = appearance }
-        for window in NSApp.windows where window.appearance?.name != appearance?.name {
-            window.appearance = appearance
+        for window in NSApp.windows {
+            // The menu bar icon lives in the system's status bar window, whose appearance AppKit keeps in step with
+            // the menu bar itself (System Settings and, on macOS 26, the wallpaper behind it). Leave it alone: forcing
+            // Triwarden's own Light or Dark choice there draws a dark icon on a dark menu bar, or a light one on light.
+            if Self.isStatusBarWindow(window) { continue }
+            if window.appearance?.name != appearance?.name { window.appearance = appearance }
         }
+    }
+
+    /// AppKit's window holding a status item button (`NSStatusBarWindow`), as opposed to the MenuBarExtra panel.
+    @MainActor
+    static func isStatusBarWindow(_ window: NSWindow) -> Bool {
+        NSStringFromClass(type(of: window)).contains("StatusBarWindow")
     }
 }
 
