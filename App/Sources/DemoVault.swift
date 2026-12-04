@@ -456,7 +456,7 @@ enum DemoShots {
             // Locked: the vault door. Locking reloads the saved accounts from disk; put the demo one back at once, so
             // a real account never shows.
             let demoAccounts = model.accounts
-            model.lock(animated: false)
+            model.lock()
             model.setPreviewAccounts(demoAccounts)
             model.phase = .locked
             try? await Task.sleep(for: .seconds(3))

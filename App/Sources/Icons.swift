@@ -38,7 +38,7 @@ struct ItemIcon: View {
     var body: some View {
         let store = IconStore.shared
         let load = LoadID(host: item.host, cached: item.host.flatMap { store.images[$0] } != nil,
-                          unlocked: model.isUnlocked && !model.lockClosing)
+                          unlocked: model.isUnlocked)
         Group {
             if item.kind == .card, let brand = item.properties["brand"]?.nilIfEmpty {
                 CardBrandIcon(brand: brand, size: size)

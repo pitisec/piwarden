@@ -236,7 +236,7 @@ struct TriwardenApp: App {
                 #endif
             }
             CommandGroup(after: .appSettings) {
-                Button("Lock Vault") { model.lock(animated: true) }
+                Button("Lock Vault") { model.lock() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                     .disabled(!model.isUnlocked)
             }
@@ -292,14 +292,10 @@ struct RootView: View {
             // The whole vault locked, or one locked account picked while the others are open.
             if model.phase.id == AppModel.Phase.locked.id || model.accountDoor != nil {
                 UnlockView()
-                    // Appears and leaves at once: when animated, the gate's plates cover it while it does. An account's
-                    // door fades in and out (switching to it, or leaving it for all accounts).
+                    // Appears and leaves at once. An account's door fades in and out (switching to it, or leaving it
+                    // for all accounts).
                     .transition(reduceMotion || model.accountDoor != nil ? .opacity : .identity)
             }
-        }
-        // The gate: plates over everything, only while they move (locking and unlocking).
-        .overlay {
-            if model.gate != nil { GatePlates() }
         }
         .overlay {
             if model.helpScrim {
