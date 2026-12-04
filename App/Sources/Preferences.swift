@@ -27,6 +27,8 @@ enum Pref {
     static let browserUnlock = "browserUnlock"
     /// After filling a login with no one-time-code field on the page, put that login's code on the clipboard (off until dogfooded).
     static let browserCopyTotpAfterFill = "browserCopyTotpAfterFill"
+    /// Opt-in: a short note at the notch when the browser's active tab has saved logins (the extension tells the app).
+    static let notchSiteHint = "notchSiteHint"
     static let accessStatus = "accessStatus"             // temporary access shows at the notch (on unless turned off)
     static let accessStatusPosition = "accessStatusPosition" // NotchPosition: "notch" | "topLeft" | "topRight" | "custom"
     static let approvalStyle = "approvalStyle"               // "window" (default) | "notch": where approval requests appear
@@ -54,7 +56,7 @@ enum Pref {
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
             showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false,
             rememberPalettePosition: false, newItemSiteOnly: false, browserAutoShow: true, browserApprovalSeconds: 600,
-            browserUnlock: "window",
+            browserUnlock: "window", notchSiteHint: false,
         ])
         UserDefaults.standard.removeObject(forKey: "lockAnimations") // retired (see fullDoorAnimation)
         UserDefaults.standard.removeObject(forKey: "lockDoor") // retired: the Transparent lock screen has no door

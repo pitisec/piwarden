@@ -47,6 +47,9 @@ public struct CLIRequest: Codable, Sendable, Equatable {
     public var foreground: Bool?
     /// `match`: rebuilding the right-click menu — do not open unlock while locked.
     public var silent: Bool?
+    /// `match` with `silent`: the browser's active tab finished loading or came forward. The app may note at the notch
+    /// that the site has saved logins (names only), when that setting is on.
+    public var activeTab: Bool?
     /// `fill`: `false` when the extension filled an OTP field (do not also copy). `true` or omitted copies
     /// when Settings › Browser › “Copy one-time code after filling a login” is on. The extension never
     /// writes the clipboard itself.
@@ -70,7 +73,8 @@ public struct CLIRequest: Codable, Sendable, Equatable {
                 separator: String? = nil, capitalize: Bool? = nil, includeNumber: Bool? = nil,
                 url: String? = nil, username: String? = nil, password: String? = nil, codes: Bool? = nil,
                 reveal: Bool? = nil, foreground: Bool? = nil, silent: Bool? = nil, copyTotp: Bool? = nil,
-                origin: String? = nil, browser: String? = nil, account: String? = nil, provider: String? = nil) {
+                origin: String? = nil, browser: String? = nil, account: String? = nil, provider: String? = nil,
+                activeTab: Bool? = nil) {
         self.command = command; self.query = query; self.field = field; self.length = length
         self.uppercase = uppercase; self.lowercase = lowercase; self.digits = digits; self.symbols = symbols
         self.avoidAmbiguous = avoidAmbiguous; self.minNumbers = minNumbers; self.minSpecial = minSpecial
@@ -78,6 +82,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         self.url = url; self.username = username; self.password = password; self.codes = codes; self.reveal = reveal
         self.foreground = foreground; self.silent = silent; self.copyTotp = copyTotp
         self.origin = origin; self.browser = browser; self.account = account; self.provider = provider
+        self.activeTab = activeTab
     }
 }
 

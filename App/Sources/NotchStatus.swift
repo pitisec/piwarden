@@ -82,6 +82,15 @@ struct NotchGeometry: Equatable {
 
     var request: CGSize { CGSize(width: max(collapsed.width, Self.expandedWidth), height: height + 132) }
 
+    static let hintRow: CGFloat = 18
+    static let hintMaxRows = 3
+    /// The site note: a header (40 + 6 spacing + 10 bottom padding) and one line per login, at most `hintMaxRows`
+    /// and a "more" line.
+    func hint(rows: Int) -> CGSize {
+        let shown = min(rows, Self.hintMaxRows) + (rows > Self.hintMaxRows ? 1 : 0)
+        return CGSize(width: max(collapsed.width, 340), height: height + 56 + CGFloat(shown) * Self.hintRow)
+    }
+
     func expanded(rows: Int) -> CGSize {
         // The soonest approval is the hero; the rest sit in a list under it.
         let others = max(0, rows - 1)
@@ -149,6 +158,14 @@ struct NotchRequest: Identifiable {
     let choose: (Choice) -> Void
 }
 
+/// The active browser tab's site has saved logins (the extension said so). Names and usernames only, never a password.
+struct NotchSiteHint: Equatable {
+    struct Login: Equatable { let name: String; let detail: String }
+    let id = UUID()
+    let host: String
+    let logins: [Login]
+}
+
 @MainActor @Observable
 final class NotchStatusState {
     var items: [NotchAccessItem] = []
@@ -160,6 +177,9 @@ final class NotchStatusState {
     var present = false
     /// Shown in place of the list until answered.
     var request: NotchRequest?
+    /// A short note about the browser's site, only while nothing else is showing.
+    var hint: NotchSiteHint?
+    var showsHint: Bool { hint != nil && items.isEmpty && request == nil }
 }
 
 /// Shows active temporary access at the notch while there is any. Hovering opens the list, where each approval
@@ -178,6 +198,9 @@ final class NotchStatusController {
     private var pendingCollapse: Task<Void, Never>?
     private var pendingExpand: Task<Void, Never>?
     private var pendingHide: Task<Void, Never>?
+    private var hintEnd: Task<Void, Never>?
+    /// The last site noted, so a reload or a tab switch back right away doesn't note it again.
+    private var lastHint: (host: String, at: Date)?
     /// The front app fills the notch's screen (a video, a slideshow), so the status steps aside.
     private var fullScreen = false
     private var observers: [Any] = []
@@ -293,7 +316,11 @@ final class NotchStatusController {
             state.request = nil
             request.choose(.review)
         }
-        guard !items.isEmpty || state.request != nil, !fullScreen else { hide(); return }
+        // Access and approvals come first; the setting turned off or a full-screen app also ends the note.
+        if state.hint != nil, !items.isEmpty || state.request != nil || fullScreen || !UserDefaults.standard.bool(forKey: Pref.notchSiteHint) {
+            endHint()
+        }
+        guard !items.isEmpty || state.request != nil || state.hint != nil, !fullScreen else { hide(); return }
         if panel != nil, position != NotchPosition.current { place() }
         show()
         if started, !fresh.isEmpty { announce() }
@@ -440,7 +467,8 @@ final class NotchStatusController {
     /// instead of the window jumping. Clicks outside the visible shape pass through to whatever is underneath.
     private var canvas: CGSize {
         let g = state.geometry
-        let largest = [g.collapsed, g.expanded(rows: state.items.count), state.request != nil ? g.request : .zero]
+        let largest = [g.collapsed, g.expanded(rows: state.items.count), state.request != nil ? g.request : .zero,
+                       state.hint.map { g.hint(rows: $0.logins.count) } ?? .zero]
         return CGSize(width: largest.map(\.width).max() ?? 0, height: (largest.map(\.height).max() ?? 0) + 30)
     }
 
@@ -528,6 +556,8 @@ final class NotchStatusController {
     private func hover(_ inside: Bool) {
         hovering = inside
         pendingExpand?.cancel()
+        // The site note has no list to open: the pointer only keeps it on screen.
+        if state.showsHint { return }
         if inside {
             pendingCollapse?.cancel()
             pendingExpand = Task { [weak self] in
@@ -540,6 +570,7 @@ final class NotchStatusController {
 
     private func toggle() {
         pendingExpand?.cancel()
+        if state.showsHint { endHint(); refresh(); return }
         if state.expanded { hovering = false; collapse(after: .zero) } else { expand() }
     }
 
@@ -552,6 +583,35 @@ final class NotchStatusController {
     }
 
     var hasItems: Bool { !state.items.isEmpty }
+
+    // MARK: Site note
+
+    /// The browser's active tab finished loading or came forward, and its site has saved logins: a short note at
+    /// the notch for 4 seconds (longer while the pointer is on it). Opt-in; never over access or an approval.
+    func showSiteHint(host: String, logins: [NotchSiteHint.Login]) {
+        guard UserDefaults.standard.bool(forKey: Pref.notchSiteHint), !logins.isEmpty else { return }
+        if let last = lastHint, last.host == host, Date.now.timeIntervalSince(last.at) < 15 { return }
+        checkFullScreen()
+        guard !fullScreen, state.request == nil, state.items.isEmpty, !NSScreen.screens.isEmpty else { return }
+        lastHint = (host, .now)
+        state.expanded = false
+        state.hint = NotchSiteHint(host: host, logins: logins)
+        show()
+        resize(animated: false)
+        hintEnd?.cancel()
+        hintEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            while !Task.isCancelled, self?.hovering == true { try? await Task.sleep(for: .milliseconds(300)) }
+            guard let self, !Task.isCancelled else { return }
+            endHint()
+            refresh()
+        }
+    }
+
+    private func endHint() {
+        hintEnd?.cancel(); hintEnd = nil
+        state.hint = nil
+    }
 
     // MARK: Requests
 
@@ -621,7 +681,8 @@ final class NotchStatusController {
     /// The visible shape, in the hosting view's coordinates (origin bottom-left).
     private func hitRect() -> CGRect {
         let g = state.geometry
-        let size = state.request != nil ? g.request : state.expanded ? g.expanded(rows: state.items.count) : g.collapsed
+        let size = state.request != nil ? g.request : state.expanded ? g.expanded(rows: state.items.count)
+            : state.showsHint ? g.hint(rows: state.hint?.logins.count ?? 0) : g.collapsed
         let canvas = canvas
         let x: CGFloat = switch state.alignment {
         case .leading: 0
@@ -695,10 +756,12 @@ struct NotchStatusView: View {
                                      : CGSize(width: 44, height: 10)
         }
         if state.request != nil { return geometry.request }
-        return state.expanded ? geometry.expanded(rows: state.items.count) : geometry.collapsed
+        if state.expanded { return geometry.expanded(rows: state.items.count) }
+        if state.showsHint, let hint = state.hint { return geometry.hint(rows: hint.logins.count) }
+        return geometry.collapsed
     }
-    private var bottomRadius: CGFloat { state.expanded ? 36 : geometry.hasNotch ? 10 : geometry.height / 2 }
-    private var shoulder: CGFloat { state.expanded ? 14 : NotchGeometry.shoulder }
+    private var bottomRadius: CGFloat { state.expanded ? 36 : state.showsHint ? 24 : geometry.hasNotch ? 10 : geometry.height / 2 }
+    private var shoulder: CGFloat { state.expanded || state.showsHint ? 14 : NotchGeometry.shoulder }
     /// One spring for size, corners and content, so they move as one. Interruptible: reversing mid-way carries
     /// the current velocity instead of restarting.
     private var spring: Animation { .interpolatingSpring(mass: 1, stiffness: 260, damping: 26) }
@@ -712,7 +775,7 @@ struct NotchStatusView: View {
             outline.fill(.black)
             VStack(spacing: 0) {
                 // Open, the hero says the same thing larger, so the strip steps back to leave the camera clear.
-                band.frame(height: geometry.height).opacity(state.present && !state.expanded ? 1 : 0)
+                band.frame(height: geometry.height).opacity(state.present && !state.expanded && !state.showsHint ? 1 : 0)
                     .contentShape(.rect).onTapGesture(perform: toggle)
                     .gesture(DragGesture(minimumDistance: 12, coordinateSpace: .global)
                         .onChanged { _ in drag(.changed) }.onEnded { _ in drag(.ended) })
@@ -723,13 +786,18 @@ struct NotchStatusView: View {
                 } else if state.expanded {
                     list.transition(.asymmetric(insertion: contentIn.animation(spring.delay(0.05)),
                                                 removal: contentIn.animation(.easeIn(duration: 0.1))))
+                } else if state.showsHint, let hint = state.hint {
+                    NotchSiteHintCard(hint: hint)
+                        .contentShape(.rect).onTapGesture(perform: toggle)
+                        .transition(.asymmetric(insertion: contentIn.animation(spring.delay(0.05)),
+                                                removal: contentIn.animation(.easeIn(duration: 0.1))))
                 }
             }.padding(.horizontal, inset)
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .clipShape(outline)
         .compositingGroup()
-        .shadow(color: .black.opacity(state.expanded || state.request != nil ? 0.35 : 0), radius: 18, y: 8)
+        .shadow(color: .black.opacity(state.expanded || state.request != nil || state.showsHint ? 0.35 : 0), radius: 18, y: 8)
         .contentShape(outline)
         .onHover(perform: hover)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: state.alignment, vertical: .top))
@@ -740,11 +808,12 @@ struct NotchStatusView: View {
         .animation(spring, value: state.items.map(\.id))
         .animation(spring, value: state.request?.id)
         .animation(spring, value: state.request?.busy)
+        .animation(spring, value: state.hint?.id)
     }
 
     private var outline: AnyShape {
         geometry.hasNotch ? AnyShape(NotchOutline(shoulder: shoulder, bottom: bottomRadius))
-                          : AnyShape(RoundedRectangle(cornerRadius: state.expanded ? 36 : geometry.height / 2, style: .continuous))
+                          : AnyShape(RoundedRectangle(cornerRadius: state.expanded ? 36 : state.showsHint ? 24 : geometry.height / 2, style: .continuous))
     }
 
     // MARK: Collapsed
@@ -973,6 +1042,47 @@ private struct NotchEndButton: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .animation(.easeOut(duration: 0.12), value: hovered)
+    }
+}
+
+/// "github.com · 2 saved logins", then the logins' names and usernames. Information only: a click dismisses it.
+private struct NotchSiteHintCard: View {
+    let hint: NotchSiteHint
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: "key.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.green)
+                    .frame(width: 30, height: 30)
+                    .background(Color.green.opacity(0.18), in: .rect(cornerRadius: 9, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: hint.host).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                        .lineLimit(1).truncationMode(.middle)
+                    Text("\(hint.logins.count) saved logins in Triwarden").font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }.frame(height: 40)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(hint.logins.prefix(NotchGeometry.hintMaxRows).enumerated()), id: \.offset) { _, login in
+                    HStack(spacing: 6) {
+                        Text(verbatim: login.name).foregroundStyle(.white.opacity(0.85))
+                        if !login.detail.isEmpty {
+                            Text(verbatim: login.detail).foregroundStyle(.white.opacity(0.45)).truncationMode(.middle)
+                        }
+                    }
+                    .lineLimit(1).frame(height: NotchGeometry.hintRow)
+                }
+                if hint.logins.count > NotchGeometry.hintMaxRows {
+                    Text("and \(hint.logins.count - NotchGeometry.hintMaxRows) more").foregroundStyle(.white.opacity(0.45))
+                        .frame(height: NotchGeometry.hintRow)
+                }
+            }
+            .font(.system(size: 11))
+            .padding(.leading, 40)
+        }
+        .padding(.horizontal, 20).padding(.bottom, 10)
+        .accessibilityElement(children: .combine)
     }
 }
 

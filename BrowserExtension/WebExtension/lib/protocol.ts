@@ -87,6 +87,8 @@ export type Request = {
   foreground?: boolean;
   /** `match`: rebuilding the right-click menu — do not open unlock while locked. */
   silent?: boolean;
+  /** `match` with `silent`: the active tab finished loading or came forward (the app may note it at the notch). */
+  activeTab?: boolean;
   /**
    * `fill`: `false` when this page has a one-time-code field (the code goes in the form). `true` asks
    * the app to copy the code with this fill's approval when the Browser setting is on. Omit it and
