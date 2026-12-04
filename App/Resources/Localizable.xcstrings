@@ -45531,6 +45531,138 @@
           }
         }
       }
+    },
+    "Tools in the command palette": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narzędzia w palecie"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas en la paleta de comandos"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εργαλεία στην παλέτα εντολών"
+          }
+        }
+      }
+    },
+    "In the command palette, Esc opens Tools; a second Esc closes the palette. Type a tool's word and a space, like “clip ” for the clipboard.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W palecie Esc otwiera Narzędzia, a drugi Esc zamyka paletę. Wpisz słowo narzędzia i spację, np. „clip ” dla schowka."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la paleta de comandos, Esc abre Herramientas y un segundo Esc cierra la paleta. Escribe la palabra de una herramienta y un espacio, como «clip » para el portapapeles."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στην παλέτα εντολών, το Esc ανοίγει τα Εργαλεία και ένα δεύτερο Esc κλείνει την παλέτα. Πληκτρολογήστε τη λέξη ενός εργαλείου και ένα κενό, π.χ. «clip » για το πρόχειρο."
+          }
+        }
+      }
+    },
+    "Type clip and a space for the clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz clip i spację, by zamienić schowek"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe clip y un espacio para el portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
+          }
+        }
+      }
+    },
+    "Type a tool's word and a space, like “clip ”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz słowo narzędzia i spację, np. „clip ”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe la palabra de una herramienta y un espacio, como «clip »"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε τη λέξη ενός εργαλείου και ένα κενό, π.χ. «clip »"
+          }
+        }
+      }
+    },
+    "Palette tools": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narzędzia palety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de la paleta"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εργαλεία παλέτας"
+          }
+        }
+      }
+    },
+    "Opens the command palette in Tools, such as clip for the clipboard.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera paletę w Narzędziach, np. clip dla schowka."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la paleta de comandos en Herramientas, como clip para el portapapeles."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίγει την παλέτα εντολών στα Εργαλεία, π.χ. clip για το πρόχειρο."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

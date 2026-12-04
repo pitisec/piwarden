@@ -691,6 +691,11 @@ final class AppModel {
     var quickSearchNonce = 0
     /// Bumped when Quick Search closes, so the palette plays its way out before the panel hides.
     var quickSearchDismissNonce = 0
+    /// The next opening starts in the palette's Tools (its own shortcut), not over the vault.
+    @ObservationIgnored var paletteStartsInTools = false
+    /// The palette shows its Tools now (it says so), and a request to switch to them while open.
+    @ObservationIgnored var paletteInTools = false
+    var paletteToolsRequest = 0
     /// Where the palette or the menu bar panel was called from (see ForegroundContext).
     var foreground: ForegroundContext?
     /// The last app the user was in other than Triwarden.
@@ -718,6 +723,7 @@ final class AppModel {
             guard let self, self.isUnlocked else { return }
             self.lock()
         }
+        keys.install(.tools) { controller.toggleTools() }
     }
 
     /// Opens the command palette (set by the app; the search box, the Help menu and the global shortcut all use it).

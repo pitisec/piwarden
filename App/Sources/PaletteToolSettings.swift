@@ -1,0 +1,32 @@
+import Foundation
+import PaletteTools
+
+/// Which of the command palette's tools are on (Settings › Tools): all of them unless turned off, so a new tool
+/// arrives on.
+enum PaletteToolSettings {
+    /// Bool; no value means on.
+    static let enabledKey = "paletteToolsEnabled"
+    /// The ids of the tools turned off.
+    static let disabledKey = "paletteToolsDisabled"
+
+    /// Every tool, in the order Settings lists them.
+    static let all: [any PaletteTool] = [ConverterTool(access: PasteboardTextAccess())]
+
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    static var disabledIDs: Set<String> { Set(UserDefaults.standard.stringArray(forKey: disabledKey) ?? []) }
+
+    static func isOn(_ id: String) -> Bool { !disabledIDs.contains(id) }
+
+    static func set(_ id: String, on: Bool) {
+        var ids = disabledIDs
+        if on { ids.remove(id) } else { ids.insert(id) }
+        UserDefaults.standard.set(ids.sorted(), forKey: disabledKey)
+    }
+
+    /// The tools to ask: none when the whole feature is off.
+    static var registry: ToolRegistry {
+        guard isEnabled else { return ToolRegistry([]) }
+        let off = disabledIDs
+        return ToolRegistry(all.filter { !off.contains($0.id) })
+    }
+}

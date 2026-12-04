@@ -9,13 +9,14 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
         // Everyday first, then who and how it's protected, then the keys, the connection, the tools, and about.
-        case general, accounts, security, shortcuts, server, browser, developer, secrets, about
+        case general, accounts, security, shortcuts, tools, server, browser, developer, secrets, about
         var id: Self { self }
         var title: String {
             switch self {
             case .accounts: String(localized: "Accounts")
             case .general: String(localized: "General")
             case .shortcuts: String(localized: "Shortcuts")
+            case .tools: String(localized: "Tools")
             case .security: String(localized: "Security")
             case .browser: String(localized: "Browser")
             case .developer: String(localized: "Developer")
@@ -29,6 +30,7 @@ struct SettingsView: View {
             case .accounts: "person.2"
             case .general: "gearshape"
             case .shortcuts: "keyboard"
+            case .tools: "wand.and.stars"
             case .security: "lock.shield"
             case .browser: "safari"
             case .developer: "terminal"
@@ -73,6 +75,7 @@ struct SettingsView: View {
                 case .accounts: AccountsSettings()
                 case .general: GeneralSettings()
                 case .shortcuts: ShortcutsSettings()
+                case .tools: ToolsSettings()
                 case .security: SecuritySettings()
                 case .browser: BrowserSettings()
                 case .developer: DeveloperSettings()
