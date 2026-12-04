@@ -130,31 +130,40 @@ struct MenuBarContent: View {
                     .accessibilityLabel(Text(verbatim: statusSpoken))
                     .accessibilityAddTraits(.isStaticText)
             }
-            // The state word only on hover: the dot already says it, and the row stays quiet the rest of the time.
-            // Trouble (a sync error) always shows, hover or not.
-            Text(verbatim: statusString)
-            .accessibilityHidden(true)
-            .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { footerLabelWidth = $0 }
-            .opacity(footerLabelShown ? 1 : 0)
-            .frame(width: footerLabelShown ? footerLabelWidth + 6 : 0, alignment: .leading)
-            .clipped()
-            .help(Text(verbatim: model.serverDisplayName))
+            // Sync sits before the state word, so the word sliding in or out never moves it.
             if model.isUnlocked {
                 FooterButton(symbol: "arrow.triangle.2.circlepath", help: "Sync Now", spinning: model.isSyncing) {
                     Task { try? await model.refresh() }
                 }
                 .disabled(model.isSyncing)
             }
-            Spacer()
-            if model.secrets.activeGrantCount > 0 || !model.sshAgent.activeTrusts.isEmpty {
-                FooterButton(symbol: "checkmark.shield", help: "Show Active Access") { model.revealAccessStatus() }
+            // The state word only on hover: the dot already says it, and the row stays quiet the rest of the time.
+            // Trouble (a sync error) always shows, hover or not. It takes only the room the buttons leave and is cut
+            // short in a narrow panel, so it never pushes the buttons on the right.
+            Text(verbatim: statusString)
+            .accessibilityHidden(true)
+            .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            .background {
+                Text(verbatim: statusString).font(.system(size: 12)).lineLimit(1).fixedSize().hidden()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { footerLabelWidth = $0 }
             }
-            FooterButton(symbol: "macwindow", help: "Open Triwarden") { model.bringToFront() }
-            FooterButton(symbol: "gearshape", help: "Settings…") { model.showSettings() }
-            FooterButton(symbol: "power", help: "Quit Triwarden") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+            .frame(maxWidth: footerLabelShown ? footerLabelWidth + 6 : 0, alignment: .leading)
+            .opacity(footerLabelShown ? 1 : 0)
+            .clipped()
+            .help(Text(verbatim: model.serverDisplayName))
+            Spacer(minLength: 0)
+            // Pinned to the trailing edge at their natural size; Show Active Access, when it appears, goes to their left.
+            HStack(spacing: 6) {
+                if model.secrets.activeGrantCount > 0 || !model.sshAgent.activeTrusts.isEmpty {
+                    FooterButton(symbol: "checkmark.shield", help: "Show Active Access") { model.revealAccessStatus() }
+                }
+                FooterButton(symbol: "macwindow", help: "Open Triwarden") { model.bringToFront() }
+                FooterButton(symbol: "gearshape", help: "Settings…") { model.showSettings() }
+                FooterButton(symbol: "power", help: "Quit Triwarden") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
+            .fixedSize()
+            .layoutPriority(1)
         }
         .padding(.horizontal, 6)
         .contentShape(.rect)
