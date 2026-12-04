@@ -89,6 +89,28 @@
         }
       }
     },
+    "Adjust in the Color Panel": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostrój w panelu kolorów"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar en el panel de colores"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρύθμιση στο πλαίσιο χρωμάτων"
+          }
+        }
+      }
+    },
     "Allow searching files in Settings › Tools": {
       "localizations": {
         "pl": {
@@ -221,6 +243,50 @@
         }
       }
     },
+    "Color": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρώμα"
+          }
+        }
+      }
+    },
+    "Colors": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolory"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρώματα"
+          }
+        }
+      }
+    },
     "Copied": {
       "localizations": {
         "pl": {
@@ -261,6 +327,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Αντιγραφή"
+          }
+        }
+      }
+    },
+    "Copy hex": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj hex"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar hex"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή hex"
           }
         }
       }
@@ -833,6 +921,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Σε ΚΕΦΑΛΑΙΑ"
+          }
+        }
+      }
+    },
+    "Type a color, like #343434, rgb 34 54 120 or hsl 220 50 30": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz kolor, np. #343434, rgb 34 54 120 albo hsl 220 50 30"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe un color, como #343434, rgb 34 54 120 o hsl 220 50 30"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε ένα χρώμα, π.χ. #343434, rgb 34 54 120 ή hsl 220 50 30"
           }
         }
       }
