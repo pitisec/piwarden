@@ -1,31 +1,35 @@
 import Foundation
 
-/// One of the command palette's tools: it answers what is typed after its prefix (`clip ` for the clipboard).
+/// One of the command palette's tools: it answers what is typed after one of its prefixes (`clip ` for the clipboard),
+/// or, when `answersWithoutPrefix`, any text typed in Tools without a prefix (the calculator).
 public protocol PaletteTool: Sendable {
     /// Stable, used to remember whether the tool is turned off: "converter".
     var id: String { get }
-    /// The word that routes the palette to this tool, followed by whitespace: "clip".
-    var prefix: String { get }
+    /// The words that route the palette to this tool, followed by whitespace: ["clip"]; none: only without a prefix.
+    var prefixes: [String] { get }
+    /// Asked for text typed in Tools without any tool's prefix. Default: false.
+    var answersWithoutPrefix: Bool { get }
     /// For Settings: the tool's name, a one-line summary and an SF Symbol.
     var name: String { get }
     var summary: String { get }
     var symbol: String { get }
-    /// The rows for `query` (typed after the prefix), under a section title that may depend on what was found.
+    /// The rows for `query` (typed after a prefix, or without one), under a section title that may depend on what was found.
     func results(for query: ToolQuery) async -> ToolSection
     /// The palette closed. Default: nothing.
     func sessionDidEnd()
 }
 
 extension PaletteTool {
+    public var answersWithoutPrefix: Bool { false }
     public func sessionDidEnd() {}
 }
 
-/// What was typed for a tool: its prefix (lowercased) and the text after it, trimmed.
+/// What was typed for a tool: the prefix used (lowercased; nil: none) and the text after it, trimmed.
 public struct ToolQuery: Sendable, Equatable {
-    public let prefix: String
+    public let prefix: String?
     public let text: String
 
-    public init(prefix: String, text: String) {
+    public init(prefix: String?, text: String) {
         self.prefix = prefix
         self.text = text
     }
@@ -43,19 +47,35 @@ public struct ToolSection: Sendable {
 }
 
 /// One row. Without `perform` it only informs ("Nothing to convert on the clipboard"): Return does nothing.
+/// `returnTitle` names Return in the footer ("Copy"; nil: "Run"); `alternate` is what Option-Return does.
 public struct ToolResult: Sendable, Identifiable {
     public let id: String
     public let title: String
     public let subtitle: String?
     public let symbol: String
+    public let returnTitle: String?
+    public let alternate: ToolAction?
     public let perform: (@MainActor @Sendable () async -> ToolOutcome)?
 
-    public init(id: String, title: String, subtitle: String? = nil, symbol: String,
-                perform: (@MainActor @Sendable () async -> ToolOutcome)?) {
+    public init(id: String, title: String, subtitle: String? = nil, symbol: String, returnTitle: String? = nil,
+                alternate: ToolAction? = nil, perform: (@MainActor @Sendable () async -> ToolOutcome)?) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
+        self.returnTitle = returnTitle
+        self.alternate = alternate
+        self.perform = perform
+    }
+}
+
+/// A row's second action (Option-Return), with its name for the footer.
+public struct ToolAction: Sendable {
+    public let title: String
+    public let perform: @MainActor @Sendable () async -> ToolOutcome
+
+    public init(title: String, perform: @escaping @MainActor @Sendable () async -> ToolOutcome) {
+        self.title = title
         self.perform = perform
     }
 }

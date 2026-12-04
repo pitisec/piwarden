@@ -7,7 +7,7 @@ import Synchronization
 /// From nextsol's `ConverterProvider`, without its clipboard history and its row outside the prefix.
 public struct ConverterTool: PaletteTool {
     public let id = "converter"
-    public let prefix = "clip"
+    public let prefixes = ["clip"]
     public let symbol = "arrow.triangle.2.circlepath"
     public var name: String { String(localized: "Clipboard Converter", bundle: .module) }
     public var summary: String { String(localized: "JSON, letter case and Base64 of the text on the clipboard", bundle: .module) }

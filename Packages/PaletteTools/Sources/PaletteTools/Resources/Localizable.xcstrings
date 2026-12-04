@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Calculator": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalkulator"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculadora"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αριθμομηχανή"
+          }
+        }
+      }
+    },
     "Clipboard": {
       "localizations": {
         "pl": {
@@ -63,6 +85,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Σύμπτυξη %@ σε μία γραμμή"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopiowano"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγράφηκε"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή"
+          }
+        }
+      }
+    },
+    "Copy with a dot": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj z kropką"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar con punto"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή με τελεία"
+          }
+        }
+      }
+    },
+    "Copy with prefix": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj z prefiksem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar con prefijo"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή με πρόθεμα"
           }
         }
       }
@@ -265,50 +375,6 @@
         }
       }
     },
-    "To PascalCase": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Na PascalCase"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A PascalCase"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Σε PascalCase"
-          }
-        }
-      }
-    },
-    "To UPPERCASE": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Na WIELKIE litery"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A MAYÚSCULAS"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Σε ΚΕΦΑΛΑΙΑ"
-          }
-        }
-      }
-    },
     "To camelCase": {
       "localizations": {
         "pl": {
@@ -375,6 +441,28 @@
         }
       }
     },
+    "To PascalCase": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na PascalCase"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A PascalCase"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σε PascalCase"
+          }
+        }
+      }
+    },
     "To snake_case": {
       "localizations": {
         "pl": {
@@ -393,6 +481,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Σε snake_case"
+          }
+        }
+      }
+    },
+    "To UPPERCASE": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na WIELKIE litery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A MAYÚSCULAS"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σε ΚΕΦΑΛΑΙΑ"
+          }
+        }
+      }
+    },
+    "Type an expression, like 2+2, sin(90) or 35 dec in hex": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz wyrażenie, np. 2+2, sin(90) albo 35 dec in hex"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una expresión, como 2+2, sin(90) o 35 dec in hex"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε μια παράσταση, π.χ. 2+2, sin(90) ή 35 dec in hex"
           }
         }
       }

@@ -10,7 +10,7 @@ enum PaletteToolSettings {
     static let disabledKey = "paletteToolsDisabled"
 
     /// Every tool, in the order Settings lists them.
-    static let all: [any PaletteTool] = [ConverterTool(access: PasteboardTextAccess())]
+    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), ConverterTool(access: PasteboardTextAccess())]
 
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
     static var disabledIDs: Set<String> { Set(UserDefaults.standard.stringArray(forKey: disabledKey) ?? []) }

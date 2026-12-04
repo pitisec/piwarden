@@ -27,7 +27,7 @@ struct ToolsSettings: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
                                     Text(verbatim: tool.name)
-                                    Keycap(keys: tool.prefix)
+                                    ForEach(tool.prefixes, id: \.self) { Keycap(keys: $0) }
                                 }
                                 Text(verbatim: tool.summary).font(.caption).foregroundStyle(.secondary)
                             }
