@@ -22,6 +22,8 @@ settings:
 packages:
   VaultCore:
     path: Packages/VaultCore
+  PaletteTools:
+    path: Packages/PaletteTools
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.10.0
@@ -49,6 +51,7 @@ targets:
         product: SSHAgent
       - package: VaultCore
         product: SecretsAgent
+      - package: PaletteTools # the command palette's tools (clip …)
       - package: Sparkle # signed, verified in-place updates
       - target: TriwardenAutoFill
         embed: true
