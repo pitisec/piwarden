@@ -20,16 +20,9 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
-		<string>de</string>
-		<string>zh-Hant</string>
-		<string>zh-HK</string>
-		<string>zh-Hans</string>
-		<string>ja</string>
-		<string>ko</string>
-		<string>fr</string>
-		<string>es</string>
 		<string>pl</string>
-		<string>th</string>
+		<string>es</string>
+		<string>el</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>

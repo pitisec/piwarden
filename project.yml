@@ -109,7 +109,7 @@ targets:
         NSAppleEventsUsageDescription: Triwarden reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser.
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, de, zh-Hant, zh-HK, zh-Hans, ja, ko, fr, es, pl, th]
+        CFBundleLocalizations: [en, pl, es, el]
         # Updates (Sparkle): appcast attached to the latest GitHub release; every update must carry an EdDSA
         # signature made with the private key matching SUPublicEDKey (set by `make sparkle-keys`).
         SUFeedURL: https://github.com/sinhong2011/triwarden/releases/latest/download/appcast.xml
@@ -282,7 +282,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION) # extensions carry the app's version
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, de, zh-Hant, zh-HK, zh-Hans, ja, ko, fr, es, pl, th]
+        CFBundleLocalizations: [en, pl, es, el]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.authentication-services-credential-provider-ui
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CredentialProviderViewController

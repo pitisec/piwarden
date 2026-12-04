@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { t } from './i18n';
 import en from '../locales/en.json';
-import de from '../locales/de.json';
-import ja from '../locales/ja.json';
+import el from '../locales/el.json';
+import es from '../locales/es.json';
 import pl from '../locales/pl.json';
-import zhCN from '../locales/zh_CN.json';
-import zhTW from '../locales/zh_TW.json';
 
 /** Every leaf key path in the English catalog must exist in each locale file. */
 function leafKeys(obj: Record<string, unknown>, prefix = ''): string[] {
@@ -22,11 +20,9 @@ describe('locales', () => {
   const expected = leafKeys(en as Record<string, unknown>);
 
   it.each([
-    ['de', de],
-    ['zh_TW', zhTW],
-    ['zh_CN', zhCN],
-    ['ja', ja],
     ['pl', pl],
+    ['es', es],
+    ['el', el],
   ] as const)('%s has the same keys as en', (_name, catalog) => {
     expect(leafKeys(catalog as Record<string, unknown>).sort()).toEqual([...expected].sort());
   });

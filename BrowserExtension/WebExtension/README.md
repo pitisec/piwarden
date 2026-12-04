@@ -6,7 +6,7 @@ WXT + Solid content/background scripts for Chrome, Firefox and Safari. The nativ
 
 User-visible strings live in `locales/` (`en` is the source of truth). `@wxt-dev/i18n` builds Chrome/Firefox `_locales/*/messages.json` at prepare/build. The UI follows the **browser UI language** — there is no in-extension language setting.
 
-First locales: `en`, `zh_TW` (Traditional Chinese / zh-Hant), `zh_CN` (Simplified / zh-Hans), `ja`. More app locales (ko, fr, es, th) can reuse the same files later.
+Locales: `en`, `pl`, `es`, `el`, the same languages as the app.
 
 Call `t('overlay.noLogins')` from `lib/i18n.ts` (falls back to English in Vitest when `browser.i18n` is absent).
 
