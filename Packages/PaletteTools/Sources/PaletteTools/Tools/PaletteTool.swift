@@ -15,12 +15,15 @@ public protocol PaletteTool: Sendable {
     var symbol: String { get }
     /// The rows for `query` (typed after a prefix, or without one), under a section title that may depend on what was found.
     func results(for query: ToolQuery) async -> ToolSection
+    /// The palette entered Tools: a chance to warm up (start a scan) before the first query. Default: nothing.
+    func toolsDidOpen()
     /// The palette closed. Default: nothing.
     func sessionDidEnd()
 }
 
 extension PaletteTool {
     public var answersWithoutPrefix: Bool { false }
+    public func toolsDidOpen() {}
     public func sessionDidEnd() {}
 }
 
@@ -48,21 +51,24 @@ public struct ToolSection: Sendable {
 
 /// One row. Without `perform` it only informs ("Nothing to convert on the clipboard"): Return does nothing.
 /// `returnTitle` names Return in the footer ("Copy"; nil: "Run"); `alternate` is what Option-Return does.
+/// With a `filePath`, the row shows this file's icon instead of the symbol.
 public struct ToolResult: Sendable, Identifiable {
     public let id: String
     public let title: String
     public let subtitle: String?
     public let symbol: String
+    public let filePath: String?
     public let returnTitle: String?
     public let alternate: ToolAction?
     public let perform: (@MainActor @Sendable () async -> ToolOutcome)?
 
-    public init(id: String, title: String, subtitle: String? = nil, symbol: String, returnTitle: String? = nil,
+    public init(id: String, title: String, subtitle: String? = nil, symbol: String, filePath: String? = nil, returnTitle: String? = nil,
                 alternate: ToolAction? = nil, perform: (@MainActor @Sendable () async -> ToolOutcome)?) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
+        self.filePath = filePath
         self.returnTitle = returnTitle
         self.alternate = alternate
         self.perform = perform

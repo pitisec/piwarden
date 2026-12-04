@@ -11,7 +11,7 @@ struct ToolsSettings: View {
             Section {
                 Toggle(isOn: $enabled) {
                     Text("Tools in the command palette")
-                    Text("In the command palette, Esc opens Tools; a second Esc closes the palette. Type a tool's word and a space, like “clip ” for the clipboard.")
+                    Text("Tools open with their own shortcut (Settings › Shortcuts › Palette tools, ⌥Space at first). Type an app's name or an expression, or a tool's word and a space, like “clip ” for the clipboard.")
                 }
             }
             Section {
