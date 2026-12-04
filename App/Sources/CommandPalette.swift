@@ -302,8 +302,10 @@ struct CommandPalette: View {
                 guard let answer = toolAnswers[tool.id], answer.key == key, !answer.section.rows.isEmpty else { return nil }
                 return Section(title: answer.section.title, entries: answer.section.rows.map(Entry.tool))
             }
-            // Text without a prefix that no tool answers (not an expression): how to ask one.
-            if case .unprefixed = route, answered.isEmpty { return [hint] }
+            // Text without a prefix that no tool answers (not an expression): how to ask one — once every tool has said
+            // so, so the rows don't flicker to the hint while the next answer is on its way.
+            if case .unprefixed(let tools, _) = route, answered.isEmpty,
+               tools.allSatisfy({ toolAnswers[$0.id]?.key == key }) { return [hint] }
             return answered
         }
         let pq = parsed
