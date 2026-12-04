@@ -287,6 +287,10 @@ final class QuickSearchController {
             .environment(model)
             .modifier(LiveAppearance())
             .tracksWindowVisibility()) // the palette stays built while it's hidden, its highlighted row too
+        // The controller sizes the panel (resizePanel). Left to its default, the hosting view also sets the window's
+        // minimum and maximum size from the card, and while the panel eases to a new height the two can keep asking
+        // for one more constraints pass until AppKit gives up and throws (the palette crashed the app this way).
+        hosting.sizingOptions = []
         hosting.wantsLayer = true
         hosting.layer?.cornerRadius = 22
         hosting.layer?.masksToBounds = true
