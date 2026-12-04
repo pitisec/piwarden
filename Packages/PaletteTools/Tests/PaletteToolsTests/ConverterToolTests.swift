@@ -5,7 +5,7 @@ import Testing
 
 /// Stands in for the system pasteboard; every change of `text` bumps `changeCount`.
 @MainActor
-private final class FakeClipboardText: ClipboardTextAccess {
+final class FakeClipboardText: ClipboardTextAccess {
     var text: String? { didSet { count += 1 } }
     var isSensitive = false
     private var count = 0
