@@ -694,9 +694,10 @@ private struct GeneratorCard: View {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
                             .rotationEffect(.degrees(expanded ? 90 : 0))
-                        Text("Generator").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                        // The same colour as the SSH agent's title below it: the card's name, not a hint.
+                        Text("Generator").font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary)
                     }
-                    .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
