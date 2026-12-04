@@ -1347,6 +1347,15 @@ private struct ToolLine: View {
         HStack(spacing: 12) {
             if let path = result.filePath {
                 FileIcon(path: path, size: 28).frame(width: 32)
+            } else if let color = result.color {
+                // A swatch with a thin edge, so white and black still show on any row.
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.primary.opacity(0.25), lineWidth: 1)
+                    }
+                    .frame(width: 22, height: 22).frame(width: 32)
+                    .accessibilityHidden(true)
             } else {
                 Image(systemName: result.symbol).font(.system(size: 14)).foregroundStyle(selected ? Color.primary : .secondary).frame(width: 32)
             }

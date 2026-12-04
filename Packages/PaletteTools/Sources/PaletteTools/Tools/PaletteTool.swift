@@ -51,27 +51,45 @@ public struct ToolSection: Sendable {
 
 /// One row. Without `perform` it only informs ("Nothing to convert on the clipboard"): Return does nothing.
 /// `returnTitle` names Return in the footer ("Copy"; nil: "Run"); `alternate` is what Option-Return does.
-/// With a `filePath`, the row shows this file's icon instead of the symbol.
+/// With a `filePath`, the row shows this file's icon instead of the symbol; with a `color`, a swatch of it.
 public struct ToolResult: Sendable, Identifiable {
     public let id: String
     public let title: String
     public let subtitle: String?
     public let symbol: String
     public let filePath: String?
+    public let color: ToolColor?
     public let returnTitle: String?
     public let alternate: ToolAction?
     public let perform: (@MainActor @Sendable () async -> ToolOutcome)?
 
-    public init(id: String, title: String, subtitle: String? = nil, symbol: String, filePath: String? = nil, returnTitle: String? = nil,
+    public init(id: String, title: String, subtitle: String? = nil, symbol: String, filePath: String? = nil, color: ToolColor? = nil,
+                returnTitle: String? = nil,
                 alternate: ToolAction? = nil, perform: (@MainActor @Sendable () async -> ToolOutcome)?) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
         self.filePath = filePath
+        self.color = color
         self.returnTitle = returnTitle
         self.alternate = alternate
         self.perform = perform
+    }
+}
+
+/// An sRGB colour for a row's swatch, each channel and the alpha 0–1.
+public struct ToolColor: Sendable, Equatable {
+    public let red: Double
+    public let green: Double
+    public let blue: Double
+    public let alpha: Double
+
+    public init(red: Double, green: Double, blue: Double, alpha: Double = 1) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
     }
 }
 
