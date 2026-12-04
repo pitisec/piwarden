@@ -501,7 +501,11 @@ struct CommandPalette: View {
             promoteScopes()
         }
         .onChange(of: scopeTokens) { index = 0 }
-        .onChange(of: toolsMode, initial: true) { _, on in model.paletteInTools = on }
+        .onChange(of: toolsMode, initial: true) { _, on in
+            model.paletteInTools = on
+            // The apps tool scans on its first use of Tools, not at launch.
+            if on { for tool in toolRegistry.tools { tool.toolsDidOpen() } }
+        }
         .onChange(of: model.paletteToolsRequest) { enterTools() }
         // Asks the tools when the query changes, all at once; each answer shows as it comes. A late answer for an older
         // query is never shown (its key differs).
@@ -543,7 +547,7 @@ struct CommandPalette: View {
             ForEach(parsed.scopes) { scope in
                 ScopeChip(scope: scope) { scopeTokens.removeAll { $0 == scope.token }; focused = true }
             }
-            TextField(toolsMode ? LocalizedStringKey("Calculate, or type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
+            TextField(toolsMode ? LocalizedStringKey("Search apps, calculate, or type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)
@@ -1347,7 +1351,11 @@ private struct ToolLine: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: result.symbol).font(.system(size: 14)).foregroundStyle(selected ? Color.primary : .secondary).frame(width: 32)
+            if let path = result.filePath {
+                FileIcon(path: path, size: 28).frame(width: 32)
+            } else {
+                Image(systemName: result.symbol).font(.system(size: 14)).foregroundStyle(selected ? Color.primary : .secondary).frame(width: 32)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: result.title).font(.system(size: 14, weight: .medium)).lineLimit(1)
                 if let subtitle = result.subtitle {

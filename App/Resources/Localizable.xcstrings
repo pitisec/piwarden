@@ -45576,24 +45576,24 @@
         }
       }
     },
-    "Calculate, or type clip and a space for the clipboard": {
+    "Search apps, calculate, or type clip and a space for the clipboard": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Licz albo wpisz clip i spację, by zamienić schowek"
+            "value": "Szukaj aplikacji, licz albo wpisz clip i spację, by zamienić schowek"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calcula o escribe clip y un espacio para el portapapeles"
+            "value": "Busca apps, calcula o escribe clip y un espacio para el portapapeles"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Υπολογίστε ή πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
+            "value": "Αναζητήστε εφαρμογές, υπολογίστε ή πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
           }
         }
       }

@@ -10,7 +10,16 @@ enum PaletteToolSettings {
     static let disabledKey = "paletteToolsDisabled"
 
     /// Every tool, in the order Settings lists them.
-    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), ConverterTool(access: PasteboardTextAccess())]
+    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), apps, ConverterTool(access: PasteboardTextAccess())]
+
+    /// Installed apps: scanned on the first use of Tools and again when their folders change; picks remembered in
+    /// the app's container so they rank higher.
+    private static let apps: AppsTool = {
+        let scanner = AppScanner()
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let usage = JSONUsageStore(fileURL: support.appending(path: "palette-app-usage.json"))
+        return AppsTool(opener: WorkspaceAppOpener(), usage: usage, watchedPaths: scanner.watchedPaths) { scanner.scan() }
+    }()
 
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
     static var disabledIDs: Set<String> { Set(UserDefaults.standard.stringArray(forKey: disabledKey) ?? []) }
