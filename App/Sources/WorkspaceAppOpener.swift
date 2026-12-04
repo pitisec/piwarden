@@ -2,8 +2,8 @@ import AppKit
 import PaletteTools
 import Synchronization
 
-/// Opens applications and shows them in Finder through `NSWorkspace` (the palette's Applications tool). From nextsol.
-struct WorkspaceAppOpener: AppOpening {
+/// Opens applications and files and shows them in Finder through `NSWorkspace` (the palette's tools). From nextsol.
+struct WorkspaceAppOpener: AppOpening, FileOpening {
     /// How long `open(appAt:)` waits for the system's answer. Refusals arrive at once; an application that takes
     /// longer than this to start counts as opened.
     private static let answerTime = Duration.milliseconds(500)
@@ -11,6 +11,12 @@ struct WorkspaceAppOpener: AppOpening {
     func open(appAt path: String) async -> Bool {
         guard FileManager.default.fileExists(atPath: path) else { return false }
         return await Self.launch(URL(fileURLWithPath: path, isDirectory: true))
+    }
+
+    /// Opens the file in its default application, a folder in Finder. False when it is gone or the system refused.
+    func open(fileAt path: String) async -> Bool {
+        guard FileManager.default.fileExists(atPath: path) else { return false }
+        return NSWorkspace.shared.open(URL(fileURLWithPath: path))
     }
 
     func revealInFinder(path: String) {

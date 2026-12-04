@@ -6031,7 +6031,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dozwolone"
+            "value": "Zezwolono"
           }
         },
         "el": {
@@ -45576,24 +45576,24 @@
         }
       }
     },
-    "Search apps, calculate, or type clip and a space for the clipboard": {
+    "Search apps and files, calculate, or type clip and a space": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szukaj aplikacji, licz albo wpisz clip i spację, by zamienić schowek"
+            "value": "Szukaj aplikacji i plików, licz albo wpisz clip i spację"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Busca apps, calcula o escribe clip y un espacio para el portapapeles"
+            "value": "Busca apps y archivos, calcula o escribe clip y un espacio"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αναζητήστε εφαρμογές, υπολογίστε ή πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
+            "value": "Αναζητήστε εφαρμογές και αρχεία, υπολογίστε ή πληκτρολογήστε clip και ένα κενό"
           }
         }
       }
@@ -45660,6 +45660,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ανοίγει την παλέτα εντολών στα Εργαλεία, π.χ. clip για το πρόχειρο."
+          }
+        }
+      }
+    },
+    "piWarden searches files here only from the command palette's Tools.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "piWarden szuka tu plików tylko z Narzędzi palety."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "piWarden busca archivos aquí solo desde las Herramientas de la paleta."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το piWarden αναζητά αρχεία εδώ μόνο από τα Εργαλεία της παλέτας."
+          }
+        }
+      }
+    },
+    "No access": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak dostępu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin acceso"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χωρίς πρόσβαση"
+          }
+        }
+      }
+    },
+    "Add Folder…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj folder…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir carpeta…"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προσθήκη φακέλου…"
+          }
+        }
+      }
+    },
+    "Files and Folders": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pliki i foldery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos y carpetas"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αρχεία και φάκελοι"
+          }
+        }
+      }
+    },
+    "Searched with f and a space for files, d for folders, and a few of each without a prefix. piWarden reads only the folders you allow here.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukane przez f i spację (pliki), d (foldery) i po kilka bez prefiksu. piWarden czyta tylko foldery, na które tu zezwolisz."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se buscan con f y un espacio (archivos), d (carpetas) y unos pocos de cada sin prefijo. piWarden solo lee las carpetas que permitas aquí."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναζητούνται με f και κενό (αρχεία), d (φάκελοι) και λίγα από το καθένα χωρίς πρόθεμα. Το piWarden διαβάζει μόνο τους φακέλους που επιτρέπετε εδώ."
           }
         }
       }
