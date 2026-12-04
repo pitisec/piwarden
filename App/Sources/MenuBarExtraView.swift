@@ -125,7 +125,7 @@ struct MenuBarContent: View {
         HStack(spacing: 6) {
             // The dot carries the state for VoiceOver too: the word beside it is hidden until hover.
             TimelineView(.periodic(from: .now, by: 30)) { _ in
-                Circle().fill(model.isOnline ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                SyncStatusDot().frame(width: 7, height: 7)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: statusSpoken))
                     .accessibilityAddTraits(.isStaticText)
@@ -1204,6 +1204,27 @@ private struct SignedOutCard: View {
     }
 }
 
+/// The footer's status dot: green online, grey offline; while an account couldn't sync it blinks green and orange.
+private struct SyncStatusDot: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.windowVisible) private var windowVisible
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let orange = Color(.sRGB, red: 1, green: 0.584, blue: 0, opacity: 1)
+
+    var body: some View {
+        if model.hasSyncError {
+            // Reduce Motion: a steady orange instead of the blink.
+            TimelineView(.periodic(from: .now, by: 0.7)) { context in
+                let phase = Int(context.date.timeIntervalSinceReferenceDate / 0.7) % 2 == 0
+                Circle().fill(reduceMotion || !windowVisible || phase ? Self.orange : Color.green)
+                    .animation(.easeInOut(duration: 0.3), value: phase)
+            }
+        } else {
+            Circle().fill(model.isOnline ? Color.green : Color.secondary)
+        }
+    }
+}
+
 /// Which account the panel shows: its avatar (or the accounts together) as a round button; the menu switches, like
 /// the vault window's account switcher (the two stay in step).
 private struct AccountMenu: View {
@@ -1212,14 +1233,19 @@ private struct AccountMenu: View {
     var body: some View {
         let focused = model.focusedAccountID.flatMap { id in model.accounts.first { $0.id == id } }
         Menu {
+            // A yellow warning sign after any account that couldn't sync (and after "All accounts" when one did).
+            let warn = "  ⚠️"
             Button {
                 model.accountFocus = nil
             } label: {
-                if focused == nil { Label("All accounts", systemImage: "checkmark") } else { Text("All accounts") }
+                let all = String(localized: "All accounts") + (model.hasSyncError ? warn : "")
+                if focused == nil { Label(all, systemImage: "checkmark") } else { Text(verbatim: all) }
             }
             Divider()
             ForEach(model.accounts) { account in
-                let title = model.isUnlocked(account.id) ? account.email : String(localized: "\(account.email) — Locked")
+                let failed = model.session(for: account.id)?.lastSyncError != nil
+                let title = (model.isUnlocked(account.id) ? account.email : String(localized: "\(account.email) — Locked"))
+                    + (failed ? warn : "")
                 Button {
                     model.accountFocus = account.id
                 } label: {
