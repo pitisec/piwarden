@@ -16,6 +16,8 @@ enum FileSearchAccess {
 
     /// The expanded paths with access now, for the search off the main thread.
     private nonisolated static let allowed = Mutex<[String]>([])
+    /// The URLs whose access was started, by path: only these can stop it again.
+    private static var started: [String: URL] = [:]
 
     nonisolated static var allowedPaths: [String] { allowed.withLock { $0 } }
 
@@ -41,17 +43,23 @@ enum FileSearchAccess {
         return folder
     }
 
-    static func hasAccess(_ folder: String) -> Bool { allowedPaths.contains(expand(folder)) }
+    /// Whether the folder, or a folder holding it, is allowed.
+    static func hasAccess(_ folder: String) -> Bool {
+        let path = expand(folder)
+        return allowedPaths.contains { path == $0 || path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+    }
 
-    /// At launch: takes back the access the bookmarks keep (once per launch; it lasts until the app quits).
+    /// At launch: takes back the access the bookmarks keep (once per launch; it lasts until the app quits). A folder
+    /// that can't be reached now (a disk not plugged in) keeps its bookmark for the next launch; only Remove drops one.
     static func restore() {
         var paths: [String] = []
         var stored = bookmarks
-        for (path, data) in stored {
+        for (path, data) in stored where started[path] == nil {
             var stale = false
             guard let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, bookmarkDataIsStale: &stale),
-                  url.startAccessingSecurityScopedResource() else { stored[path] = nil; continue }
+                  url.startAccessingSecurityScopedResource() else { continue }
             if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope) { stored[path] = fresh }
+            started[path] = url
             paths.append(path)
         }
         bookmarks = stored
@@ -69,7 +77,10 @@ enum FileSearchAccess {
     /// the list) keeps access to it. False when cancelled.
     @discardableResult
     static func ask(for folder: String?) -> Bool {
-        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        // The picker needs the app in front; a menu-bar-only app goes back to that afterwards.
+        let policy = NSApp.activationPolicy()
+        if policy != .regular { NSApp.setActivationPolicy(.regular) }
+        defer { if policy != .regular { NSApp.setActivationPolicy(policy) } }
         NSApp.activate()
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -82,15 +93,18 @@ enum FileSearchAccess {
               let data = try? url.bookmarkData(options: .withSecurityScope),
               url.startAccessingSecurityScopedResource() else { return false }
         let path = url.standardizedFileURL.path
+        if let old = started.updateValue(url, forKey: path) { old.stopAccessingSecurityScopedResource() }
         var stored = bookmarks
         stored[path] = data
         bookmarks = stored
         allowed.withLock { if !$0.contains(path) { $0.append(path) } }
         let written = written(path)
         var list = folders
+        let listed = list.contains { expand($0) == path }
         if let folder, expand(folder) != path, let i = list.firstIndex(of: folder) {
-            list[i] = written
-        } else if !list.contains(where: { expand($0) == path }) {
+            // Another folder was picked: it takes this one's place, unless it's on the list already.
+            if listed { list.remove(at: i) } else { list[i] = written }
+        } else if !listed {
             list.append(written)
         }
         folders = list
@@ -105,7 +119,7 @@ enum FileSearchAccess {
         stored[path] = nil
         bookmarks = stored
         allowed.withLock { $0.removeAll { $0 == path } }
-        URL(fileURLWithPath: path).stopAccessingSecurityScopedResource()
+        started.removeValue(forKey: path)?.stopAccessingSecurityScopedResource()
     }
 
     /// A path as the list shows it: under the home folder with `~`.

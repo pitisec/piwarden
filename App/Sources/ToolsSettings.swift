@@ -7,6 +7,8 @@ struct ToolsSettings: View {
     @State private var disabled = PaletteToolSettings.disabledIDs
     /// The file search's folders; read again after each change.
     @State private var folders = FileSearchAccess.folders
+    /// Bumped after a folder is allowed, so the rows read their access again even when the list didn't change.
+    @State private var accessChanges = 0
 
     var body: some View {
         Form {
@@ -51,7 +53,7 @@ struct ToolsSettings: View {
                         } else {
                             Label("No access", systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon)
                                 .font(.caption).foregroundStyle(.orange)
-                            Button("Allow…") { FileSearchAccess.ask(for: folder); folders = FileSearchAccess.folders }
+                            Button("Allow…") { FileSearchAccess.ask(for: folder); folders = FileSearchAccess.folders; accessChanges += 1 }
                         }
                         Button {
                             FileSearchAccess.remove(folder)
@@ -61,12 +63,13 @@ struct ToolsSettings: View {
                         .help(Text("Remove"))
                     }
                 }
-                Button("Add Folder…") { FileSearchAccess.ask(for: nil); folders = FileSearchAccess.folders }
+                Button("Add Folder…") { FileSearchAccess.ask(for: nil); folders = FileSearchAccess.folders; accessChanges += 1 }
             } header: {
                 Text("Files and Folders")
             } footer: {
                 Text("Searched with f and a space for files, d for folders, and a few of each without a prefix. piWarden reads only the folders you allow here.")
             }
+            .id(accessChanges)
             .disabled(!enabled || disabled.contains("files"))
         }
         .formStyle(.grouped)
