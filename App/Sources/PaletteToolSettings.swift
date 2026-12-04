@@ -10,7 +10,7 @@ enum PaletteToolSettings {
     static let disabledKey = "paletteToolsDisabled"
 
     /// Every tool, in the order Settings lists them.
-    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), apps, files, ConverterTool(access: PasteboardTextAccess())]
+    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), SubnetTool(access: PasteboardTextAccess()), apps, files, ConverterTool(access: PasteboardTextAccess())]
 
     /// Files and folders by name, in the folders allowed in Settings › Tools (Spotlight).
     private static let files = FilesTool(search: SpotlightFileSearch(), opener: WorkspaceAppOpener(),
