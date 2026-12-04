@@ -535,6 +535,44 @@ private struct UnlockWindowReadinessProbe: NSViewRepresentable {
     }
 }
 
+/// Touch ID asked for in place, as on the vault window's door: while it asks, the system's own sensor glyph replaces the
+/// fingerprint inside `content`, instead of the separate "wants to unlock" dialog. For the menu bar panel and the
+/// palette; `content` gets the icon to show and the action that starts the prompt.
+struct InPlaceTouchID<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    var iconSize: CGFloat = 15
+    @ViewBuilder let content: (_ icon: AnyView, _ start: @escaping () -> Void) -> Content
+    @State private var context = LAContext()
+    @State private var prompting = false
+
+    var body: some View {
+        content(AnyView(icon), start)
+            // Gone with its panel: nothing left to show the prompt in.
+            .onDisappear { if prompting { context.invalidate() } }
+    }
+
+    private var icon: some View {
+        ZStack {
+            Image(systemName: "touchid").font(.system(size: iconSize)).opacity(prompting ? 0 : 1)
+            TouchIDGlyph(context: context).opacity(prompting ? 1 : 0)
+        }
+        .frame(width: 22, height: 22)
+    }
+
+    private func start() {
+        guard !prompting, !model.isBusy else { return }
+        // A fresh context per attempt, bound to the embedded view before the policy is evaluated.
+        let fresh = LAContext()
+        context = fresh
+        prompting = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            await model.unlockWithTouchID(context: fresh)
+            prompting = false
+        }
+    }
+}
+
 private struct TouchIDGlyph: NSViewRepresentable {
     let context: LAContext
 
