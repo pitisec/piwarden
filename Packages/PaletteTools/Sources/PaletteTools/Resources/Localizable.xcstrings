@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schowek"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πρόχειρο"
+          }
+        }
+      }
+    },
+    "Clipboard Converter": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konwerter schowka"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversor del portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μετατροπέας προχείρου"
+          }
+        }
+      }
+    },
     "Collapse %@ to One Line": {
       "localizations": {
         "pl": {
@@ -89,6 +133,28 @@
         }
       }
     },
+    "JSON, letter case and Base64 of the text on the clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON, wielkość liter i Base64 tekstu ze schowka"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON, mayúsculas y minúsculas y Base64 del texto del portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON, πεζά/κεφαλαία και Base64 του κειμένου στο πρόχειρο"
+          }
+        }
+      }
+    },
     "Keys to camelCase": {
       "localizations": {
         "pl": {
@@ -129,6 +195,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Κλειδιά σε snake_case"
+          }
+        }
+      }
+    },
+    "Nothing to convert on the clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak tekstu do zamiany w schowku"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada que convertir en el portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχει τίποτα για μετατροπή στο πρόχειρο"
+          }
+        }
+      }
+    },
+    "Replaced on the clipboard": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamieniono w schowku"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazado en el portapapeles"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντικαταστάθηκε στο πρόχειρο"
           }
         }
       }
