@@ -5,6 +5,7 @@ import SwiftUI
 /// UserDefaults keys for settings. Secrets (header values) live in the Keychain instead.
 enum Pref {
     static let appearance = "appearance"           // "system" | "light" | "dark"
+    static let backdrop = "backdrop"               // BackdropTheme raw value ("pastel" by default)
     static let autoLockMinutes = "autoLockMinutes" // 0 = never
     static let lockOnSleep = "lockOnSleep"
     /// Opt-in, Classic lock screen only: the vault door drifts on the lock screen and plays its open/close sequences (by default only the gate's
