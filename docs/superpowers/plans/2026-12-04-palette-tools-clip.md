@@ -191,3 +191,10 @@ Zawartość: `Form` w stylu innych kart: `Toggle("Tools in the command palette")
 - [ ] **Step 2:** Build — `Gotowe`. Ręcznie: wyłącz całość → `clip ` szuka w sejfie, polecenia brak, Esc przy zablokowanym sejfie zamyka; wyłącz konwerter → to samo dla `clip`; włącz → działa.
 - [ ] **Step 3:** Commit `feat(settings): a Tools pane to turn the palette's tools on and off`.
 - [ ] **Step 4:** `feats.md` (wiersz 28) i pamięć (następny feat 29).
+
+### Task 7 (zmiana 2026-12-04): tryby Sejf i Narzędzia
+
+Spec: sekcja „Zmiana 2026-12-04: dwa tryby palety”. `GlobalAction.tools` (bez domyślnych klawiszy) → `QuickSearchController.toggleTools()`;
+`AppModel.paletteStartsInTools` / `paletteInTools` / `paletteToolsRequest`; w `CommandPalette` `toolsMode` zastępuje `unlockDismissed`:
+prefiksy narzędzi tylko w Narzędziach, Esc w Sejfie → Narzędzia, Esc w Narzędziach → zamknięcie, ⌫ w pustym polu / chip → Sejf,
+wiersz-podpowiedź bez prefiksu. Weryfikacja: build + ręcznie.

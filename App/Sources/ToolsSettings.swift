@@ -11,7 +11,7 @@ struct ToolsSettings: View {
             Section {
                 Toggle(isOn: $enabled) {
                     Text("Tools in the command palette")
-                    Text("Type a tool's word and a space in the palette, like “clip ” for the clipboard.")
+                    Text("In the command palette, Esc opens Tools; a second Esc closes the palette. Type a tool's word and a space, like “clip ” for the clipboard.")
                 }
             }
             Section {

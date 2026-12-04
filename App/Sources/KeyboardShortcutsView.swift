@@ -754,6 +754,7 @@ extension GlobalAction {
         case .showWindow: "Show Triwarden"
         case .generate: "Copy a new password"
         case .lock: "Lock vault"
+        case .tools: "Palette tools"
         }
     }
 }

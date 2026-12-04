@@ -67,7 +67,7 @@ struct Shortcut: Codable, Equatable {
 
 /// What a system-wide shortcut does. Each has its own Carbon hotkey id.
 enum GlobalAction: String, CaseIterable, Identifiable {
-    case palette, fill, showWindow, generate, lock
+    case palette, fill, showWindow, generate, lock, tools
 
     var id: Self { self }
 
@@ -78,6 +78,7 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         case .showWindow: "Show Triwarden"
         case .generate: "Copy a new password"
         case .lock: "Lock vault"
+        case .tools: "Palette tools"
         }
     }
 
@@ -88,6 +89,7 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         case .showWindow: "Brings the vault window forward."
         case .generate: "With your generator settings, straight to the clipboard."
         case .lock: "Locks every account."
+        case .tools: "Opens the command palette in Tools, such as clip for the clipboard."
         }
     }
 
@@ -95,7 +97,7 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         switch self {
         case .palette: .paletteDefault
         case .fill: Shortcut(keyCode: UInt32(kVK_ANSI_Backslash), modifiers: UInt32(cmdKey | optionKey), key: "\\")
-        case .showWindow, .generate, .lock: nil
+        case .showWindow, .generate, .lock, .tools: nil
         }
     }
 
@@ -207,6 +209,16 @@ final class QuickSearchController {
         if let panel, panel.isVisible, closing == nil { close() } else { show() }
     }
 
+    /// The Tools shortcut: opens the palette in Tools; open in Tools, closes it; open over the vault, switches to Tools.
+    func toggleTools() {
+        guard PaletteToolSettings.isEnabled, !passwordFillOnScreen() else { return }
+        if let panel, panel.isVisible, closing == nil {
+            if model.paletteInTools { close() } else { model.paletteToolsRequest += 1 }
+        } else {
+            show(tools: true)
+        }
+    }
+
     /// Builds the panel ahead of time, so the first shortcut opens it as fast as every later one.
     func prepare() {
         guard panel == nil else { return }
@@ -217,7 +229,9 @@ final class QuickSearchController {
         panel.orderOut(nil)
     }
 
-    func show() {
+    /// `tools`: open in the palette's Tools rather than over the vault.
+    func show(tools: Bool = false) {
+        model.paletteStartsInTools = tools
         // Called from another app: note it (and its page) before we take focus. From our own window there is no
         // detour to return from.
         let fromOwnWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true

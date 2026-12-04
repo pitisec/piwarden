@@ -175,8 +175,8 @@ struct CommandPalette: View {
     @State private var toolRegistry = PaletteToolSettings.registry
     /// The last tool answer and the query it was for: rows are shown (and run) only while the query is still that one.
     @State private var toolAnswer: (key: String, section: ToolSection)?
-    /// Locked: Esc in the password field put the keyboard in the search field and hid the unlock row, for the tools.
-    @State private var unlockDismissed = false
+    /// The palette's Tools (Esc, or their own shortcut) instead of the vault: tool prefixes (`clip `) work only here.
+    @State private var toolsMode = false
 
     enum Entry: Identifiable {
         case item(VaultItem)
@@ -212,9 +212,9 @@ struct CommandPalette: View {
         PaletteQuery((scopeTokens + [query]).joined(separator: " "), folders: model.folders.map(\.name), accounts: scopeAccounts)
     }
 
-    /// The tool the field's text is for (`clip …`): its prefix and a space first, and no scope chips.
+    /// In Tools, the tool the field's text is for (`clip …`): its prefix and a space first.
     private var toolMatch: (tool: any PaletteTool, query: ToolQuery)? {
-        actionsFor == nil ? toolRegistry.match(query, hasScopes: !scopeTokens.isEmpty) : nil
+        toolsMode && actionsFor == nil ? toolRegistry.match(query, hasScopes: false) : nil
     }
 
     /// Identifies a tool question: the opening (so each one asks afresh) plus the tool and its text.
@@ -222,21 +222,34 @@ struct CommandPalette: View {
         "\(model.quickSearchNonce)|" + (toolMatch.map { "\($0.tool.id)|\($0.query.text)" } ?? "")
     }
 
-    /// Whether the field could still become a tool's prefix (`c`, `cl` … `clip`): the hidden unlock row stays hidden.
-    private var typingToolPrefix: Bool {
-        let typed = query.drop(while: \.isWhitespace).lowercased()
-        return toolRegistry.tools.contains { ($0.prefix.lowercased() + " ").hasPrefix(typed) }
+    /// The vault is locked: the unlock row shows, except in Tools.
+    private var showsUnlockRow: Bool {
+        !model.isUnlocked && !parsed.commandsOnly && !toolsMode
     }
 
-    /// The vault is locked: the unlock row shows, unless a tool is asked or Esc sent the keyboard to the search field.
-    private var showsUnlockRow: Bool {
-        !model.isUnlocked && !parsed.commandsOnly && toolMatch == nil && !(unlockDismissed && typingToolPrefix)
+    /// To Tools, with an empty field (Esc over the vault, a tool's command, the Tools shortcut). Off in Settings: never.
+    private func enterTools(typing text: String = "") {
+        guard PaletteToolSettings.isEnabled else { return }
+        actionsFor = nil
+        scopeTokens = []
+        toolsMode = true
+        query = text
+        index = 0
+        focused = true
+    }
+
+    /// Back over the vault (⌫ in Tools' empty field, or its chip): locked, the keyboard goes to the password.
+    private func leaveTools() {
+        toolsMode = false
+        query = ""
+        index = 0
+        if showsUnlock { unlockFocusRequest += 1 } else { focused = true }
     }
 
     /// A finished scope (followed by a space, or a leading `>`) leaves the field and becomes a chip.
     private func promoteScopes() {
-        // A tool's text is the tool's own: `clip #x` stays text.
-        guard toolMatch == nil else { return }
+        // Tools have no scopes: `clip #x` stays text.
+        guard !toolsMode else { return }
         if query.hasPrefix(">"), !scopeTokens.contains(">") {
             scopeTokens.insert(">", at: 0)
             query.removeFirst()
@@ -266,8 +279,13 @@ struct CommandPalette: View {
         if let item = actionsFor {
             return [Section(title: item.name, entries: itemActions(item).map(Entry.command))]
         }
-        // A tool's prefix: only its answer (none until it comes), locked or not.
-        if toolMatch != nil {
+        // Tools: a tool's answer (none until it comes), or how to ask one; nothing of the vault.
+        if toolsMode {
+            guard toolMatch != nil else {
+                let hint = ToolResult(id: "hint", title: String(localized: "Type a tool's word and a space, like “clip ”"),
+                                      symbol: "wand.and.stars", perform: nil)
+                return [Section(title: String(localized: "Tools"), entries: [.tool(hint)])]
+            }
             guard let answer = toolAnswer, answer.key == toolKey else { return [] }
             return [Section(title: answer.section.title, entries: answer.section.rows.map(Entry.tool))]
         }
@@ -350,8 +368,7 @@ struct CommandPalette: View {
         toolRegistry.tools.map { tool in
             PaletteCommand(id: "tool-" + tool.id, title: tool.name, symbol: tool.symbol,
                            keywords: [tool.prefix] + Self.toolKeywords[tool.id, default: []], keepsOpen: true) {
-                query = tool.prefix + " "
-                focused = true
+                enterTools(typing: tool.prefix + " ")
             }
         }
     }
@@ -398,7 +415,7 @@ struct CommandPalette: View {
             .frame(height: 54)
             paletteDivider
 
-            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !toolsMode {
                 FrontTabMatchPrompt(horizontalPadding: 14)
             }
             results(self.sections)
@@ -430,7 +447,7 @@ struct CommandPalette: View {
         .onChange(of: model.quickSearchNonce, initial: true) {
             toolRegistry = PaletteToolSettings.registry
             toolAnswer = nil
-            unlockDismissed = false
+            toolsMode = model.paletteStartsInTools && PaletteToolSettings.isEnabled
             query = initialQuery; scopeTokens = []; index = 0
             promoteScopes()
             // Real opens bump quickSearchNonce in show(). Skip focus on the prepare() prebuild
@@ -438,7 +455,7 @@ struct CommandPalette: View {
             // panel front — the 0.8.1 / #176 unlock-focus regression on cold launch.
             if model.quickSearchNonce > 0 {
                 // Locked: nothing to search until it's open, so the keyboard goes to the master password.
-                if showsUnlock { unlockFocusRequest += 1 } else { focused = true }
+                if showsUnlock && !toolsMode { unlockFocusRequest += 1 } else { focused = true }
             }
             actionsFor = nil; flash = nil
             regenerate()
@@ -462,6 +479,8 @@ struct CommandPalette: View {
             promoteScopes()
         }
         .onChange(of: scopeTokens) { index = 0 }
+        .onChange(of: toolsMode, initial: true) { _, on in model.paletteInTools = on }
+        .onChange(of: model.paletteToolsRequest) { enterTools() }
         // Asks the tool when its query changes; a late answer for an older query is never shown (its key differs).
         .task(id: toolKey) {
             guard let match = toolMatch else { return }
@@ -490,17 +509,22 @@ struct CommandPalette: View {
     private var searchBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 17)).foregroundStyle(.secondary)
+            if toolsMode {
+                ScopeChip(scope: PaletteQuery.Scope(label: String(localized: "Tools"), symbol: "wand.and.stars", token: "tools")) { leaveTools() }
+            }
             ForEach(parsed.scopes) { scope in
                 ScopeChip(scope: scope) { scopeTokens.removeAll { $0 == scope.token }; focused = true }
             }
-            TextField("Search or run a command", text: $query)
+            TextField(toolsMode ? LocalizedStringKey("Type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)
                 .onKeyPress(.downArrow) { move(1); return .handled }
                 .onKeyPress(.upArrow) { move(-1); return .handled }
                 .onKeyPress(.escape) {
-                    if actionsFor != nil { closeActions() } else { close() }
+                    if actionsFor != nil { closeActions() }
+                    else if !toolsMode && PaletteToolSettings.isEnabled { enterTools() }
+                    else { close() }
                     return .handled
                 }
                 .onKeyPress(.tab) { openActions() ? .handled : .ignored }
@@ -513,6 +537,7 @@ struct CommandPalette: View {
                 .onKeyPress(.return, phases: .down) { press in run(press.modifiers); return .handled }
                 // ⌫ in an empty field takes the last chip back.
                 .onKeyPress(.delete) {
+                    if toolsMode, query.isEmpty { leaveTools(); return .handled }
                     guard query.isEmpty, !scopeTokens.isEmpty else { return .ignored }
                     scopeTokens.removeLast()
                     return .handled
@@ -554,11 +579,10 @@ struct CommandPalette: View {
     private func resultRows(_ sections: [Section]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if showsUnlockRow {
-                PaletteUnlock(focusRequest: unlockFocusRequest, autoFocus: !unlockDismissed) {
-                    // Esc in the password field: the search field, for the tools (`clip `). Without tools, Esc closes.
-                    guard !toolRegistry.tools.isEmpty else { return false }
-                    unlockDismissed = true
-                    focused = true
+                PaletteUnlock(focusRequest: unlockFocusRequest) {
+                    // Esc in the password field: the palette's Tools. Turned off in Settings: Esc goes on as before.
+                    guard PaletteToolSettings.isEnabled else { return false }
+                    enterTools()
                     return true
                 }
             }
@@ -587,7 +611,7 @@ struct CommandPalette: View {
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
             }
-            if model.isUnlocked && flat.isEmpty && toolMatch == nil {
+            if model.isUnlocked && flat.isEmpty && !toolsMode {
                 Text("Nothing matches “\(parsed.text)”").font(.system(size: 13)).foregroundStyle(.secondary).padding(14)
             }
         }
