@@ -1047,13 +1047,21 @@ private struct PaletteUnlock: View {
                     accountPicker(account)
                     Spacer()
                     if model.touchIDEnabled {
-                        Button { Task { await model.unlockWithTouchID() } } label: {
-                            Label("Touch ID", systemImage: "touchid").font(.system(size: 12, weight: .medium))
-                                .padding(.horizontal, 10).frame(height: 28)
+                        // In place, as on the window's door: no separate system dialog.
+                        InPlaceTouchID(iconSize: 12) { icon, start in
+                            Button(action: start) {
+                                HStack(spacing: 2) {
+                                    icon
+                                    Text("Touch ID")
+                                }
+                                .font(.system(size: 12, weight: .medium))
+                                .padding(.leading, 5).padding(.trailing, 10).frame(height: 28)
                                 .background(Color.primary.opacity(0.07), in: .capsule)
                                 .contentShape(.capsule)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Unlock with Touch ID"))
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 UnlockCapsuleField(pinMode: pinMode, password: $password, focused: $focused, submit: submit)

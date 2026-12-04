@@ -1161,16 +1161,19 @@ private struct LockedCard: View {
     /// The quiet fingerprint under the field: names itself on hover, and stays out of the way of an error or a
     /// running unlock (the status line has that spot then).
     private var touchIDButton: some View {
-        Button { Task { await model.unlockWithTouchID() } } label: {
-            Image(systemName: "touchid").font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .background(Color.primary.opacity(0.07), in: .circle)
+        // In place, as on the window's door: no separate system dialog.
+        InPlaceTouchID(iconSize: 15) { icon, start in
+            Button(action: start) {
+                icon
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+                    .background(Color.primary.opacity(0.07), in: .circle)
+            }
+            .buttonStyle(.hover)
+            .disabled(model.isBusy)
+            .help(Text("Unlock with Touch ID"))
+            .accessibilityLabel(Text("Unlock with Touch ID"))
         }
-        .buttonStyle(.hover)
-        .disabled(model.isBusy)
-        .help(Text("Unlock with Touch ID"))
-        .accessibilityLabel(Text("Unlock with Touch ID"))
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
 
