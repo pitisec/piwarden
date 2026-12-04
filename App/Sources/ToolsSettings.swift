@@ -25,6 +25,7 @@ struct ToolsSettings: View {
                         set: { on in
                             PaletteToolSettings.set(tool.id, on: on)
                             disabled = PaletteToolSettings.disabledIDs
+                            PaletteToolSettings.followSwitches()
                         })) {
                         HStack(spacing: 10) {
                             Image(systemName: tool.symbol).foregroundStyle(.secondary).frame(width: 20)
@@ -73,5 +74,6 @@ struct ToolsSettings: View {
             .disabled(!enabled || disabled.contains("files"))
         }
         .formStyle(.grouped)
+        .onChange(of: enabled) { PaletteToolSettings.followSwitches() }
     }
 }

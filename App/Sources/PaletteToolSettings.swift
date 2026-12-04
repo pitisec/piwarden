@@ -12,12 +12,26 @@ enum PaletteToolSettings {
     /// Every tool, in the order Settings lists them.
     static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), SubnetTool(access: PasteboardTextAccess()),
                                           ColorTool(panel: SystemColorPanel(), access: PasteboardTextAccess()),
-                                          MocksTool(access: PasteboardTextAccess()), apps, files, ConverterTool(access: PasteboardTextAccess())]
+                                          MocksTool(access: PasteboardTextAccess()), currency, apps, files, ConverterTool(access: PasteboardTextAccess())]
 
     /// Files and folders by name, in the folders allowed in Settings › Tools (Spotlight).
     private static let files = FilesTool(search: SpotlightFileSearch(), opener: WorkspaceAppOpener(),
                                          settings: { FileSearchAccess.settings }, allowedFolders: { FileSearchAccess.allowedPaths },
                                          askAccess: { openFileSettings() })
+
+    /// Currency: rates cached in the app's container, fetched from the first use of Tools on (never at launch), every
+    /// 6 hours after that. New rates make an open palette ask its tools again.
+    private static let currency: CurrencyTool = {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let store = RateStore(fileURL: support.appending(path: "palette-rates.json"), fetcher: URLSessionRateFetcher())
+        return CurrencyTool(store: store, onRatesChange: { NotificationCenter.default.post(name: .paletteToolsAnswersChanged, object: nil) },
+                            access: PasteboardTextAccess())
+    }()
+
+    /// The currency tool turned off (or all the tools): its rates stop being fetched until Tools are used again.
+    @MainActor static func followSwitches() {
+        if !isEnabled || !isOn(currency.id) { currency.stopRefreshing() }
+    }
 
     /// Set by the app: Settings › Tools, from the palette's "Allow searching files" row.
     @MainActor static var openFileSettings: () -> Void = {}
@@ -48,4 +62,9 @@ enum PaletteToolSettings {
         let off = disabledIDs
         return ToolRegistry(all.filter { !off.contains($0.id) })
     }
+}
+
+extension Notification.Name {
+    /// A tool's answers changed by themselves (new exchange rates): an open palette asks its tools again.
+    static let paletteToolsAnswersChanged = Notification.Name("paletteToolsAnswersChanged")
 }
