@@ -617,8 +617,10 @@ private struct QuickActions: View {
         }
     }
 
-    private func tile(_ symbol: String, _ title: LocalizedStringKey, badge: Int = 0, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func tile(_ symbol: String, _ title: LocalizedStringResource, badge: Int = 0, action: @escaping () -> Void) -> some View {
+        // A longer name ("Nowe dane logowania") goes on two lines at full size instead of shrinking until it's unreadable.
+        let name = String(localized: title)
+        return Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(.primary)
                     .frame(height: 18)
@@ -634,7 +636,9 @@ private struct QuickActions: View {
                                 .offset(x: 12, y: -7)
                         }
                     }
-                Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(verbatim: name).font(.system(size: 11, weight: .medium))
+                    .lineLimit(name.count > 11 ? 2 : 1).multilineTextAlignment(.center).minimumScaleFactor(0.9)
+                    .padding(.horizontal, 4)
             }
             .frame(maxWidth: .infinity).frame(height: 58)
             .background(Color.menuCard, in: .rect(cornerRadius: 14, style: .continuous))
