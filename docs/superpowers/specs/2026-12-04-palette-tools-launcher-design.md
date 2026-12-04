@@ -35,7 +35,7 @@ aplikacji, plików i folderów — to, czego użytkownik używa w nextsol najcz�
 ## Podejścia (rozważone dla plików i folderów)
 
 1. **Foldery wskazane w Ustawieniach, zgoda zapamiętana na stałe** (wybrane przez użytkownika): domyślnie `~`, zgoda
-   jednym kliknięciem przy pierwszym użyciu. Nowe uprawnienie `com.apple.security.files.bookmarks.app-scope`.
+   jednym kliknięciem, pytana raz. Nowe uprawnienie `com.apple.security.files.bookmarks.app-scope`.
 2. Pomocnik poza piaskownicą (jak „Triwarden Auto-Type”): szuka wszędzie bez zgody; więcej pracy i drugi proces z
    szerokim dostępem do dysku obok menedżera haseł. Odrzucone.
 3. Wyłączenie piaskownicy w forku: osłabia ochronę menedżera haseł. Odrzucone.
@@ -87,11 +87,16 @@ aplikacji, plików i folderów — to, czego użytkownik używa w nextsol najcz�
     `.build`, `DerivedData`, `Pods`, `build`, `*.log`, `*.tmp`, `.DS_Store`); ukryte pliki pomijane.
   - Każdy folder z listy ma zapamiętaną zgodę (security-scoped bookmark, `UserDefaults`). Folder bez zgody nie jest
     przeszukiwany.
-  - **Pierwsze wejście do Narzędzi**, gdy jakiś folder z listy nie ma zgody: na górze wiersz „Allow searching files in
-    your home folder…” / „Zezwól na szukanie plików w katalogu domowym…” (dla innego folderu: jego nazwa). ↩ otwiera
-    systemowe okno wyboru folderu ustawione na ten folder z przyciskiem „Allow” / „Zezwól”; wybranie go zapisuje zgodę.
-    Wybranie innego folderu dodaje ten folder do listy. Anulowanie: wiersz zostaje do końca tej sesji palety,
-    przy kolejnym otwarciu Narzędzi pojawia się znowu (aż do zgody albo usunięcia folderu z listy).
+  - **Zgoda pytana raz** (prośba użytkownika: „domyślnie dodane i tylko przy pierwszym uruchomieniu pytaj o zgodę”):
+    przy pierwszym wejściu do Narzędzi po instalacji #31 (nie przy starcie aplikacji — piWarden startuje schowany przy
+    logowaniu), gdy `~` nie ma zgody, paleta się zamyka i otwiera się systemowe okno wyboru folderu ustawione na `~`,
+    z opisem „piWarden searches files here only from the command palette's Tools” i przyciskiem „Allow” / „Zezwól”.
+    Wybranie `~` zapisuje zgodę; innego folderu — zastępuje nim `~` na liście. Po zamknięciu okna (zgoda albo
+    anulowanie) paleta otwiera się ponownie w Narzędziach. Znacznik „już pytano” zapisany na stałe: drugi raz okno
+    samo się nie pokazuje.
+  - Po anulowaniu: bez wierszy zgody w palecie; pliki i foldery nie dają wyników, a `f ` / `d ` pokazują jeden wiersz
+    informacyjny „Allow searching files in Settings › Tools” / „Zezwól na szukanie plików w Ustawieniach › Narzędzia”
+    (↩ otwiera tę kartę).
   - Ustawienia › Narzędzia › Pliki i foldery: lista folderów (dodaj przyciskiem — od razu z oknem zgody; usuń), przy
     folderze bez zgody ostrzeżenie i przycisk „Allow…”.
   - Spotlight pytany z zakresem = foldery ze zgodą, w trakcie zapytania `startAccessingSecurityScopedResource`;
