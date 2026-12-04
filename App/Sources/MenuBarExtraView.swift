@@ -174,7 +174,8 @@ struct MenuBarContent: View {
     private var statusString: String {
         if model.isSyncing { return String(localized: "Syncing…") }
         if model.hasSyncError { return String(localized: "Couldn't sync") }
-        if let synced = model.lastSynced { return String(localized: "Synced \(synced.formatted(.relative(presentation: .named)))") }
+        // Its own key: the menu bar footer is narrow, so some languages say it shorter here than in the window (pl: "Sync").
+        if let synced = model.lastSynced { return String(format: String(localized: "menubar.synced %@", defaultValue: "Synced %@"), synced.formatted(.relative(presentation: .named))) }
         if model.isSignedOut { return String(localized: "Not signed in") }
         return model.hasOpenVault ? String(localized: "Offline · saved vault") : String(localized: "Locked")
     }
