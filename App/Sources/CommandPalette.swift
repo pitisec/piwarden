@@ -931,7 +931,7 @@ struct CommandPalette: View {
                                keywords: ["csv", "json", "chrome", "safari", "firefox", "bitwarden"]) { model.beginImport() },
                 PaletteCommand(id: "export", title: String(localized: "Export Vault…"), symbol: "square.and.arrow.up", shortcut: "⇧⌘E",
                                keywords: ["backup", "csv", "json"]) { model.beginExport() },
-                PaletteCommand(id: "lock", title: String(localized: "Lock Vault"), symbol: "lock", shortcut: "⇧⌘L") { model.lock(animated: true) },
+                PaletteCommand(id: "lock", title: String(localized: "Lock Vault"), symbol: "lock", shortcut: "⇧⌘L") { model.lock() },
             ]
             // Places in the vault: its sections, Send, and every folder.
             let places: [(VaultSection, String)] = [

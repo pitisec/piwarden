@@ -858,7 +858,7 @@ private struct AppFooter: View {
             HStack(spacing: 0) {
                 SyncFooterButton { Task { try? await model.refresh() } }
                 Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
-                Button { model.lock(animated: true) } label: {
+                Button { model.lock() } label: {
                     Image(systemName: "lock")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -1010,7 +1010,7 @@ struct AccountSwitcher: View {
             action("Export Vault…", "square.and.arrow.up", keys: "⇧⌘E") { model.beginExport() }
             action("Settings…", "gearshape", keys: "⌘,") { model.showSettings() }
             Divider().padding(.vertical, 4).padding(.horizontal, 8)
-            action("Lock Vault", "lock", keys: "⇧⌘L") { model.lock(animated: true) }
+            action("Lock Vault", "lock", keys: "⇧⌘L") { model.lock() }
             action("Log Out…", "rectangle.portrait.and.arrow.right", destructive: true) {
                 model.confirmLogOut(model.focusedAccountID ?? (model.sessions.count == 1 ? model.sessions[0].account.id : nil))
             }

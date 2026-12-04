@@ -69,7 +69,7 @@ struct MenuBarContent: View {
                 searchField
                 if model.accounts.count > 1 { AccountMenu() }
                 if model.isUnlocked {
-                    CircleButton(symbol: "lock", help: "Lock Vault") { model.lock(animated: true) }
+                    CircleButton(symbol: "lock", help: "Lock Vault") { model.lock() }
                 }
             }
             .transition(.opacity)

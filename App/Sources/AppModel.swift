@@ -232,7 +232,6 @@ final class AppModel {
 
     /// Shows the door for the focused account when it's locked; lifts it when the focus moves to an open one.
     func updateAccountDoor() {
-        guard !unlockOpening else { return } // mid-opening: enterVault lifts it
         guard phase.id == Phase.vault.id, let id = focusedAccountID, !isUnlocked(id) else {
             if accountDoor != nil { withAnimation(.easeOut(duration: 0.25)) { accountDoor = nil } }
             return
@@ -719,7 +718,7 @@ final class AppModel {
         }
         keys.install(.lock) { [weak self] in
             guard let self, self.isUnlocked else { return }
-            self.lock(animated: true)
+            self.lock()
         }
     }
 
@@ -1659,119 +1658,14 @@ final class AppModel {
         enterVault()
     }
 
-    /// From the lock or login screen: the gate's plates part over the vault (with the full door animation, the vault
-    /// door opens first). Instant for tooling and when already in the vault; a fade with Reduce Motion.
-    @ObservationIgnored private var gateGeneration = UUID()
-
-    /// Supersede pending animations so an old lock cannot relock a newly opened vault.
-    private func beginGateTransition() -> UUID {
-        gateGeneration = UUID()
-        unlockOpening = false
-        unlockOpenedAt = nil
-        lockClosing = false
-        lockClosedAt = nil
-        gate = nil
-        return gateGeneration
-    }
-
+    /// From the lock or login screen into the vault. The lock screen goes at once (no door, no plates); from login,
+    /// its screen parts like a gate (RootView's transition). An account's own door over the open vault just lifts.
     private func enterVault() {
-        let transition = beginGateTransition()
-        let tooling = CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0 == "--snapshot" }
-        // An account's own door, over the open vault: it opens the same way, then lifts instead of changing phase.
-        let fromAccountDoor = phase.id == Phase.vault.id && accountDoor != nil
-        let fromDoor = phase.id == Phase.locked.id || phase.id == Phase.login.id || fromAccountDoor
-        guard fromDoor, !tooling, Self.gateAnimates else {
-            phase = .vault
-            accountDoor = nil
-            updateAccountDoor()
-            Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
-            return
-        }
-        guard Self.doorAnimates else { return openGate(fromAccountDoor: fromAccountDoor, transition: transition) }
-        unlockOpenedAt = .now
-        withAnimation(.spring(duration: DoorMotion.release, bounce: 0.3)) { unlockOpening = true }
-        let fromLock = phase.id == Phase.locked.id || fromAccountDoor
-        Task {
-            // The door transforms open (~1.2 s, DoorMotion): pins light in turn and energy runs the seams, the rings
-            // ratchet to their stops, the bolts snap back, then the pieces cascade out inside-out into the light.
-            // The gate starts while the outer rings are still flying out (they finish at 1.05 / openSpeed s): no pause between.
-            try? await Task.sleep(for: .seconds(DoorMotion.gateDelay))
-            guard gateGeneration == transition else { return }
-            if fromLock {
-                // Then the gate: plates that look exactly like the lock screen go on top, the lock screen leaves
-                // under them, and the plates part over the vault (GatePlates).
-                gateApart = false
-                gate = .opening
-                try? await Task.sleep(for: .milliseconds(30))
-                guard gateGeneration == transition else { return }
-                if fromAccountDoor { accountDoor = nil } else { phase = .vault }
-                await Task.yield()
-                guard gateGeneration == transition else { return }
-                // Leaves with the door's momentum (already moving, then a long glide), not from a standstill.
-                withAnimation(.timingCurve(0.22, 0.5, 0.12, 1, duration: DoorMotion.gateParting)) { gateApart = true }
-                try? await Task.sleep(for: .seconds(DoorMotion.gateParting))
-                guard gateGeneration == transition else { return }
-                gate = nil
-            } else {
-                // Login: its screen parts like a gate (RootView's transition).
-                phase = .vault
-                try? await Task.sleep(for: .seconds(0.85))
-                guard gateGeneration == transition else { return }
-            }
-            unlockOpening = false
-            unlockOpenedAt = nil
-            updateAccountDoor() // still focused on a locked account (another was unlocked): its door
-            Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
-        }
+        phase = .vault
+        accountDoor = nil
+        updateAccountDoor() // still focused on a locked account (another was unlocked): its door
+        Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
     }
-
-    /// The calm unlock (the default): the door stays put; the hub's field and Touch ID fade, then the gate's plates part
-    /// top and bottom over the vault. From login, its screen parts the same way (RootView's transition).
-    private func openGate(fromAccountDoor: Bool, transition: UUID) {
-        let fromLock = phase.id == Phase.locked.id || fromAccountDoor
-        guard fromLock else {
-            phase = .vault
-            Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
-            return
-        }
-        if LockScreenStyle.current == .transparent {
-            // The Transparent lock screen goes at once: no plates, no door.
-            if fromAccountDoor { accountDoor = nil } else { phase = .vault }
-            updateAccountDoor()
-            Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
-            return
-        }
-        withAnimation(.easeOut(duration: Self.gateFade)) { unlockOpening = true }
-        Task {
-            // The plates carry the door but not the hub's controls: those leave first, so nothing pops off.
-            try? await Task.sleep(for: .seconds(Self.gateFade))
-            guard gateGeneration == transition else { return }
-            gateApart = false
-            gate = .opening
-            try? await Task.sleep(for: .milliseconds(30)) // the plates draw over the lock screen before it goes
-            guard gateGeneration == transition else { return }
-            if fromAccountDoor { accountDoor = nil } else { phase = .vault }
-            await Task.yield()
-            guard gateGeneration == transition else { return }
-            withAnimation(.timingCurve(0.45, 0, 0.15, 1, duration: Self.gateOpen)) { gateApart = true }
-            try? await Task.sleep(for: .seconds(Self.gateOpen))
-            guard gateGeneration == transition else { return }
-            gate = nil
-            unlockOpening = false
-            updateAccountDoor()
-            Bench.endAfterCommit(["unlock-password-open", "unlock-touchid-open"])
-        }
-    }
-    /// The lock screen's door as typed (pins lit, tumbler notches turned), so the calm gate's plates carry the same door.
-    var doorDial = (typed: 0, turns: 0)
-    /// The calm unlock's tempo: the hub's controls fade, then the plates part.
-    static let gateFade = 0.2
-    static let gateOpen = 0.6
-
-    /// True for the moment between a successful unlock and the vault appearing (the lock-opening animation).
-    var unlockOpening = false
-    /// When the door started opening. Shared, so every copy of the door (the gate's two halves) runs the same moment.
-    var unlockOpenedAt: Date?
 
     /// The letters and tint of an account's avatar (Settings › Accounts); nil or empty goes back to automatic.
     func setBadge(label: String?, color: String?, for accountId: String) {
@@ -2612,11 +2506,9 @@ final class AppModel {
         if isUnlocked, UserDefaults.standard.bool(forKey: Pref.lockOnSleep) { lock() }
     }
 
-    /// Locks every account. `animated` (a lock the user asked for): the keys go at once, but the vault's contents stay
-    /// on screen a moment longer, so the door can close over them before they're cleared.
-    func lock(animated: Bool = false) {
+    /// Locks every account: the keys go, the vault's contents are cleared, and the lock screen comes at once.
+    func lock() {
         IconStore.shared.clearMemory()
-        let transition = beginGateTransition()
         accountDoor = nil
         previewURL = nil
         forgetUndo()
@@ -2635,62 +2527,9 @@ final class AppModel {
         sessions = []
         refreshAccounts()
         addingAccount = false
-        let tooling = CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0 == "--snapshot" }
-        let closing = animated && phase.id == Phase.vault.id && !accounts.isEmpty && !tooling && Self.gateAnimates
-            && LockScreenStyle.current == .classic // Transparent: the lock screen comes at once
-        guard closing else {
-            phase = accounts.isEmpty ? .login : .locked
-            clearVaultContents()
-            return
-        }
-        // The gate's plates slide in over the vault (GatePlates, ~0.6 s). Once they meet, the lock screen is put in
-        // place underneath and the plates go; with the full door animation, the door then assembles (~1.2 s, from
-        // lockClosedAt), otherwise the hub's controls just fade in (UnlockView).
-        let assembles = Self.doorAnimates
-        doorDial = (0, 0) // the lock screen comes back with an empty field
-        lockClosedAt = assembles ? .now.addingTimeInterval(Self.gateClose) : nil
-        lockClosing = true
-        gateApart = true
-        gate = .closing
-        Task {
-            await Task.yield() // the plates are drawn apart first, then close
-            guard gateGeneration == transition else { return }
-            withAnimation(.easeInOut(duration: Self.gateClose)) { gateApart = false }
-            try? await Task.sleep(for: .seconds(Self.gateClose))
-            guard gateGeneration == transition else { return }
-            phase = .locked
-            try? await Task.sleep(for: .milliseconds(60)) // the lock screen draws under the plates before they go
-            guard gateGeneration == transition else { return }
-            gate = nil
-            if sessions.isEmpty { clearVaultContents() } // covered now; unless Touch ID already opened it again
-            try? await Task.sleep(for: .seconds(assembles ? 1.3 : 0.3))
-            guard gateGeneration == transition else { return }
-            lockClosing = false
-            lockClosedAt = nil
-        }
+        phase = accounts.isEmpty ? .login : .locked
+        clearVaultContents()
     }
-
-    /// The gate's plates sliding apart and together on unlock and lock: off with Reduce Motion (the lock screen fades).
-    static var gateAnimates: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-
-    /// The vault door's open/close sequences before and after the gate: opt-in, Settings › Security › Full vault-door
-    /// animation (and never with Reduce Motion).
-    static var doorAnimates: Bool {
-        gateAnimates && LockScreenStyle.showsDoor && UserDefaults.standard.bool(forKey: Pref.fullDoorAnimation)
-    }
-
-    /// True while the lock layer closes over the vault (an animated lock).
-    var lockClosing = false
-
-    /// The gate between the vault and the lock screen: two plates over everything while they move.
-    enum GateMotion { case closing, opening }
-    var gate: GateMotion?
-    /// The plates' position: apart (off the window) or meeting in the middle. Animated.
-    var gateApart = false
-    /// When the door starts assembling (just after the gate has closed). Shared by every copy of the door.
-    var lockClosedAt: Date?
-    /// How long the gate takes to close over the vault when locking.
-    static let gateClose = 0.6
 
     private func clearVaultContents() {
         IconStore.shared.clearMemory()
