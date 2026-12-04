@@ -515,6 +515,10 @@ struct CommandPalette: View {
             }
         }
         .onChange(of: model.paletteToolsRequest) { enterTools() }
+        // New exchange rates: the open question is asked again ("Fetching rates…" becomes the conversion).
+        .onReceive(NotificationCenter.default.publisher(for: .paletteToolsAnswersChanged)) { _ in
+            Task { @MainActor in await reaskTools() }
+        }
         .onChange(of: model.paletteVaultRequest) { leaveTools() }
         // Asks the tools when the query changes, all at once; each answer shows as it comes. A late answer for an older
         // query is never shown (its key differs).

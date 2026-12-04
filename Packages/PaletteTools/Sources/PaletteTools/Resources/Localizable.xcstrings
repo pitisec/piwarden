@@ -375,6 +375,28 @@
         }
       }
     },
+    "Copy with currency code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj z kodem waluty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar con el código de divisa"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή με τον κωδικό νομίσματος"
+          }
+        }
+      }
+    },
     "Copy with prefix": {
       "localizations": {
         "pl": {
@@ -393,6 +415,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Αντιγραφή με πρόθεμα"
+          }
+        }
+      }
+    },
+    "Currency": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waluty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divisas"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Νομίσματα"
           }
         }
       }
@@ -459,6 +503,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Κωδικοποίηση σε Base64"
+          }
+        }
+      }
+    },
+    "Fetching rates…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieram kursy…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obteniendo los tipos de cambio…"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψη ισοτιμιών…"
           }
         }
       }
@@ -683,6 +749,50 @@
         }
       }
     },
+    "No exchange rates, check the connection": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak kursów walut, sprawdź połączenie"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay tipos de cambio, comprueba la conexión"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχουν ισοτιμίες, ελέγξτε τη σύνδεση"
+          }
+        }
+      }
+    },
+    "No rate for %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak kursu %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay tipo de cambio para %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχει ισοτιμία για %@"
+          }
+        }
+      }
+    },
     "Nothing to convert on the clipboard": {
       "localizations": {
         "pl": {
@@ -745,6 +855,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ανοίξτε εγκατεστημένες εφαρμογές με το όνομά τους"
+          }
+        }
+      }
+    },
+    "rate out of date": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kurs nieaktualny"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tipo de cambio desactualizado"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "η ισοτιμία δεν είναι επίκαιρη"
           }
         }
       }
@@ -1009,6 +1141,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Πληκτρολογήστε ένα χρώμα, π.χ. #343434, rgb 34 54 120 ή hsl 220 50 30"
+          }
+        }
+      }
+    },
+    "Type an amount with currencies, like 12 usd in pln, $12 or 12*3 eur to gbp": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz kwotę z walutami, np. 12 usd in pln, $12 albo 12*3 eur to gbp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una cantidad con divisas, como 12 usd in pln, $12 o 12*3 eur to gbp"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε ένα ποσό με νομίσματα, π.χ. 12 usd in pln, $12 ή 12*3 eur to gbp"
           }
         }
       }
