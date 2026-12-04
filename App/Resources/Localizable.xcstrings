@@ -45576,24 +45576,24 @@
         }
       }
     },
-    "Type clip and a space for the clipboard": {
+    "Calculate, or type clip and a space for the clipboard": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wpisz clip i spację, by zamienić schowek"
+            "value": "Licz albo wpisz clip i spację, by zamienić schowek"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe clip y un espacio para el portapapeles"
+            "value": "Calcula o escribe clip y un espacio para el portapapeles"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
+            "value": "Υπολογίστε ή πληκτρολογήστε clip και ένα κενό για το πρόχειρο"
           }
         }
       }

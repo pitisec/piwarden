@@ -173,8 +173,9 @@ struct CommandPalette: View {
     @State private var copyKeys = PaletteCopyMonitor()
     /// The tools that are on (Settings › Tools), read again at every opening.
     @State private var toolRegistry = PaletteToolSettings.registry
-    /// The last tool answer and the query it was for: rows are shown (and run) only while the query is still that one.
-    @State private var toolAnswer: (key: String, section: ToolSection)?
+    /// Each tool's last answer (by tool id) and the query it was for: rows are shown (and run) only while the query is
+    /// still that one.
+    @State private var toolAnswers: [String: (key: String, section: ToolSection)] = [:]
     /// The palette's Tools (Esc, or their own shortcut) instead of the vault: tool prefixes (`clip `) work only here.
     @State private var toolsMode = false
 
@@ -212,14 +213,26 @@ struct CommandPalette: View {
         PaletteQuery((scopeTokens + [query]).joined(separator: " "), folders: model.folders.map(\.name), accounts: scopeAccounts)
     }
 
-    /// In Tools, the tool the field's text is for (`clip …`): its prefix and a space first.
-    private var toolMatch: (tool: any PaletteTool, query: ToolQuery)? {
-        toolsMode && actionsFor == nil ? toolRegistry.match(query, hasScopes: false) : nil
+    /// In Tools, the tools the field's text is for: the one whose prefix starts it (`clip …`), or those that answer
+    /// text without a prefix (the calculator).
+    private var toolRoute: ToolRoute? {
+        toolsMode && actionsFor == nil ? toolRegistry.route(query) : nil
     }
 
-    /// Identifies a tool question: the opening (so each one asks afresh) plus the tool and its text.
+    /// The tools a route asks, in the order their sections show, and what they're asked.
+    private static func asked(_ route: ToolRoute) -> (tools: [any PaletteTool], query: ToolQuery) {
+        switch route {
+        case .prefixed(let tool, let query): ([tool], query)
+        case .unprefixed(let tools, let query): (tools, query)
+        }
+    }
+
+    /// Identifies a tools question: the opening (so each one asks afresh) plus the tools, the prefix and the text.
     private var toolKey: String {
-        "\(model.quickSearchNonce)|" + (toolMatch.map { "\($0.tool.id)|\($0.query.text)" } ?? "")
+        "\(model.quickSearchNonce)|" + (toolRoute.map { route in
+            let (tools, query) = Self.asked(route)
+            return tools.map(\.id).joined(separator: ",") + "|" + (query.prefix ?? "") + "|" + query.text
+        } ?? "")
     }
 
     /// The vault is locked: the unlock row shows, except in Tools.
@@ -281,13 +294,17 @@ struct CommandPalette: View {
         }
         // Tools: a tool's answer (none until it comes), or how to ask one; nothing of the vault.
         if toolsMode {
-            guard toolMatch != nil else {
-                let hint = ToolResult(id: "hint", title: String(localized: "Type a tool's word and a space, like “clip ”"),
-                                      symbol: "wand.and.stars", perform: nil)
-                return [Section(title: String(localized: "Tools"), entries: [.tool(hint)])]
+            let hint = Section(title: String(localized: "Tools"), entries: [.tool(ToolResult(
+                id: "hint", title: String(localized: "Type a tool's word and a space, like “clip ”"), symbol: "wand.and.stars", perform: nil))])
+            guard let route = toolRoute else { return [hint] }
+            let key = toolKey
+            let answered = Self.asked(route).tools.compactMap { tool -> Section? in
+                guard let answer = toolAnswers[tool.id], answer.key == key, !answer.section.rows.isEmpty else { return nil }
+                return Section(title: answer.section.title, entries: answer.section.rows.map(Entry.tool))
             }
-            guard let answer = toolAnswer, answer.key == toolKey else { return [] }
-            return [Section(title: answer.section.title, entries: answer.section.rows.map(Entry.tool))]
+            // Text without a prefix that no tool answers (not an expression): how to ask one.
+            if case .unprefixed = route, answered.isEmpty { return [hint] }
+            return answered
         }
         let pq = parsed
         var out: [Section] = []
@@ -363,17 +380,20 @@ struct CommandPalette: View {
         return out
     }
 
-    /// One command per tool that is on, which opens it: its prefix and a space in the field.
+    /// One command per tool that is on, which opens it in Tools: its prefix and a space in the field, or an empty field.
     private var toolCommands: [PaletteCommand] {
         toolRegistry.tools.map { tool in
             PaletteCommand(id: "tool-" + tool.id, title: tool.name, symbol: tool.symbol,
-                           keywords: [tool.prefix] + Self.toolKeywords[tool.id, default: []], keepsOpen: true) {
-                enterTools(typing: tool.prefix + " ")
+                           keywords: tool.prefixes + Self.toolKeywords[tool.id, default: []], keepsOpen: true) {
+                enterTools(typing: tool.prefixes.first.map { $0 + " " } ?? "")
             }
         }
     }
 
-    private static let toolKeywords: [String: [String]] = ["converter": ["convert", "converter", "konwerter", "json", "base64", "clipboard"]]
+    private static let toolKeywords: [String: [String]] = [
+        "converter": ["convert", "converter", "konwerter", "json", "base64", "clipboard"],
+        "calculator": ["calc", "calculator", "kalkulator", "math"],
+    ]
 
     /// A waiting SSH signature stays above search results. Return runs the first choice.
     private var sshRequestSection: Section? {
@@ -446,7 +466,7 @@ struct CommandPalette: View {
         .frame(maxWidth: .infinity, alignment: .top)
         .onChange(of: model.quickSearchNonce, initial: true) {
             toolRegistry = PaletteToolSettings.registry
-            toolAnswer = nil
+            toolAnswers = [:]
             toolsMode = model.paletteStartsInTools && PaletteToolSettings.isEnabled
             query = initialQuery; scopeTokens = []; index = 0
             promoteScopes()
@@ -481,13 +501,19 @@ struct CommandPalette: View {
         .onChange(of: scopeTokens) { index = 0 }
         .onChange(of: toolsMode, initial: true) { _, on in model.paletteInTools = on }
         .onChange(of: model.paletteToolsRequest) { enterTools() }
-        // Asks the tool when its query changes; a late answer for an older query is never shown (its key differs).
+        // Asks the tools when the query changes, all at once; each answer shows as it comes. A late answer for an older
+        // query is never shown (its key differs).
         .task(id: toolKey) {
-            guard let match = toolMatch else { return }
+            guard let route = toolRoute else { return }
             let key = toolKey
-            let section = await match.tool.results(for: match.query)
-            guard !Task.isCancelled else { return }
-            toolAnswer = (key, section)
+            let (tools, question) = Self.asked(route)
+            await withTaskGroup(of: (String, ToolSection).self) { group in
+                for tool in tools { group.addTask { (tool.id, await tool.results(for: question)) } }
+                for await (id, section) in group {
+                    guard !Task.isCancelled else { return }
+                    toolAnswers[id] = (key, section)
+                }
+            }
         }
         .onChange(of: generateRequest) { regenerate() }
         // Unlocked from here: back to the search field.
@@ -515,7 +541,7 @@ struct CommandPalette: View {
             ForEach(parsed.scopes) { scope in
                 ScopeChip(scope: scope) { scopeTokens.removeAll { $0 == scope.token }; focused = true }
             }
-            TextField(toolsMode ? LocalizedStringKey("Type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
+            TextField(toolsMode ? LocalizedStringKey("Calculate, or type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)
@@ -708,7 +734,10 @@ struct CommandPalette: View {
         case .ssh(let choice)?:
             footerHint("↵", choice.title)
         case .tool(let result)?:
-            if result.perform != nil { footerHint("↵", "Run") }
+            HStack(spacing: 16) {
+                if result.perform != nil { footerHint("↵", "\(result.returnTitle ?? String(localized: "Run"))") }
+                if let alternate = result.alternate { footerHint("⌥↵", "\(alternate.title)") }
+            }
         case nil:
             EmptyView()
         }
@@ -830,8 +859,9 @@ struct CommandPalette: View {
             if actionsFor == nil, !command.keepsOpen { close() }
             command.run()
         case .tool(let result):
-            // Already done and saying so: a second Return must not run the row again.
-            guard let perform = result.perform, flash == nil else { return }
+            // ⌥↵: the row's second action. Already done and saying so: a second Return must not run the row again.
+            let action = modifiers.contains(.option) ? result.alternate?.perform : result.perform
+            guard let perform = action, flash == nil else { return }
             Task { @MainActor in
                 switch await perform() {
                 case .dismiss(let flash):
