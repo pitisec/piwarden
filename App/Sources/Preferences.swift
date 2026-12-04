@@ -54,6 +54,10 @@ enum Pref {
         UserDefaults.standard.removeObject(forKey: "lockAnimations") // retired with the vault door
         UserDefaults.standard.removeObject(forKey: "fullDoorAnimation") // retired: the lock screen has no vault door
         UserDefaults.standard.removeObject(forKey: "lockScreen") // retired: Transparent is the only lock screen
+        // Retired: there is no license. Forget its reminder dates and a key registered before.
+        UserDefaults.standard.removeObject(forKey: "licenseFirstLaunch")
+        UserDefaults.standard.removeObject(forKey: "licenseLastReminder")
+        Keychain.delete(service: "io.github.sinhong2011.triwarden.license")
         UserDefaults.standard.removeObject(forKey: "lockDoor") // retired: the Transparent lock screen has no door
         UserDefaults.standard.removeObject(forKey: "lockTransition") // retired: the Transparent lock screen doesn't animate
     }
