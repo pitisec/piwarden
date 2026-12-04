@@ -176,3 +176,13 @@ kalkulator itd.
 7. **Wyłączenie całości** w Ustawieniach › Narzędzia wyłącza tryb: Esc zamyka paletę jak dawniej, skrót „Tools” nic nie
    robi. Wyłączenie wszystkich narzędzi zostawia tryb (z wierszem z punktu 5).
 8. Każde otwarcie zwykłym skrótem palety zaczyna w trybie Sejf.
+
+## Zmiana 2026-12-04 (2): każda paleta tylko ze swojego skrótu
+
+Prośba użytkownika: „usuń możliwość wejścia do palety [narzędzi] przez Esc z palety sejfu; do każdej palety wejście tylko
+z jej skrótu klawiszowego”. Zastępuje punkty 1, 2, 4 i 7 poprzedniej zmiany:
+
+- Esc w Sejfie (i w polu hasła) zamyka paletę, jak przed #28. W Narzędziach Esc też zamyka.
+- Brak powrotu ⌫ i brak polecenia „Konwerter schowka” w Sejfie; chip „Narzędzia” to tylko etykieta.
+- Skrót „Narzędzia palety” (domyślnie ⌥Spacja): zamknięta → otwiera w Narzędziach; otwarta w Sejfie → przechodzi do
+  Narzędzi; otwarta w Narzędziach → zamyka. Skrót palety (⇧⌘Spacja) symetrycznie: otwarta w Narzędziach → do Sejfu.

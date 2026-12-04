@@ -45554,24 +45554,24 @@
         }
       }
     },
-    "In the command palette, Esc opens Tools; a second Esc closes the palette. Type a tool's word and a space, like “clip ” for the clipboard.": {
+    "Tools open with their own shortcut (Settings › Shortcuts › Palette tools, ⌥Space at first). Type an app's name or an expression, or a tool's word and a space, like “clip ” for the clipboard.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "W palecie Esc otwiera Narzędzia, a drugi Esc zamyka paletę. Wpisz słowo narzędzia i spację, np. „clip ” dla schowka."
+            "value": "Narzędzia otwiera ich własny skrót (Ustawienia › Skróty › Narzędzia palety, na początek ⌥Spacja). Wpisz nazwę aplikacji albo wyrażenie, albo słowo narzędzia i spację, np. „clip ” dla schowka."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En la paleta de comandos, Esc abre Herramientas y un segundo Esc cierra la paleta. Escribe la palabra de una herramienta y un espacio, como «clip » para el portapapeles."
+            "value": "Las herramientas se abren con su propio atajo (Ajustes › Atajos › Herramientas de la paleta; al principio, ⌥Espacio). Escribe el nombre de una app o una expresión, o la palabra de una herramienta y un espacio, como «clip » para el portapapeles."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Στην παλέτα εντολών, το Esc ανοίγει τα Εργαλεία και ένα δεύτερο Esc κλείνει την παλέτα. Πληκτρολογήστε τη λέξη ενός εργαλείου και ένα κενό, π.χ. «clip » για το πρόχειρο."
+            "value": "Τα Εργαλεία ανοίγουν με τη δική τους συντόμευση (Ρυθμίσεις › Συντομεύσεις › Εργαλεία παλέτας, αρχικά ⌥Διάστημα). Πληκτρολογήστε το όνομα μιας εφαρμογής ή μια παράσταση, ή τη λέξη ενός εργαλείου και ένα κενό, π.χ. «clip » για το πρόχειρο."
           }
         }
       }

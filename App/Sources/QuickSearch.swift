@@ -13,6 +13,7 @@ struct Shortcut: Codable, Equatable {
     /// ⇧⌘Space by default: free in macOS and most apps (a global ⌘K would take ⌘K from every app). The same key
     /// opens the palette in Triwarden's own window; there is no separate in-app key.
     static let paletteDefault = Shortcut(keyCode: UInt32(kVK_Space), modifiers: UInt32(cmdKey | shiftKey), key: "Space")
+    static let toolsDefault = Shortcut(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey), key: "Space")
 
     /// Each key on its own, for keycaps: ⌃ ⌥ ⇧ ⌘ then the key.
     var parts: [String] {
@@ -97,7 +98,8 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         switch self {
         case .palette: .paletteDefault
         case .fill: Shortcut(keyCode: UInt32(kVK_ANSI_Backslash), modifiers: UInt32(cmdKey | optionKey), key: "\\")
-        case .showWindow, .generate, .lock, .tools: nil
+        case .tools: .toolsDefault
+        case .showWindow, .generate, .lock: nil
         }
     }
 
@@ -206,7 +208,9 @@ final class QuickSearchController {
 
     func toggle() {
         if passwordFillOnScreen() { return }
-        if let panel, panel.isVisible, closing == nil { close() } else { show() }
+        guard let panel, panel.isVisible, closing == nil else { show(); return }
+        // Open in Tools: the palette's shortcut goes over the vault; each palette opens only with its own shortcut.
+        if model.paletteInTools { model.paletteVaultRequest += 1 } else { close() }
     }
 
     /// The Tools shortcut: opens the palette in Tools; open in Tools, closes it; open over the vault, switches to Tools.

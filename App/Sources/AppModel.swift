@@ -696,6 +696,8 @@ final class AppModel {
     /// The palette shows its Tools now (it says so), and a request to switch to them while open.
     @ObservationIgnored var paletteInTools = false
     var paletteToolsRequest = 0
+    /// A request to go back over the vault while the palette shows its Tools (the palette's own shortcut).
+    var paletteVaultRequest = 0
     /// Where the palette or the menu bar panel was called from (see ForegroundContext).
     var foreground: ForegroundContext?
     /// The last app the user was in other than Triwarden.

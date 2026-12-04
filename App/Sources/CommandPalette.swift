@@ -240,7 +240,7 @@ struct CommandPalette: View {
         !model.isUnlocked && !parsed.commandsOnly && !toolsMode
     }
 
-    /// To Tools, with an empty field (Esc over the vault, a tool's command, the Tools shortcut). Off in Settings: never.
+    /// To Tools, with an empty field (their shortcut while the palette is open over the vault). Off in Settings: never.
     private func enterTools(typing text: String = "") {
         guard PaletteToolSettings.isEnabled else { return }
         actionsFor = nil
@@ -251,7 +251,7 @@ struct CommandPalette: View {
         focused = true
     }
 
-    /// Back over the vault (⌫ in Tools' empty field, or its chip): locked, the keyboard goes to the password.
+    /// Back over the vault (the palette's shortcut while Tools are open): locked, the keyboard goes to the password.
     private func leaveTools() {
         toolsMode = false
         query = ""
@@ -361,7 +361,7 @@ struct CommandPalette: View {
         }
 
         var commands: [PaletteCommand] = []
-        let all = Self.commands(model: model, close: close) + toolCommands
+        let all = Self.commands(model: model, close: close)
         if pq.commandsOnly {
             commands = pq.text.isEmpty ? all : all.filter { $0.matches(pq.text) }
         } else if pq.text.isEmpty {
@@ -381,21 +381,6 @@ struct CommandPalette: View {
         if let ssh = sshRequestSection { out.insert(ssh, at: 0) }
         return out
     }
-
-    /// One command per tool that is on, which opens it in Tools: its prefix and a space in the field, or an empty field.
-    private var toolCommands: [PaletteCommand] {
-        toolRegistry.tools.map { tool in
-            PaletteCommand(id: "tool-" + tool.id, title: tool.name, symbol: tool.symbol,
-                           keywords: tool.prefixes + Self.toolKeywords[tool.id, default: []], keepsOpen: true) {
-                enterTools(typing: tool.prefixes.first.map { $0 + " " } ?? "")
-            }
-        }
-    }
-
-    private static let toolKeywords: [String: [String]] = [
-        "converter": ["convert", "converter", "konwerter", "json", "base64", "clipboard"],
-        "calculator": ["calc", "calculator", "kalkulator", "math"],
-    ]
 
     /// A waiting SSH signature stays above search results. Return runs the first choice.
     private var sshRequestSection: Section? {
@@ -507,6 +492,7 @@ struct CommandPalette: View {
             if on { for tool in toolRegistry.tools { tool.toolsDidOpen() } }
         }
         .onChange(of: model.paletteToolsRequest) { enterTools() }
+        .onChange(of: model.paletteVaultRequest) { leaveTools() }
         // Asks the tools when the query changes, all at once; each answer shows as it comes. A late answer for an older
         // query is never shown (its key differs).
         .task(id: toolKey) {
@@ -542,7 +528,7 @@ struct CommandPalette: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 17)).foregroundStyle(.secondary)
             if toolsMode {
-                ScopeChip(scope: PaletteQuery.Scope(label: String(localized: "Tools"), symbol: "wand.and.stars", token: "tools")) { leaveTools() }
+                ScopeChip(scope: PaletteQuery.Scope(label: String(localized: "Tools"), symbol: "wand.and.stars", token: "tools"))
             }
             ForEach(parsed.scopes) { scope in
                 ScopeChip(scope: scope) { scopeTokens.removeAll { $0 == scope.token }; focused = true }
@@ -555,7 +541,6 @@ struct CommandPalette: View {
                 .onKeyPress(.upArrow) { move(-1); return .handled }
                 .onKeyPress(.escape) {
                     if actionsFor != nil { closeActions() }
-                    else if !toolsMode && PaletteToolSettings.isEnabled { enterTools() }
                     else { close() }
                     return .handled
                 }
@@ -569,7 +554,6 @@ struct CommandPalette: View {
                 .onKeyPress(.return, phases: .down) { press in run(press.modifiers); return .handled }
                 // ⌫ in an empty field takes the last chip back.
                 .onKeyPress(.delete) {
-                    if toolsMode, query.isEmpty { leaveTools(); return .handled }
                     guard query.isEmpty, !scopeTokens.isEmpty else { return .ignored }
                     scopeTokens.removeLast()
                     return .handled
@@ -611,12 +595,8 @@ struct CommandPalette: View {
     private func resultRows(_ sections: [Section]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if showsUnlockRow {
-                PaletteUnlock(focusRequest: unlockFocusRequest) {
-                    // Esc in the password field: the palette's Tools. Turned off in Settings: Esc goes on as before.
-                    guard PaletteToolSettings.isEnabled else { return false }
-                    enterTools()
-                    return true
-                }
+                // Esc in the password field closes the palette, like everywhere else (Tools open only with their shortcut).
+                PaletteUnlock(focusRequest: unlockFocusRequest) { false }
             }
             let flat = sections.flatMap(\.entries)
             ForEach(Array(flat.enumerated()), id: \.element.id) { i, entry in
@@ -1152,18 +1132,21 @@ struct CommandPalette: View {
 /// A scope typed into the query (`#Work`, `@me@example.com`, `card:`), shown as a chip; ✕ takes it out again.
 private struct ScopeChip: View {
     let scope: PaletteQuery.Scope
-    let remove: () -> Void
+    /// nil: a label only (the Tools chip), nothing to remove.
+    var remove: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: scope.symbol).font(.system(size: 10, weight: .semibold))
             Text(verbatim: scope.label).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-            Button(action: remove) {
-                Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+            if let remove {
+                Button(action: remove) {
+                    Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                }
+                .buttonStyle(.plain)
+                .help(Text("Remove"))
+                .accessibilityLabel(Text("Remove \(scope.label)"))
             }
-            .buttonStyle(.plain)
-            .help(Text("Remove"))
-            .accessibilityLabel(Text("Remove \(scope.label)"))
         }
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8).frame(height: 24)
