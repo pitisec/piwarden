@@ -154,3 +154,25 @@ potrzebny. Pierwszy moduł: konwerter schowka (`clip`): JSON, wielkość liter i
 Nazwy typów poza wymienionymi, rozmieszczenie plików w pakiecie (np. `Sources/PaletteTools/Tools/`,
 `Sources/PaletteTools/Converter/`), wygląd `ToolLine` (zgodny z `ItemLine`), dokładne brzmienie tekstów
 w es/el, sposób podpięcia `.task(id:)`.
+
+## Zmiana 2026-12-04: dwa tryby palety (na prośbę użytkownika, zastępuje sprzeczne punkty wyżej)
+
+Paleta ma dwa tryby: **Sejf** (jak dotąd: loginy, polecenia, generator) i **Narzędzia** (en „Tools”, es „Herramientas”,
+el „Εργαλεία”; w rozmowie roboczo „duperele”): narzędzia z nextsol — teraz `clip`, później aplikacje, pliki, foldery,
+kalkulator itd.
+
+1. **Wejście do Narzędzi**: Esc w trybie Sejf (odblokowany, także z wpisanym tekstem) przełącza do Narzędzi z pustym
+   polem. Przy zablokowanym sejfie: Esc w polu hasła (jak wyżej).
+2. **W Narzędziach**: Esc zamyka paletę; ⌫ w pustym polu wraca do trybu Sejf (przy zablokowanym — do pola hasła).
+3. **Oznaczenie**: chip „Tools” (symbol `wand.and.stars`) na początku pola i podpowiedź w pustym polu
+   „Type clip and a space for the clipboard” / „Wpisz clip i spację, by zamienić schowek”.
+4. **W trybie Sejf prefiksy narzędzi nie działają** (`clip ` to zwykłe wyszukiwanie w sejfie). Polecenie „Clipboard
+   Converter” zostaje w Sejfie i przełącza do Narzędzi z wpisanym `clip `.
+5. **W Narzędziach** tekst bez prefiksu na razie nie daje wyników (wiersz „Type a tool's word and a space, like clip ”
+   / „Wpisz słowo narzędzia i spację, np. clip ”, bez akcji). Polecenia sejfu tu nie występują.
+6. **Skrót globalny „Tools”** (Ustawienia › Skróty, nowa pozycja „Open the palette's tools” / „Narzędzia palety”,
+   domyślnie bez klawiszy): otwiera paletę od razu w Narzędziach, także przy zablokowanym sejfie (bez pola hasła).
+   Gdy paleta jest otwarta w Narzędziach, ten skrót ją zamyka (jak skrót palety).
+7. **Wyłączenie całości** w Ustawieniach › Narzędzia wyłącza tryb: Esc zamyka paletę jak dawniej, skrót „Tools” nic nie
+   robi. Wyłączenie wszystkich narzędzi zostawia tryb (z wierszem z punktu 5).
+8. Każde otwarcie zwykłym skrótem palety zaczyna w trybie Sejf.
