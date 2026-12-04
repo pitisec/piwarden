@@ -554,7 +554,7 @@ struct CommandPalette: View {
     private func resultRows(_ sections: [Section]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if showsUnlockRow {
-                PaletteUnlock(focusRequest: unlockFocusRequest) {
+                PaletteUnlock(focusRequest: unlockFocusRequest, autoFocus: !unlockDismissed) {
                     // Esc in the password field: the search field, for the tools (`clip `). Without tools, Esc closes.
                     guard !toolRegistry.tools.isEmpty else { return false }
                     unlockDismissed = true
@@ -806,7 +806,8 @@ struct CommandPalette: View {
             if actionsFor == nil, !command.keepsOpen { close() }
             command.run()
         case .tool(let result):
-            guard let perform = result.perform else { return }
+            // Already done and saying so: a second Return must not run the row again.
+            guard let perform = result.perform, flash == nil else { return }
             Task { @MainActor in
                 switch await perform() {
                 case .dismiss(let flash):
@@ -1120,6 +1121,9 @@ private struct PaletteUnlock: View {
     @State private var password = ""
     /// Bumped by the palette each time it opens over the locked vault (the row stays alive between openings).
     var focusRequest = 0
+    /// Take the keyboard when the row appears in an open palette (it may have been gone, under a tool or after Esc,
+    /// when the palette opened); false when it comes back while the user types in the search field.
+    var autoFocus = true
     /// Esc in the password field; true when the palette took it (otherwise it goes on as before).
     var onEscape: () -> Bool = { false }
     @State private var usePassword = false
@@ -1188,6 +1192,7 @@ private struct PaletteUnlock: View {
             }
             .onChange(of: account.id) { resetForAccountChange() }
             .onChange(of: focusRequest) { Task { @MainActor in takeFocus() } }
+            .onAppear { if autoFocus, focusRequest > 0, windowVisible { Task { @MainActor in takeFocus() } } }
             // Let go on close, so the next opening's request lands as a change.
             .onChange(of: model.quickSearchDismissNonce) { focused = false }
             .onChange(of: model.errorMessage) { _, message in

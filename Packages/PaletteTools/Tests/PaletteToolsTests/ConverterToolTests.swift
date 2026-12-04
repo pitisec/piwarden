@@ -257,12 +257,22 @@ struct ConverterToolTests {
         #expect(clipboard.written == [#"{"userName":"Ala","id":1}"#])
     }
 
-    @Test func returnTransformsWhatIsOnTheClipboardNow() async throws {
+    /// The rows preview what was there when they were built: other content of the same format is not converted blind.
+    @Test func returnWritesNothingWhenTheClipboardChangedToTheSameFormat() async throws {
         let clipboard = FakeClipboardText(compactSnake)
         let rows = try await section(clipboard, "clip format").rows
         clipboard.text = #"{"other_key":[]}"#
+        #expect(try await run(rows.first?.perform) == nothing)
+        #expect(clipboard.written.isEmpty)
+    }
+
+    /// A second Return (the palette still saying "Replaced") must not convert the result again.
+    @Test func secondReturnDoesNotConvertTheResultAgain() async throws {
+        let clipboard = FakeClipboardText("hello")
+        let rows = try await section(clipboard, "clip base64").rows
         #expect(try await run(rows.first?.perform) == replaced)
-        #expect(clipboard.written == ["{\n  \"other_key\": []\n}"])
+        #expect(try await run(rows.first?.perform) == nothing)
+        #expect(clipboard.written == ["aGVsbG8="])
     }
 
     @Test func changedClipboardIsNotOverwritten() async throws {

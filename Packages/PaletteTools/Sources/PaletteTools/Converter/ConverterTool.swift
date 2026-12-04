@@ -25,8 +25,9 @@ public struct ConverterTool: PaletteTool {
 
     public func results(for query: ToolQuery) async -> ToolSection {
         let clipboard = String(localized: "Clipboard", bundle: .module)
-        guard let found = await recognized() else { return ToolSection(title: clipboard, rows: [Self.infoRow]) }
-        let rows = optionRows(for: query.text, found)
+        let (found, changeCount) = await recognized()
+        guard let found else { return ToolSection(title: clipboard, rows: [Self.infoRow]) }
+        let rows = optionRows(for: query.text, found, shownChangeCount: changeCount)
         return ToolSection(title: clipboard + " · " + found.content.summary, rows: rows.isEmpty ? [Self.infoRow] : rows)
     }
 
@@ -55,22 +56,23 @@ public struct ConverterTool: PaletteTool {
     }
 
     /// Reads the pasteboard on the main actor only when it changed; parses off the main actor.
-    private func recognized() async -> Recognition? {
+    /// Also returns the pasteboard's change count the recognition is for.
+    private func recognized() async -> (Recognition?, Int) {
         let access = access
         let cache = cache
         let formats = formats
-        let task = await MainActor.run { () -> Task<Recognition?, Never> in
+        let (task, changeCount) = await MainActor.run { () -> (Task<Recognition?, Never>, Int) in
             let changeCount = access.changeCount
             if let entry = cache.entry.withLock({ $0 }), entry.changeCount == changeCount {
-                return entry.recognition
+                return (entry.recognition, changeCount)
             }
             let current = access.currentText(maxBytes: Self.maxTextBytes)
             let text = current?.isSensitive == false ? current?.text : nil
             let task = Task.detached(priority: .userInitiated) { text.flatMap { Self.recognize($0, formats: formats) } }
             cache.entry.withLock { $0 = RecognitionCache.Entry(changeCount: changeCount, recognition: task) }
-            return task
+            return (task, changeCount)
         }
-        return await task.value
+        return (await task.value, changeCount)
     }
 
     private static func recognize(_ text: String, formats: [any ClipboardFormat]) -> Recognition? {
@@ -83,7 +85,7 @@ public struct ConverterTool: PaletteTool {
     // MARK: - Options
 
     /// The bare prefix lists the default options, then the ones nextsol listed below its history (encoding).
-    private func optionRows(for text: String, _ found: Recognition) -> [ToolResult] {
+    private func optionRows(for text: String, _ found: Recognition, shownChangeCount: Int) -> [ToolResult] {
         let format = found.format
         let access = access
         var shown = found.content.shown(for: text)
@@ -94,19 +96,22 @@ public struct ConverterTool: PaletteTool {
             let operation = option.operation
             return ToolResult(id: operation.rawValue, title: operation.title(format: found.content.formatName),
                               subtitle: option.preview, symbol: symbol) {
-                await Self.replace(using: format, operation, access: access)
+                await Self.replace(using: format, operation, access: access, shownChangeCount: shownChangeCount)
                     ? .dismiss(flash: String(localized: "Replaced on the clipboard", bundle: .module))
                     : .dismiss(flash: nil)
             }
         }
     }
 
-    /// Converts what is on the clipboard now (the rows were built for an earlier content) and writes the result back;
-    /// writes nothing (false) when it no longer applies, the clipboard changed during the conversion or the result is
-    /// the text already there.
+    /// Converts the clipboard and writes the result back, only while it still holds the content the rows previewed
+    /// (`shownChangeCount`): writes nothing (false) when the clipboard changed since — including by an earlier Return,
+    /// so a second one never converts the result again — or during the conversion, or the result is the text already
+    /// there.
     @MainActor
-    private static func replace(using format: any ClipboardFormat, _ operation: ConverterOperation, access: any ClipboardTextAccess) async -> Bool {
+    private static func replace(using format: any ClipboardFormat, _ operation: ConverterOperation, access: any ClipboardTextAccess,
+                                shownChangeCount: Int) async -> Bool {
         let changeCount = access.changeCount
+        guard changeCount == shownChangeCount else { return false }
         guard let current = access.currentText(maxBytes: maxTextBytes), !current.isSensitive else { return false }
         guard let output = await convert(current.text, format: format, operation: operation),
               access.changeCount == changeCount, output != current.text else { return false }
