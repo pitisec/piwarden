@@ -43,7 +43,10 @@ private let nothing = ToolOutcome.dismiss(flash: nil)
 @MainActor
 struct ConverterToolTests {
     private func query(_ raw: String) throws -> ToolQuery {
-        try #require(ToolRegistry([ConverterTool(access: FakeClipboardText(nil))]).match(raw, hasScopes: false)).query
+        guard case .prefixed(_, let query) = try #require(ToolRegistry([ConverterTool(access: FakeClipboardText(nil))]).route(raw)) else {
+            throw CancellationError()
+        }
+        return query
     }
 
     private func section(_ clipboard: FakeClipboardText, _ raw: String) async throws -> ToolSection {
@@ -69,7 +72,8 @@ struct ConverterToolTests {
     @Test func identity() {
         let tool = ConverterTool(access: FakeClipboardText(nil))
         #expect(tool.id == "converter")
-        #expect(tool.prefix == "clip")
+        #expect(tool.prefixes == ["clip"])
+        #expect(!tool.answersWithoutPrefix)
         #expect(tool.symbol == "arrow.triangle.2.circlepath")
         #expect(tool.name == "Clipboard Converter")
         #expect(tool.summary == "JSON, letter case and Base64 of the text on the clipboard")
