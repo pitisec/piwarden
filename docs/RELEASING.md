@@ -116,28 +116,6 @@ gh secret set SPARKLE_PRIVATE_KEY --env release < sparkle-private-key.txt
 The API key lets CI create the Developer ID provisioning profiles (App Group, AutoFill, Safari extension) and
 notarize, without an Apple ID or password.
 
-### 3. Licenses (Fork-style: paid, never locked)
-
-Every feature works unregistered and there's no time limit. An unregistered official build asks at launch, no
-more than once a week and never in the first 30 days, whether the user wants to buy a license. Debug builds, and
-any build without `TW_STORE_URL`, never ask.
-
-Every purchased key is an Ed25519-signed payload. Triwarden verifies it on the Mac and makes no activation request.
-Stripe handles checkout; Komori validates the paid Checkout Session, signs one product-scoped key and sends it through
-Resend. Refunds are recorded by Komori, but an already-issued offline key cannot be revoked remotely.
-
-1. Keep the one-time Stripe product at **US$19.99**, quantity one. The live Managed Payments link is set as
-   `TW_STORE_URL` in `project.yml` and `CHECKOUT_URL` in `site/src/config.ts`. Keep both values identical.
-2. Keep Komori’s live `triwarden` product, Stripe price mapping and `triwarden-live` signing identity enabled. The
-   private seed belongs only in Komori’s fulfillment secret. `TW_LICENSE_PUBLIC_KEY` must match that identity.
-3. In Stripe, keep the Komori snapshot webhook enabled for Checkout completion, delayed payment, expiry and refund
-   events. Komori must run its API and fulfillment worker; the worker needs both private and egress networks.
-4. Before release, complete one real checkout. Confirm Stripe reports payment, Komori shows one paid order and issued
-   license, Resend accepts the email, and the emailed key activates in the release build without a network request.
-
-A key is for **one person** on all their Macs. It is not for resale or team sharing — see
-[LICENSE-TERMS.md](LICENSE-TERMS.md).
-
 ## Releasing by hand (fallback)
 
 On your Mac, with an Xcode account for team `FX3VR69P5K` and notary credentials in your keychain:

@@ -79,11 +79,5 @@
 	<integer>86400</integer>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
-	<key>TWLicensePublicKey</key>
-	<string>$(TW_LICENSE_PUBLIC_KEY)</string>
-	<key>TWPricingURL</key>
-	<string>$(TW_PRICING_URL)</string>
-	<key>TWStoreURL</key>
-	<string>$(TW_STORE_URL)</string>
 </dict>
 </plist>

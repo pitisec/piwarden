@@ -112,17 +112,6 @@ struct TriwardenApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Triwarden", id: LicenseReminderView.windowID) {
-            LicenseReminderView()
-                .environment(model)
-                .modifier(ReducedMotionPolicy())
-                .modifier(LiveAppearance())
-        }
-        .windowResizability(.contentSize)
-        .windowStyle(.hiddenTitleBar)
-        .restorationBehavior(.disabled)
-        .defaultLaunchBehavior(.suppressed)
-
         Settings {
             SettingsView()
                 .environment(model)
@@ -168,9 +157,6 @@ struct TriwardenApp: App {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { model.updates.checkForUpdates() }
                     .disabled(!model.updates.canCheck)
-                if model.license.isConfigured && !model.license.isRegistered {
-                    Button("Buy License…") { model.showSettings(.license) }
-                }
             }
             CommandGroup(replacing: .importExport) {
                 Button("Import…") { model.beginImport() }
@@ -313,10 +299,6 @@ struct RootView: View {
             model.openSettingsAction = { openSettings() }
             model.openMainWindowAction = { openWindow(id: AppModel.mainWindowID) }
             model.windowDidOpen()
-            // Fork-style: an unregistered official build asks now and then at launch, in a window of its own.
-            if model.license.takeReminder() {
-                Task { try? await Task.sleep(for: .seconds(1)); openWindow(id: LicenseReminderView.windowID) }
-            }
         }
         .alert("Some actions could not finish", isPresented: Binding(
             get: { model.sidebarActionError != nil }, set: { if !$0 { model.sidebarActionError = nil } })) {

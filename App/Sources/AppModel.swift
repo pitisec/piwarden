@@ -523,8 +523,6 @@ final class AppModel {
     var showingToolGuide = false
     var showingHelperSetup = false
     let updates: Updater
-    /// Fork-style licensing: everything works unregistered; official builds remind now and then.
-    let license = License()
 
     /// The app's live model, for App Intents and the CLI bridge.
     nonisolated(unsafe) static weak var current: AppModel?
