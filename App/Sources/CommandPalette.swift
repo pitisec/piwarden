@@ -1,6 +1,7 @@
 import AppKit
 import SSHAgent
 import SwiftUI
+import PaletteTools
 
 /// Control+Return in the palette's field opens the system text menu. Catch it first and run the shortcut.
 private final class ControlReturnMonitor: @unchecked Sendable {
@@ -131,6 +132,8 @@ struct PaletteCommand: Identifiable {
     let symbol: String
     var shortcut: String?
     var keywords: [String] = []
+    /// Runs with the palette still open (it changes the palette itself, like opening a tool).
+    var keepsOpen = false
     let run: @MainActor () -> Void
 
     func matches(_ q: String) -> Bool {
@@ -168,18 +171,27 @@ struct CommandPalette: View {
     @State private var controlReturn = ControlReturnMonitor()
     /// ⇧⌘C / ⌥⌘C / ⌃⌘C are the Item menu's keys, matched before the field sees them; copy the highlighted row instead.
     @State private var copyKeys = PaletteCopyMonitor()
+    /// The tools that are on (Settings › Tools), read again at every opening.
+    @State private var toolRegistry = PaletteToolSettings.registry
+    /// The last tool answer and the query it was for: rows are shown (and run) only while the query is still that one.
+    @State private var toolAnswer: (key: String, section: ToolSection)?
+    /// Locked: Esc in the password field put the keyboard in the search field and hid the unlock row, for the tools.
+    @State private var unlockDismissed = false
 
     enum Entry: Identifiable {
         case item(VaultItem)
         case command(PaletteCommand)
         case generated(PaletteGenerate)
         case ssh(SSHPaletteChoice)
+        /// A row of a palette tool (`clip ` …).
+        case tool(ToolResult)
         var id: String {
             switch self {
             case .item(let i): "i-" + i.id
             case .command(let c): "c-" + c.id
             case .generated: "generated"
             case .ssh(let choice): choice.id
+            case .tool(let result): "t-" + result.id
             }
         }
     }
@@ -200,8 +212,31 @@ struct CommandPalette: View {
         PaletteQuery((scopeTokens + [query]).joined(separator: " "), folders: model.folders.map(\.name), accounts: scopeAccounts)
     }
 
+    /// The tool the field's text is for (`clip …`): its prefix and a space first, and no scope chips.
+    private var toolMatch: (tool: any PaletteTool, query: ToolQuery)? {
+        actionsFor == nil ? toolRegistry.match(query, hasScopes: !scopeTokens.isEmpty) : nil
+    }
+
+    /// Identifies a tool question: the opening (so each one asks afresh) plus the tool and its text.
+    private var toolKey: String {
+        "\(model.quickSearchNonce)|" + (toolMatch.map { "\($0.tool.id)|\($0.query.text)" } ?? "")
+    }
+
+    /// Whether the field could still become a tool's prefix (`c`, `cl` … `clip`): the hidden unlock row stays hidden.
+    private var typingToolPrefix: Bool {
+        let typed = query.drop(while: \.isWhitespace).lowercased()
+        return toolRegistry.tools.contains { ($0.prefix.lowercased() + " ").hasPrefix(typed) }
+    }
+
+    /// The vault is locked: the unlock row shows, unless a tool is asked or Esc sent the keyboard to the search field.
+    private var showsUnlockRow: Bool {
+        !model.isUnlocked && !parsed.commandsOnly && toolMatch == nil && !(unlockDismissed && typingToolPrefix)
+    }
+
     /// A finished scope (followed by a space, or a leading `>`) leaves the field and becomes a chip.
     private func promoteScopes() {
+        // A tool's text is the tool's own: `clip #x` stays text.
+        guard toolMatch == nil else { return }
         if query.hasPrefix(">"), !scopeTokens.contains(">") {
             scopeTokens.insert(">", at: 0)
             query.removeFirst()
@@ -230,6 +265,11 @@ struct CommandPalette: View {
     private var sections: [Section] {
         if let item = actionsFor {
             return [Section(title: item.name, entries: itemActions(item).map(Entry.command))]
+        }
+        // A tool's prefix: only its answer (none until it comes), locked or not.
+        if toolMatch != nil {
+            guard let answer = toolAnswer, answer.key == toolKey else { return [] }
+            return [Section(title: answer.section.title, entries: answer.section.rows.map(Entry.tool))]
         }
         let pq = parsed
         var out: [Section] = []
@@ -284,7 +324,7 @@ struct CommandPalette: View {
         }
 
         var commands: [PaletteCommand] = []
-        let all = Self.commands(model: model, close: close)
+        let all = Self.commands(model: model, close: close) + toolCommands
         if pq.commandsOnly {
             commands = pq.text.isEmpty ? all : all.filter { $0.matches(pq.text) }
         } else if pq.text.isEmpty {
@@ -304,6 +344,19 @@ struct CommandPalette: View {
         if let ssh = sshRequestSection { out.insert(ssh, at: 0) }
         return out
     }
+
+    /// One command per tool that is on, which opens it: its prefix and a space in the field.
+    private var toolCommands: [PaletteCommand] {
+        toolRegistry.tools.map { tool in
+            PaletteCommand(id: "tool-" + tool.id, title: tool.name, symbol: tool.symbol,
+                           keywords: [tool.prefix] + Self.toolKeywords[tool.id, default: []], keepsOpen: true) {
+                query = tool.prefix + " "
+                focused = true
+            }
+        }
+    }
+
+    private static let toolKeywords: [String: [String]] = ["converter": ["convert", "converter", "konwerter", "json", "base64", "clipboard"]]
 
     /// A waiting SSH signature stays above search results. Return runs the first choice.
     private var sshRequestSection: Section? {
@@ -375,6 +428,9 @@ struct CommandPalette: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { sizeChanged($0) }
         .frame(maxWidth: .infinity, alignment: .top)
         .onChange(of: model.quickSearchNonce, initial: true) {
+            toolRegistry = PaletteToolSettings.registry
+            toolAnswer = nil
+            unlockDismissed = false
             query = initialQuery; scopeTokens = []; index = 0
             promoteScopes()
             // Real opens bump quickSearchNonce in show(). Skip focus on the prepare() prebuild
@@ -397,6 +453,7 @@ struct CommandPalette: View {
         }
         .onChange(of: model.quickSearchDismissNonce) {
             focused = false
+            for tool in toolRegistry.tools { tool.sessionDidEnd() }
             withAnimation(.easeIn(duration: 0.1)) { appeared = false }
         }
         .onChange(of: query) {
@@ -405,6 +462,14 @@ struct CommandPalette: View {
             promoteScopes()
         }
         .onChange(of: scopeTokens) { index = 0 }
+        // Asks the tool when its query changes; a late answer for an older query is never shown (its key differs).
+        .task(id: toolKey) {
+            guard let match = toolMatch else { return }
+            let key = toolKey
+            let section = await match.tool.results(for: match.query)
+            guard !Task.isCancelled else { return }
+            toolAnswer = (key, section)
+        }
         .onChange(of: generateRequest) { regenerate() }
         // Unlocked from here: back to the search field.
         .onChange(of: model.isUnlocked) { _, open in if open { focused = true } }
@@ -488,8 +553,14 @@ struct CommandPalette: View {
 
     private func resultRows(_ sections: [Section]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            if !model.isUnlocked && !parsed.commandsOnly {
-                PaletteUnlock(focusRequest: unlockFocusRequest)
+            if showsUnlockRow {
+                PaletteUnlock(focusRequest: unlockFocusRequest) {
+                    // Esc in the password field: the search field, for the tools (`clip `). Without tools, Esc closes.
+                    guard !toolRegistry.tools.isEmpty else { return false }
+                    unlockDismissed = true
+                    focused = true
+                    return true
+                }
             }
             let flat = sections.flatMap(\.entries)
             ForEach(Array(flat.enumerated()), id: \.element.id) { i, entry in
@@ -504,6 +575,8 @@ struct CommandPalette: View {
                         GeneratedLine(request: request, value: generated, selected: i == index)
                     case .ssh(let choice):
                         SSHPaletteLine(choice: choice, selected: i == index)
+                    case .tool(let result):
+                        ToolLine(result: result, selected: i == index)
                     }
                 }
                 .opacity(appeared ? 1 : 0)
@@ -514,7 +587,7 @@ struct CommandPalette: View {
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
             }
-            if model.isUnlocked && flat.isEmpty {
+            if model.isUnlocked && flat.isEmpty && toolMatch == nil {
                 Text("Nothing matches “\(parsed.text)”").font(.system(size: 13)).foregroundStyle(.secondary).padding(14)
             }
         }
@@ -610,6 +683,8 @@ struct CommandPalette: View {
             }
         case .ssh(let choice)?:
             footerHint("↵", choice.title)
+        case .tool(let result)?:
+            if result.perform != nil { footerHint("↵", "Run") }
         case nil:
             EmptyView()
         }
@@ -728,8 +803,21 @@ struct CommandPalette: View {
         switch entries[index] {
         case .command(let command):
             // An item's action decides itself when to close (a copy lingers a moment to say so).
-            if actionsFor == nil { close() }
+            if actionsFor == nil, !command.keepsOpen { close() }
             command.run()
+        case .tool(let result):
+            guard let perform = result.perform else { return }
+            Task { @MainActor in
+                switch await perform() {
+                case .dismiss(let flash):
+                    if let flash { flashThenClose(flash) } else { close() }
+                case .keepOpen:
+                    break
+                case .setQuery(let text):
+                    query = text
+                    focused = true
+                }
+            }
         case .ssh(let choice):
             choice.run()
         case .generated:
@@ -1032,6 +1120,8 @@ private struct PaletteUnlock: View {
     @State private var password = ""
     /// Bumped by the palette each time it opens over the locked vault (the row stays alive between openings).
     var focusRequest = 0
+    /// Esc in the password field; true when the palette took it (otherwise it goes on as before).
+    var onEscape: () -> Bool = { false }
     @State private var usePassword = false
     /// Asks the password field to take the keyboard. A plain flag, because a FocusState that no view is
     /// attached to with `.focused(_:)` ignores every write, so the request never reached the field.
@@ -1065,6 +1155,11 @@ private struct PaletteUnlock: View {
                     }
                 }
                 UnlockCapsuleField(pinMode: pinMode, password: $password, focused: $focused, submit: submit)
+                    .onKeyPress(.escape) {
+                        guard onEscape() else { return .ignored }
+                        focused = false
+                        return .handled
+                    }
                 HStack(spacing: 8) {
                     if let message = model.errorMessage {
                         Text(verbatim: message)
@@ -1183,6 +1278,30 @@ private struct PaletteUnlock: View {
 }
 
 /// `gen 24`, `passphrase`: the value itself, ready to copy (or to save in a new login).
+/// A palette tool's row: its symbol, title and a one-line subtitle (a preview of the result). A row without an
+/// action only informs, so it is dimmed.
+private struct ToolLine: View {
+    let result: ToolResult
+    let selected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: result.symbol).font(.system(size: 14)).foregroundStyle(selected ? Color.primary : .secondary).frame(width: 32)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: result.title).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                if let subtitle = result.subtitle {
+                    Text(verbatim: subtitle).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.tail)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .opacity(result.perform == nil ? 0.6 : 1)
+        .modifier(RowHighlight(selected: selected && result.perform != nil))
+    }
+}
+
 private struct GeneratedLine: View {
     let request: PaletteGenerate
     let value: String
