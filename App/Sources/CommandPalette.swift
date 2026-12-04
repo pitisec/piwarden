@@ -490,6 +490,17 @@ struct CommandPalette: View {
             model.paletteInTools = on
             // The apps tool scans on its first use of Tools, not at launch.
             if on { for tool in toolRegistry.tools { tool.toolsDidOpen() } }
+            // The file search asks for its folders once, on the first use of Tools: the palette steps aside for the
+            // system's folder picker and comes back in Tools.
+            if on, toolRegistry.tools.contains(where: { $0.id == "files" }), FileSearchAccess.needsFirstAsk {
+                FileSearchAccess.markAsked()
+                close()
+                Task { @MainActor in
+                    await model.paletteClosed()
+                    FileSearchAccess.ask(for: FileSearchAccess.folders.first { !FileSearchAccess.hasAccess($0) })
+                    model.openPaletteTools()
+                }
+            }
         }
         .onChange(of: model.paletteToolsRequest) { enterTools() }
         .onChange(of: model.paletteVaultRequest) { leaveTools() }
@@ -533,7 +544,7 @@ struct CommandPalette: View {
             ForEach(parsed.scopes) { scope in
                 ScopeChip(scope: scope) { scopeTokens.removeAll { $0 == scope.token }; focused = true }
             }
-            TextField(toolsMode ? LocalizedStringKey("Search apps, calculate, or type clip and a space for the clipboard") : LocalizedStringKey("Search or run a command"), text: $query)
+            TextField(toolsMode ? LocalizedStringKey("Search apps and files, calculate, or type clip and a space") : LocalizedStringKey("Search or run a command"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)

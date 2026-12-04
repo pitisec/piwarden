@@ -713,6 +713,9 @@ final class AppModel {
         palette = controller
         controller.prepare()
         openPalette = { controller.show() }
+        openPaletteTools = { controller.show(tools: true) }
+        FileSearchAccess.restore()
+        PaletteToolSettings.openFileSettings = { [weak self] in self?.showSettings(.tools) }
         paletteClosed = { await controller.waitUntilClosed() }
         let keys = HotKeys.shared
         keys.install(.palette) { controller.toggle() }
@@ -730,6 +733,8 @@ final class AppModel {
 
     /// Opens the command palette (set by the app; the search box, the Help menu and the global shortcut all use it).
     @ObservationIgnored var openPalette: () -> Void = {}
+    /// Opens the palette in its Tools (after the file search's first request for access).
+    @ObservationIgnored var openPaletteTools: () -> Void = {}
     /// The vault window, so Help and Keyboard Shortcuts can sit in its center and dim it.
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// True while Help or Keyboard Shortcuts is open. The vault window draws a scrim from this.

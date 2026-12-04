@@ -10,7 +10,15 @@ enum PaletteToolSettings {
     static let disabledKey = "paletteToolsDisabled"
 
     /// Every tool, in the order Settings lists them.
-    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), apps, ConverterTool(access: PasteboardTextAccess())]
+    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), apps, files, ConverterTool(access: PasteboardTextAccess())]
+
+    /// Files and folders by name, in the folders allowed in Settings › Tools (Spotlight).
+    private static let files = FilesTool(search: SpotlightFileSearch(), opener: WorkspaceAppOpener(),
+                                         settings: { FileSearchAccess.settings }, allowedFolders: { FileSearchAccess.allowedPaths },
+                                         askAccess: { openFileSettings() })
+
+    /// Set by the app: Settings › Tools, from the palette's "Allow searching files" row.
+    @MainActor static var openFileSettings: () -> Void = {}
 
     /// Installed apps: scanned on the first use of Tools and again when their folders change; picks remembered in
     /// the app's container so they rank higher.

@@ -5,6 +5,10 @@ import SwiftUI
 struct ToolsSettings: View {
     @AppStorage(PaletteToolSettings.enabledKey) private var enabled = true
     @State private var disabled = PaletteToolSettings.disabledIDs
+    /// The file search's folders; read again after each change.
+    @State private var folders = FileSearchAccess.folders
+    /// Bumped after a folder is allowed, so the rows read their access again even when the list didn't change.
+    @State private var accessChanges = 0
 
     var body: some View {
         Form {
@@ -38,6 +42,35 @@ struct ToolsSettings: View {
                 Text("Tools")
             }
             .disabled(!enabled)
+            Section {
+                ForEach(folders, id: \.self) { folder in
+                    HStack(spacing: 8) {
+                        Image(systemName: "folder").foregroundStyle(.secondary)
+                        Text(verbatim: folder).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        if FileSearchAccess.hasAccess(folder) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help(Text("Allowed"))
+                        } else {
+                            Label("No access", systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon)
+                                .font(.caption).foregroundStyle(.orange)
+                            Button("Allow…") { FileSearchAccess.ask(for: folder); folders = FileSearchAccess.folders; accessChanges += 1 }
+                        }
+                        Button {
+                            FileSearchAccess.remove(folder)
+                            folders = FileSearchAccess.folders
+                        } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .help(Text("Remove"))
+                    }
+                }
+                Button("Add Folder…") { FileSearchAccess.ask(for: nil); folders = FileSearchAccess.folders; accessChanges += 1 }
+            } header: {
+                Text("Files and Folders")
+            } footer: {
+                Text("Searched with f and a space for files, d for folders, and a few of each without a prefix. piWarden reads only the folders you allow here.")
+            }
+            .id(accessChanges)
+            .disabled(!enabled || disabled.contains("files"))
         }
         .formStyle(.grouped)
     }
