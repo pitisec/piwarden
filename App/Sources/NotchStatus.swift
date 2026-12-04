@@ -58,7 +58,8 @@ struct NotchGeometry: Equatable {
     var hasNotch: Bool
 
     static let wing: CGFloat = 64
-    static let expandedWidth: CGFloat = 440
+    /// Room for the request card's five choices in longer languages (Polish, German), which do not shrink.
+    static let expandedWidth: CGFloat = 500
     static let rowHeight: CGFloat = 48
     static let heroHeight: CGFloat = 104
     static let footerHeight: CGFloat = 52

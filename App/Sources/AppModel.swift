@@ -216,6 +216,8 @@ final class AppModel {
     /// One account in focus (picked in the sidebar's account switcher), or nil for every open account together.
     var accountFocus: String? = UserDefaults.standard.string(forKey: "accountFocus") {
         didSet {
+            // Leaving the doors for all accounts, or picking an open account, ends the round of doors.
+            if accountFocus.map(isUnlocked) ?? true { resumesAllAccounts = false }
             sidebarSearchScope = nil
             UserDefaults.standard.set(accountFocus, forKey: "accountFocus")
             updateAccountDoor()
@@ -224,6 +226,9 @@ final class AppModel {
     /// A locked account picked while the vault is open: its vault door lies over the window until it's unlocked (the
     /// door opens onto its vault) or left (Show all accounts, Esc).
     var accountDoor: String?
+    /// All accounts were in view when an unlock opened only some of them: the others' doors come up one after another,
+    /// and the view returns to all accounts once they're open. Leaving a door (Show all accounts, Esc) ends it there.
+    @ObservationIgnored private var resumesAllAccounts = false
 
     /// Shows the door for the focused account when it's locked; lifts it when the focus moves to an open one.
     func updateAccountDoor() {
@@ -1629,10 +1634,26 @@ final class AppModel {
         }
         // A successful explicit unlock opens that account, regardless of a persisted focus on a locked account.
         // Touch ID can open several accounts: retain an already-open focus or prefer the displayed target.
-        if let id = preferredAccountID ?? [accountFocus, unlockTargetID].compactMap({ $0 }).first(where: { isUnlocked($0) })
-            ?? accounts.first(where: { isUnlocked($0.id) })?.id {
+        let opened = preferredAccountID ?? [accountFocus, unlockTargetID].compactMap({ $0 }).first(where: { isUnlocked($0) })
+            ?? accounts.first(where: { isUnlocked($0.id) })?.id
+        if accounts.count > 1, focusedAccountID == nil || resumesAllAccounts {
+            // All accounts were in view: the accounts still locked (another way in than the one just used) come up
+            // in turn, each on its door over the open vault, then the view goes back to all of them.
+            if let next = accounts.first(where: { !isUnlocked($0.id) })?.id {
+                resumesAllAccounts = true
+                unlockTargetID = next
+                accountFocus = next
+            } else {
+                resumesAllAccounts = false
+                accountFocus = nil
+                if let opened { unlockTargetID = opened }
+            }
+        } else if let id = opened {
             unlockTargetID = id
-            accountFocus = id
+            // One account was in view and Touch ID opened others but not it: it stays, and its door asks for its own
+            // way in (PIN or password) once the vault opens.
+            let focusStillLocked = focusedAccountID.map { !isUnlocked($0) } ?? false
+            if preferredAccountID != nil || !focusStillLocked { accountFocus = id }
         }
         noteActivity()
         enterVault()
