@@ -419,6 +419,28 @@
         }
       }
     },
+    "Draw Again": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Losuj ponownie"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar de nuevo"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Νέα κλήρωση"
+          }
+        }
+      }
+    },
     "Encode to Base64": {
       "localizations": {
         "pl": {
@@ -771,6 +793,28 @@
         }
       }
     },
+    "Test Data": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dane testowe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de prueba"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεδομένα δοκιμής"
+          }
+        }
+      }
+    },
     "Text": {
       "localizations": {
         "pl": {
@@ -921,6 +965,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Σε ΚΕΦΑΛΑΙΑ"
+          }
+        }
+      }
+    },
+    "Type $ and a marker, like $uuid, $int(2,5) or $pesel 30 m": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz $ i znacznik, np. $uuid, $int(2,5) albo $pesel 30 m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe $ y un marcador, como $uuid, $int(2,5) o $pesel 30 m"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολογήστε $ και έναν δείκτη, π.χ. $uuid, $int(2,5) ή $pesel 30 m"
           }
         }
       }

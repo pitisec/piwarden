@@ -235,6 +235,18 @@ struct CommandPalette: View {
         } ?? "")
     }
 
+    /// Asks the tools of the current question again and replaces their answers in place (same key: nothing flickers).
+    private func reaskTools() async {
+        guard let route = toolRoute else { return }
+        let key = toolKey
+        let (tools, question) = Self.asked(route)
+        for tool in tools {
+            let section = await tool.results(for: question)
+            guard toolKey == key else { return }
+            toolAnswers[tool.id] = (key, section)
+        }
+    }
+
     /// The vault is locked: the unlock row shows, except in Tools.
     private var showsUnlockRow: Bool {
         !model.isUnlocked && !parsed.commandsOnly && !toolsMode
@@ -864,7 +876,8 @@ struct CommandPalette: View {
                 case .dismiss(let flash):
                     if let flash { flashThenClose(flash) } else { close() }
                 case .keepOpen:
-                    break
+                    // As in nextsol: the tools are asked again, so a row that changed (a value drawn again) shows it.
+                    await reaskTools()
                 case .setQuery(let text):
                     query = text
                     focused = true
