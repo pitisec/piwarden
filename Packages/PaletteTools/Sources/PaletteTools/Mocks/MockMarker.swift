@@ -128,7 +128,15 @@ public enum MockMarker: Sendable, Hashable {
     }
 
     private static func peselBirth(_ text: Substring) -> PeselOptions.Birth? {
-        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        // A date may also be written with dots, and day first: 1990-05-12, 12-05-1990, 1990.05.12, 12.05.1990.
+        if text.contains(".") {
+            guard !text.contains("-") else { return nil }
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count == 3 else { return nil }
+            return peselBirth(parts.joined(separator: "-")[...])
+        }
+        var parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        if parts.count == 3, parts[0].count == 2, parts[2].count == 4 { parts.reverse() }
         guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else {
             return nil
         }

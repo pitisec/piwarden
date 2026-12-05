@@ -1343,28 +1343,6 @@
         }
       }
     },
-    "$pesel(options) or $pesel options: a valid PESEL. Options, in any order: an age (30), an age range (20-30) or a birth date (1990-05-12), and k for a woman or m for a man. For example: $pesel 30 m": {
-      "localizations": {
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "$pesel(επιλογές) ή $pesel επιλογές: ένας έγκυρος PESEL. Επιλογές, με οποιαδήποτε σειρά: μια ηλικία (30), ένα εύρος ηλικίας (20-30) ή μια ημερομηνία γέννησης (1990-05-12), και k για γυναίκα ή m για άνδρα. Για παράδειγμα: $pesel 30 m"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "$pesel(opciones) o $pesel opciones: un PESEL válido. Opciones, en cualquier orden: una edad (30), un rango de edad (20-30) o una fecha de nacimiento (1990-05-12), y k para una mujer o m para un hombre. Por ejemplo: $pesel 30 m"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "$pesel(opcje) lub $pesel opcje: poprawny PESEL. Opcje, w dowolnej kolejności: wiek (30), przedział wieku (20-30) albo data urodzenia (1990-05-12) oraz k dla kobiety lub m dla mężczyzny. Na przykład: $pesel 30 m"
-          }
-        }
-      }
-    },
     "$nip: a valid NIP (Polish tax number), 10 digits. No options.": {
       "localizations": {
         "el": {
@@ -1405,6 +1383,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "$regon lub $regon 14: poprawny REGON, 9 cyfr, a z 14 długi REGON jednostki lokalnej."
+          }
+        }
+      }
+    },
+    "$pesel(options) or $pesel options: a valid PESEL. Options, in any order: an age (30), an age range (20-30) or a birth date (1990-05-12, 12-05-1990, 1990.05.12 or 12.05.1990), and k for a woman or m for a man. For example: $pesel 30 m": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "$pesel(επιλογές) ή $pesel επιλογές: ένας έγκυρος PESEL. Επιλογές, με οποιαδήποτε σειρά: μια ηλικία (30), ένα εύρος ηλικίας (20-30) ή μια ημερομηνία γέννησης (1990-05-12, 12-05-1990, 1990.05.12 ή 12.05.1990), και k για γυναίκα ή m για άνδρα. Για παράδειγμα: $pesel 30 m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "$pesel(opciones) o $pesel opciones: un PESEL válido. Opciones, en cualquier orden: una edad (30), un rango de edad (20-30) o una fecha de nacimiento (1990-05-12, 12-05-1990, 1990.05.12 o 12.05.1990), y k para una mujer o m para un hombre. Por ejemplo: $pesel 30 m"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "$pesel(opcje) lub $pesel opcje: poprawny PESEL. Opcje, w dowolnej kolejności: wiek (30), przedział wieku (20-30) albo data urodzenia (1990-05-12, 12-05-1990, 1990.05.12 lub 12.05.1990) oraz k dla kobiety lub m dla mężczyzny. Na przykład: $pesel 30 m"
           }
         }
       }

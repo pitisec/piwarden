@@ -78,7 +78,7 @@ public struct MocksTool: PaletteTool {
         case "date": String(localized: "$date: a date within 5 years of today, as YYYY-MM-DD. No options.", bundle: .module)
         case "time": String(localized: "$time: a random time of day, as HH:MM:SS. No options.", bundle: .module)
         case "dateTime": String(localized: "$dateTime: a date within 5 years of today and a time, as YYYY-MM-DDTHH:MM:SS. No options.", bundle: .module)
-        case "pesel": String(localized: "$pesel(options) or $pesel options: a valid PESEL. Options, in any order: an age (30), an age range (20-30) or a birth date (1990-05-12), and k for a woman or m for a man. For example: $pesel 30 m", bundle: .module)
+        case "pesel": String(localized: "$pesel(options) or $pesel options: a valid PESEL. Options, in any order: an age (30), an age range (20-30) or a birth date (1990-05-12, 12-05-1990, 1990.05.12 or 12.05.1990), and k for a woman or m for a man. For example: $pesel 30 m", bundle: .module)
         case "nip": String(localized: "$nip: a valid NIP (Polish tax number), 10 digits. No options.", bundle: .module)
         case "regon": String(localized: "$regon or $regon 14: a valid REGON, 9 digits, or with 14 the long REGON of a local unit.", bundle: .module)
         default: ""

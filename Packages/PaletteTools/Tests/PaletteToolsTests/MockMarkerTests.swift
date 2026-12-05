@@ -17,6 +17,14 @@ import Testing
         #expect(MockMarker.parse("$pesel") == .pesel(.init()))
         #expect(MockMarker.parse("$nip") == .nip)
         #expect(MockMarker.parse("$regon") == .regon(long: false))
+        // A PESEL birth date: year first or day first, with - or .
+        let born = MockMarker.pesel(.init(birth: .date(year: 1990, month: 5, day: 12)))
+        for date in ["1990-05-12", "12-05-1990", "1990.05.12", "12.05.1990"] {
+            #expect(MockMarker.parse("$pesel \(date)") == born, "\(date)")
+        }
+        for date in ["1990.05-12", "12-05-90", "90-05-12", "12.05", "1990.13.01", "31.02.1990"] {
+            #expect(MockMarker.parse("$pesel \(date)") == nil, "\(date)")
+        }
         #expect(MockMarker.parse("$regon 14") == .regon(long: true))
         #expect(MockMarker.parse("$regon(14)") == .regon(long: true))
         #expect(MockMarker.parse("$regon 9") == .regon(long: false))
