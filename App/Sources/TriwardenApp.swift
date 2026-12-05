@@ -221,6 +221,11 @@ struct TriwardenApp: App {
                     .keyboardShortcut("n", modifiers: [.control, .option, .command])
                 #endif
             }
+            // Window › Triwarden brings the vault window back. SwiftUI listed it by itself only while a second window
+            // scene (the licence reminder) existed; the UI tests open the window through this item.
+            CommandGroup(before: .windowList) {
+                OpenVaultWindowButton()
+            }
             CommandGroup(after: .appSettings) {
                 Button("Lock Vault") { model.lock() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
@@ -557,5 +562,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func windowWillClose(_ note: Notification) {
         model?.windowWillClose(note.object as? NSWindow)
+    }
+}
+
+// The Window menu's item for the vault window: opens it (or brings it forward), even before it has ever been shown.
+private struct OpenVaultWindowButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Triwarden") {
+            MenuBarOpener.close()
+            if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+            NSApp.activate()
+            openWindow(id: AppModel.mainWindowID)
+        }
     }
 }
