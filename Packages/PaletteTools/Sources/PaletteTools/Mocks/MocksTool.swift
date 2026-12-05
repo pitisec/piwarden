@@ -44,18 +44,45 @@ public struct MocksTool: PaletteTool {
         guard query.prefix == nil else { return ToolSection(title: title, rows: []) }
         let text = query.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.first == "$" else { return ToolSection(title: title, rows: []) }
+        // Once the name is whole, how to write it shows under the field, also while its options are half typed.
+        let note = Self.typedName(text).map(Self.syntax(of:))
         if let marker = MockMarker.parse(text) {
-            guard MockGenerator.accepts(marker, now: now(), calendar: calendar) else { return ToolSection(title: title, rows: []) }
-            return ToolSection(title: title, rows: [row(for: marker)])
+            guard MockGenerator.accepts(marker, now: now(), calendar: calendar) else {
+                return ToolSection(title: title, rows: [], note: note)
+            }
+            return ToolSection(title: title, rows: [row(for: marker)], note: note)
         }
         let typed = text.dropFirst().lowercased()
         // Only a bare name opens the suggestion list; parameters that did not parse give nothing.
-        guard !typed.contains(where: { $0 == "(" || $0.isWhitespace }) else { return ToolSection(title: title, rows: []) }
+        guard !typed.contains(where: { $0 == "(" || $0.isWhitespace }) else { return ToolSection(title: title, rows: [], note: note) }
         let rows = MockMarker.names
             .filter { $0.lowercased().hasPrefix(typed) }
             .compactMap(MockMarker.named)
             .map(row(for:))
-        return ToolSection(title: title, rows: rows)
+        return ToolSection(title: title, rows: rows, note: note)
+    }
+
+    /// The marker's name as listed (`dateTime`) when `text` is `$` and a whole name, alone or followed by options.
+    static func typedName(_ text: String) -> String? {
+        guard text.first == "$" else { return nil }
+        let name = text.dropFirst().prefix(while: { $0.isASCII && $0.isLetter }).lowercased()
+        return MockMarker.names.first { $0.lowercased() == name }
+    }
+
+    /// How to write a marker and what its options are, for the note under the field.
+    static func syntax(of name: String) -> String {
+        switch name {
+        case "uuid": String(localized: "$uuid: a random UUID (version 4). No options.", bundle: .module)
+        case "int": String(localized: "$int(min,max) or $int min max: a whole number from min to max. Without them: 0 to 1000.", bundle: .module)
+        case "string": String(localized: "$string(n) or $string n: n random letters and digits, n from 1 to 1000. Without it: 12.", bundle: .module)
+        case "date": String(localized: "$date: a date within 5 years of today, as YYYY-MM-DD. No options.", bundle: .module)
+        case "time": String(localized: "$time: a random time of day, as HH:MM:SS. No options.", bundle: .module)
+        case "dateTime": String(localized: "$dateTime: a date within 5 years of today and a time, as YYYY-MM-DDTHH:MM:SS. No options.", bundle: .module)
+        case "pesel": String(localized: "$pesel(options) or $pesel options: a valid PESEL. Options, in any order: an age (30), an age range (20-30) or a birth date (1990-05-12, 12-05-1990, 1990.05.12 or 12.05.1990), and k for a woman or m for a man. For example: $pesel 30 m", bundle: .module)
+        case "nip": String(localized: "$nip: a valid NIP (Polish tax number), 10 digits. No options.", bundle: .module)
+        case "regon": String(localized: "$regon or $regon 14: a valid REGON, 9 digits, or with 14 the long REGON of a local unit.", bundle: .module)
+        default: ""
+        }
     }
 
     /// Forgets every value, so the next session draws new ones.

@@ -31,7 +31,8 @@ public enum MockMarker: Sendable, Hashable {
     case dateTime
     case pesel(PeselOptions)
     case nip
-    case regon
+    /// 9 digits, or 14 (a local unit's REGON: a valid 9-digit one, 4 more digits and a check digit).
+    case regon(long: Bool)
 
     /// Allowed length range for `$string(n)`.
     static let stringLengths = 1...1000
@@ -56,7 +57,7 @@ public enum MockMarker: Sendable, Hashable {
         case "datetime": .dateTime
         case "pesel": .pesel(PeselOptions())
         case "nip": .nip
-        case "regon": .regon
+        case "regon": .regon(long: false)
         default: nil
         }
     }
@@ -95,6 +96,12 @@ public enum MockMarker: Sendable, Hashable {
             return .string(length: length)
         case .pesel:
             return peselOptions(arguments).map { .pesel($0) }
+        case .regon:
+            switch arguments.count == 1 ? arguments[0] : "" {
+            case "9": return .regon(long: false)
+            case "14": return .regon(long: true)
+            default: return nil
+            }
         default:
             return nil
         }
@@ -121,7 +128,15 @@ public enum MockMarker: Sendable, Hashable {
     }
 
     private static func peselBirth(_ text: Substring) -> PeselOptions.Birth? {
-        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        // A date may also be written with dots, and day first: 1990-05-12, 12-05-1990, 1990.05.12, 12.05.1990.
+        if text.contains(".") {
+            guard !text.contains("-") else { return nil }
+            let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count == 3 else { return nil }
+            return peselBirth(parts.joined(separator: "-")[...])
+        }
+        var parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        if parts.count == 3, parts[0].count == 2, parts[2].count == 4 { parts.reverse() }
         guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else {
             return nil
         }
@@ -157,7 +172,7 @@ public enum MockMarker: Sendable, Hashable {
         case .dateTime: "$dateTime"
         case let .pesel(options): Self.peselDisplay(options)
         case .nip: "$nip"
-        case .regon: "$regon"
+        case let .regon(long): long ? "$regon(14)" : "$regon"
         }
     }
 

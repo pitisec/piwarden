@@ -145,3 +145,47 @@ struct MocksToolTests {
         #expect(MocksTool.defaultCalendar.timeZone == .current)
     }
 }
+
+/// The syntax note under the field: once the typed name is a marker, whatever follows it.
+@MainActor
+struct MocksToolNoteTests {
+    private func note(_ text: String) async -> String? {
+        await makeTool().results(for: ToolQuery(prefix: nil, text: text)).note
+    }
+
+    @Test func aMarkerNameShowsItsSyntax() async {
+        let pesel = await note("$pesel")
+        #expect(pesel?.contains("$pesel") == true)
+        #expect(pesel?.contains("1990-05-12") == true)
+        #expect(await note("$int")?.contains("$int(min,max)") == true)
+        #expect(await note("$string")?.contains("$string(n)") == true)
+        #expect(await note("$uuid") != nil)
+    }
+
+    @Test func theNameIsMatchedWithoutCaseAndWithItsOptions() async {
+        let bare = await note("$pesel")
+        #expect(await note("$PESEL 30 m") == bare)
+        #expect(await note("$pesel(20-30,k)") == bare)
+        #expect(await note("$dateTime") == (await note("$datetime")))
+    }
+
+    @Test func optionsThatDontParseYetStillShowIt() async {
+        let section = await makeTool().results(for: ToolQuery(prefix: nil, text: "$pesel 30 x"))
+        #expect(section.rows.isEmpty)
+        #expect(section.note == (await note("$pesel")))
+    }
+
+    @Test func noNoteWithoutAWholeName() async {
+        #expect(await note("$") == nil)
+        #expect(await note("$pe") == nil)
+        #expect(await note("$peselx") == nil)
+        #expect(await note("pesel") == nil)
+        #expect(await makeTool().results(for: ToolQuery(prefix: "clip", text: "$pesel")).note == nil)
+    }
+
+    @Test func everyMarkerHasOne() {
+        for name in MockMarker.names {
+            #expect(!MocksTool.syntax(of: name).isEmpty, "\(name)")
+        }
+    }
+}

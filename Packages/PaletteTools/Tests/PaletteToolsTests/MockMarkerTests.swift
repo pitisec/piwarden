@@ -16,13 +16,24 @@ import Testing
         #expect(MockMarker.parse("$time") == .time)
         #expect(MockMarker.parse("$pesel") == .pesel(.init()))
         #expect(MockMarker.parse("$nip") == .nip)
-        #expect(MockMarker.parse("$regon") == .regon)
+        #expect(MockMarker.parse("$regon") == .regon(long: false))
+        // A PESEL birth date: year first or day first, with - or .
+        let born = MockMarker.pesel(.init(birth: .date(year: 1990, month: 5, day: 12)))
+        for date in ["1990-05-12", "12-05-1990", "1990.05.12", "12.05.1990"] {
+            #expect(MockMarker.parse("$pesel \(date)") == born, "\(date)")
+        }
+        for date in ["1990.05-12", "12-05-90", "90-05-12", "12.05", "1990.13.01", "31.02.1990"] {
+            #expect(MockMarker.parse("$pesel \(date)") == nil, "\(date)")
+        }
+        #expect(MockMarker.parse("$regon 14") == .regon(long: true))
+        #expect(MockMarker.parse("$regon(14)") == .regon(long: true))
+        #expect(MockMarker.parse("$regon 9") == .regon(long: false))
     }
 
     @Test func rejectsInvalidMarkers() {
         for text in ["uuid", "$", "$ uuid", "$uuidx", "$int(a)", "$int(1)", "$int(1,2,3)", "$int(1,2",
                      "$string(0)", "$string(-1)", "$string(1001)", "$string(abc)", "$uuid(1)",
-                     "$int(99999999999999999999,1)"] {
+                     "$int(99999999999999999999,1)", "$regon 10", "$regon(9,14)", "$nip 14"] {
             #expect(MockMarker.parse(text) == nil, "\(text)")
         }
     }
@@ -31,6 +42,8 @@ import Testing
         #expect(MockMarker.int(min: 2, max: 5).display == "$int(2,5)")
         #expect(MockMarker.string(length: 12).display == "$string(12)")
         #expect(MockMarker.dateTime.display == "$dateTime")
+        #expect(MockMarker.regon(long: false).display == "$regon")
+        #expect(MockMarker.regon(long: true).display == "$regon(14)")
         #expect(MockMarker.named("PESEL") == .pesel(.init()))
         #expect(MockMarker.named("dateTime") == .dateTime)
         #expect(MockMarker.named("$uuid") == nil)
