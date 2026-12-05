@@ -759,15 +759,16 @@ struct CommandPalette: View {
 
     @ViewBuilder private func itemShortcutHints(_ item: VaultItem) -> some View {
         if context != nil, item.kind == .login {
-            if item.username != nil { footerHint("⌃↵", "Username") }
-            if item.password != nil { footerHint("⌥↵", "Password") }
-            if item.totp != nil { footerHint("⌘↵", "Code") }
+            // Like the copy keys: always all three, in the same places; one the login can't type is greyed out.
+            footerHint("⌃↵", "Username", enabled: item.username != nil)
+            footerHint("⌥↵", "Password", enabled: item.password != nil)
+            footerHint("⌘↵", "Code", enabled: item.totp != nil)
             Text("Hold ⇧ to submit")
                 .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
         } else {
-            if item.password != nil { footerHint("⌘↵", "Copy password") }
-            if item.totp != nil { footerHint("⌥↵", "Copy code") }
-            if item.host != nil { footerHint("⇧↵", "Open website") }
+            footerHint("⌘↵", "Copy password", enabled: item.password != nil)
+            footerHint("⌥↵", "Copy code", enabled: item.totp != nil)
+            footerHint("⇧↵", "Open website", enabled: item.host != nil)
         }
     }
 
