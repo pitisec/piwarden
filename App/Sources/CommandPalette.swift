@@ -248,6 +248,16 @@ struct CommandPalette: View {
         }
     }
 
+    /// What the tools of the current question say about how to write it ("$pesel …"): shown under the field, not as rows.
+    private var toolNotes: [String] {
+        guard toolsMode, actionsFor == nil, let route = toolRoute else { return [] }
+        let key = toolKey
+        return Self.asked(route).tools.compactMap { tool in
+            guard let answer = toolAnswers[tool.id], answer.key == key else { return nil }
+            return answer.section.note
+        }
+    }
+
     /// The vault is locked: the unlock row shows, except in Tools.
     private var showsUnlockRow: Bool {
         !model.isUnlocked && !parsed.commandsOnly && !toolsMode
@@ -317,7 +327,7 @@ struct CommandPalette: View {
             }
             // Text without a prefix that no tool answers (not an expression): how to ask one — once every tool has said
             // so, so the rows don't flicker to the hint while the next answer is on its way.
-            if case .unprefixed(let tools, _) = route, answered.isEmpty,
+            if case .unprefixed(let tools, _) = route, answered.isEmpty, toolNotes.isEmpty,
                tools.allSatisfy({ toolAnswers[$0.id]?.key == key }) { return [hint] }
             return answered
         }
@@ -437,6 +447,12 @@ struct CommandPalette: View {
 
             if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !toolsMode {
                 FrontTabMatchPrompt(horizontalPadding: 14)
+            }
+            // How to write what is typed (a tool's note): only to read, so it is no row and can't be picked.
+            let notes = toolNotes
+            if !notes.isEmpty {
+                ToolNotes(notes: notes)
+                paletteDivider
             }
             results(self.sections)
                 .modifier(PanelDrag())
@@ -1354,6 +1370,28 @@ private struct PaletteUnlock: View {
 /// `gen 24`, `passphrase`: the value itself, ready to copy (or to save in a new login).
 /// A palette tool's row: its symbol, title and a one-line subtitle (a preview of the result). A row without an
 /// action only informs, so it is dimmed.
+/// Tools' notes under the field: how to write what is typed and what it takes. Text only, nothing to pick.
+private struct ToolNotes: View {
+    let notes: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(notes, id: \.self) { note in
+                Label {
+                    Text(verbatim: note).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18).padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct ToolLine: View {
     let result: ToolResult
     let selected: Bool

@@ -42,10 +42,13 @@ public struct ToolQuery: Sendable, Equatable {
 public struct ToolSection: Sendable {
     public let title: String
     public let rows: [ToolResult]
+    /// Shown under the field, not as a row (nothing to pick): how to write what is being typed ("$pesel …").
+    public let note: String?
 
-    public init(title: String, rows: [ToolResult]) {
+    public init(title: String, rows: [ToolResult], note: String? = nil) {
         self.title = title
         self.rows = rows
+        self.note = note
     }
 }
 
