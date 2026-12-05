@@ -65,6 +65,8 @@ struct VaultView: View {
     @State private var columns = NavigationSplitViewVisibility.all
     /// Narrow windows: which pane of the strip is in view (0 sidebar, 1 list or page, 2 detail).
     @State private var depth = 1
+    /// An item's actions are in the header, with Sync and Lock at their right.
+    @State private var itemActionsInHeader = false
 
 
     /// The item list's width beside the details (wide windows).
@@ -306,7 +308,22 @@ struct VaultView: View {
                     withFooter(sectionPane.id(section), toBottomEdge: true)
                         .transition(pageTransition)
                 }
+                // Sync and Lock in the top right corner. A toolbar of a view after the panes, so it comes after the
+                // item's actions (Edit, Trash…), which line up to its left.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .toolbar {
+                        // With an item's actions in the header, they carry Sync and Lock at their right instead.
+                        if vaultOpen && !itemActionsInHeader {
+                            ToolbarSpacer(.flexible)
+                            ToolbarItem { SyncLockPill() }
+                                .sharedBackgroundVisibility(.hidden)
+                        }
+                    }
             }
+            .onPreferenceChange(ItemActionsInHeader.self) { itemActionsInHeader = $0 }
             .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
             .padding(8)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { metrics.detailX = $0 }
@@ -841,12 +858,11 @@ private struct SidebarAccountCard: View {
 
 }
 
-/// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
+/// The window's footer, under the panels: the clipboard countdown at the right end, while a copy is to be cleared.
 private struct AppFooter: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        // Countdown is its own floating pill to the left — Sync/Lock stay a fixed size so they don't jump.
         HStack(spacing: 6) {
             if model.clipboardClearsAt != nil {
                 ClipboardCountdown()
@@ -855,25 +871,33 @@ private struct AppFooter: View {
                     .modifier(FloatingChrome())
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
             }
-            HStack(spacing: 0) {
-                SyncFooterButton { Task { try? await model.refresh() } }
-                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
-                Button { model.lock() } label: {
-                    Image(systemName: "lock")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(HeaderIconStyle())
-                .help(Text("Lock Vault (⇧⌘L)"))
-                .accessibilityLabel(Text("Lock Vault"))
-            }
-            .padding(.horizontal, 3)
-            .frame(height: 30)
-            .modifier(FloatingChrome())
         }
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.clipboardClearsAt)
+    }
+}
+
+/// True while an item's actions are in the window's header (they then bring Sync and Lock along).
+struct ItemActionsInHeader: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// Sync Now and Lock, in the window's header at the top right corner (the item's actions sit to their left), in the
+/// same pill and with the same buttons as those actions.
+private struct SyncLockPill: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 0) {
+            SyncFooterButton { Task { try? await model.refresh() } }
+            Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 16).padding(.horizontal, 3)
+            ToolbarSymbolButton(symbol: "lock", label: "Lock Vault") { model.lock() }
+                .help(Text("Lock Vault (⇧⌘L)"))
+        }
+        .padding(.horizontal, 3)
+        .frame(height: 32)
+        .modifier(HeaderChrome(shape: .capsule))
+        .padding(.trailing, 6) // a little off the window's right edge
     }
 }
 
@@ -911,11 +935,10 @@ private struct SyncFooterButton: View {
             action()
         } label: {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
-                .font(.system(size: 12, weight: done ? .semibold : .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: done ? .semibold : .medium))
                 .symbolEffect(.rotate, isActive: model.isSyncing)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 26, height: 26)
+                .frame(width: 30, height: 26)
                 .contentShape(.rect)
         }
         .buttonStyle(HeaderIconStyle())
@@ -3245,13 +3268,21 @@ struct ItemDetail: View {
         .toolbar {
             // Item actions sit in the header, top right (Liquid layout) — only while this detail is in view, and not
             // under the lock layer.
-            if showsToolbar, model.phase.id == AppModel.Phase.vault.id, model.accountDoor == nil {
+            if showsHeaderActions {
                 ToolbarSpacer(.flexible)
-                // Inset by the detail's own side padding, so the pill's edge lines up with the cards below.
-                ToolbarItem { actions }
-                    .sharedBackgroundVisibility(.hidden)
+                // Inset by the detail's own side padding, so the pill's edge lines up with the cards below. Sync and
+                // Lock follow at the right end, a little apart.
+                ToolbarItem {
+                    HStack(spacing: 12) {
+                        actions
+                        SyncLockPill()
+                    }
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
+        // The window puts Sync and Lock in the header itself only while no item's actions carry them.
+        .preference(key: ItemActionsInHeader.self, value: showsHeaderActions)
         .confirmationDialog("Delete “\(item.name)” forever?", isPresented: $confirmDelete) {
             Button("Delete Forever", role: .destructive) { Task { await model.deleteForever(item) } }
         } message: {
@@ -3259,6 +3290,10 @@ struct ItemDetail: View {
         }
         .onChange(of: model.optionHeld, initial: true) { _, held in setOptionPeek(held) }
         .onDisappear { peekWait?.cancel() }
+    }
+
+    private var showsHeaderActions: Bool {
+        showsToolbar && model.phase.id == AppModel.Phase.vault.id && model.accountDoor == nil
     }
 
     /// What Watchtower says about this password: the same checks as the list's mark.

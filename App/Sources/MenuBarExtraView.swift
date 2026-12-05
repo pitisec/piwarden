@@ -68,9 +68,8 @@ struct MenuBarContent: View {
             HStack(spacing: 8) {
                 searchField
                 if model.accounts.count > 1 { AccountMenu() }
-                if model.isUnlocked {
-                    CircleButton(symbol: "lock", help: "Lock Vault") { model.lock() }
-                }
+                // Sync and Lock together at the top right, as in the vault window's header.
+                if model.isUnlocked { SyncLockCapsule() }
             }
             .transition(.opacity)
         } else if !model.accounts.isEmpty {
@@ -129,13 +128,6 @@ struct MenuBarContent: View {
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: statusSpoken))
                     .accessibilityAddTraits(.isStaticText)
-            }
-            // Sync sits before the state word, so the word sliding in or out never moves it.
-            if model.isUnlocked {
-                FooterButton(symbol: "arrow.triangle.2.circlepath", help: "Sync Now", spinning: model.isSyncing) {
-                    Task { try? await model.refresh() }
-                }
-                .disabled(model.isSyncing)
             }
             // The state word only on hover: the dot already says it, and the row stays quiet the rest of the time.
             // Trouble (a sync error) always shows, hover or not. It takes only the room the buttons leave and is cut
@@ -250,21 +242,35 @@ private struct PanelCard<Content: View>: View {
     }
 }
 
-private struct CircleButton: View {
-    let symbol: String
-    let help: LocalizedStringKey
-    let action: () -> Void
+/// Sync Now and Lock in one capsule at the top row's right end, the panel's twin of the vault window's header pill.
+private struct SyncLockCapsule: View {
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .medium))
-                .frame(width: 36, height: 36)
-                .background(Color.menuCard, in: .circle)
-                .overlay(Circle().strokeBorder(Color.menuEdge))
+        HStack(spacing: 0) {
+            Button { Task { try? await model.refresh() } } label: {
+                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 13, weight: .medium))
+                    .symbolEffect(.rotate, isActive: model.isSyncing)
+                    .frame(width: 34, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.hover)
+            .disabled(model.isSyncing)
+            .help(Text("Sync Now"))
+            .accessibilityLabel(Text("Sync Now"))
+            Rectangle().fill(Color.menuEdge).frame(width: 1, height: 16)
+            Button { model.lock() } label: {
+                Image(systemName: "lock").font(.system(size: 13, weight: .medium))
+                    .frame(width: 34, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.hover)
+            .help(Text("Lock Vault"))
+            .accessibilityLabel(Text("Lock Vault"))
         }
-        .buttonStyle(.hover)
-        .help(Text(help))
-        .accessibilityLabel(Text(help))
+        .padding(.horizontal, 2)
+        .background(Color.menuCard, in: .capsule)
+        .overlay(Capsule().strokeBorder(Color.menuEdge))
     }
 }
 
