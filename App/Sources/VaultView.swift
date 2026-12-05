@@ -306,6 +306,18 @@ struct VaultView: View {
                     withFooter(sectionPane.id(section), toBottomEdge: true)
                         .transition(pageTransition)
                 }
+                // Sync and Lock in the top right corner. A toolbar of a view after the panes, so it comes after the
+                // item's actions (Edit, Trash…), which line up to its left.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .toolbar {
+                        if vaultOpen {
+                            ToolbarItem { SyncLockPill() }
+                                .sharedBackgroundVisibility(.hidden)
+                        }
+                    }
             }
             .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
             .padding(8)
@@ -321,11 +333,6 @@ struct VaultView: View {
                                 depth: depth, open: vaultOpen) { depth = max(depth - 1, 0) }
                 }
                 .sharedBackgroundVisibility(.hidden)
-                // Sync and Lock in the top right corner; an item's actions (Edit, Trash…) line up to their left.
-                if vaultOpen {
-                    ToolbarItem(placement: .primaryAction) { SyncLockPill() }
-                        .sharedBackgroundVisibility(.hidden)
-                }
             }
             .background {
                 // Keyboard: ⌘F the list's search, ⌘G the generator (the palette is the global shortcut).
@@ -864,28 +871,21 @@ private struct AppFooter: View {
     }
 }
 
-/// Sync Now and Lock, in the window's header at the top right corner (the item's actions sit to their left).
+/// Sync Now and Lock, in the window's header at the top right corner (the item's actions sit to their left), in the
+/// same pill and with the same buttons as those actions.
 private struct SyncLockPill: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-            HStack(spacing: 0) {
-                SyncFooterButton { Task { try? await model.refresh() } }
-                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
-                Button { model.lock() } label: {
-                    Image(systemName: "lock")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(HeaderIconStyle())
+        HStack(spacing: 0) {
+            SyncFooterButton { Task { try? await model.refresh() } }
+            Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 16).padding(.horizontal, 3)
+            ToolbarSymbolButton(symbol: "lock", label: "Lock Vault") { model.lock() }
                 .help(Text("Lock Vault (⇧⌘L)"))
-                .accessibilityLabel(Text("Lock Vault"))
-            }
-            .padding(.horizontal, 3)
-            .frame(height: 30)
-            .modifier(FloatingChrome())
+        }
+        .padding(.horizontal, 3)
+        .frame(height: 32)
+        .modifier(HeaderChrome(shape: .capsule))
     }
 }
 
@@ -923,11 +923,10 @@ private struct SyncFooterButton: View {
             action()
         } label: {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
-                .font(.system(size: 12, weight: done ? .semibold : .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: done ? .semibold : .medium))
                 .symbolEffect(.rotate, isActive: model.isSyncing)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 26, height: 26)
+                .frame(width: 30, height: 26)
                 .contentShape(.rect)
         }
         .buttonStyle(HeaderIconStyle())
