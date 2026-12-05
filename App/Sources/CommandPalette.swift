@@ -3,7 +3,8 @@ import SSHAgent
 import SwiftUI
 import PaletteTools
 
-/// Control+Return in the palette's field opens the system text menu. Catch it first and run the shortcut.
+/// Control+Return in the palette's field opens the system text menu, and Option+Return puts a line break in it (the
+/// cursor drops to an invisible second line). Catch both first and run the shortcut.
 private final class ControlReturnMonitor: @unchecked Sendable {
     var onFire: (EventModifiers) -> Void = { _ in }
     private var token: Any?
@@ -14,9 +15,9 @@ private final class ControlReturnMonitor: @unchecked Sendable {
             guard event.window is QuickSearchPanel else { return event }
             guard event.keyCode == 36 || event.keyCode == 76 else { return event }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            guard flags.contains(.control) else { return event }
+            guard flags.contains(.control) || flags.contains(.option) else { return event }
             if event.isARepeat { return nil }
-            var modifiers: EventModifiers = [.control]
+            var modifiers: EventModifiers = flags.contains(.control) ? [.control] : []
             if flags.contains(.shift) { modifiers.insert(.shift) }
             if flags.contains(.option) { modifiers.insert(.option) }
             if flags.contains(.command) { modifiers.insert(.command) }
@@ -882,6 +883,7 @@ struct CommandPalette: View {
                 case .keepOpen:
                     // As in nextsol: the tools are asked again, so a row that changed (a value drawn again) shows it.
                     await reaskTools()
+                    focused = true
                 case .setQuery(let text):
                     query = text
                     focused = true
