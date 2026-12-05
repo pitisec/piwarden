@@ -1387,24 +1387,24 @@
         }
       }
     },
-    "$regon: a valid REGON, 9 digits. No options.": {
+    "$regon or $regon 14: a valid REGON, 9 digits, or with 14 the long REGON of a local unit.": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "$regon: ένας έγκυρος REGON, 9 ψηφία. Χωρίς επιλογές."
+            "value": "$regon ή $regon 14: ένας έγκυρος REGON, 9 ψηφία, ή με 14 ο μακρύς REGON μιας τοπικής μονάδας."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "$regon: un REGON válido, 9 dígitos. Sin opciones."
+            "value": "$regon o $regon 14: un REGON válido, de 9 dígitos, o con 14 el REGON largo de una unidad local."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "$regon: poprawny REGON, 9 cyfr. Bez opcji."
+            "value": "$regon lub $regon 14: poprawny REGON, 9 cyfr, a z 14 długi REGON jednostki lokalnej."
           }
         }
       }

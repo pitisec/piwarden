@@ -31,7 +31,8 @@ public enum MockMarker: Sendable, Hashable {
     case dateTime
     case pesel(PeselOptions)
     case nip
-    case regon
+    /// 9 digits, or 14 (a local unit's REGON: a valid 9-digit one, 4 more digits and a check digit).
+    case regon(long: Bool)
 
     /// Allowed length range for `$string(n)`.
     static let stringLengths = 1...1000
@@ -56,7 +57,7 @@ public enum MockMarker: Sendable, Hashable {
         case "datetime": .dateTime
         case "pesel": .pesel(PeselOptions())
         case "nip": .nip
-        case "regon": .regon
+        case "regon": .regon(long: false)
         default: nil
         }
     }
@@ -95,6 +96,12 @@ public enum MockMarker: Sendable, Hashable {
             return .string(length: length)
         case .pesel:
             return peselOptions(arguments).map { .pesel($0) }
+        case .regon:
+            switch arguments.count == 1 ? arguments[0] : "" {
+            case "9": return .regon(long: false)
+            case "14": return .regon(long: true)
+            default: return nil
+            }
         default:
             return nil
         }
@@ -157,7 +164,7 @@ public enum MockMarker: Sendable, Hashable {
         case .dateTime: "$dateTime"
         case let .pesel(options): Self.peselDisplay(options)
         case .nip: "$nip"
-        case .regon: "$regon"
+        case let .regon(long): long ? "$regon(14)" : "$regon"
         }
     }
 

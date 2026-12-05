@@ -6,6 +6,7 @@ public enum MockGenerator {
     private static let peselWeights = [1, 3, 7, 9, 1, 3, 7, 9, 1, 3]
     private static let nipWeights = [6, 5, 7, 2, 3, 4, 5, 6, 7]
     private static let regonWeights = [8, 9, 2, 3, 4, 5, 6, 7]
+    private static let longRegonWeights = [2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8]
 
     /// `calendar` should be Gregorian with a fixed time zone; dates and times are built from its components.
     public static func value(for marker: MockMarker, now: Date, calendar: Calendar,
@@ -29,8 +30,8 @@ public enum MockGenerator {
             return pesel(options, now: now, calendar: calendar, using: &rng)
         case .nip:
             return nip(using: &rng)
-        case .regon:
-            return regon(using: &rng)
+        case let .regon(long):
+            return long ? longRegon(using: &rng) : regon(using: &rng)
         }
     }
 
@@ -62,7 +63,12 @@ public enum MockGenerator {
         return c != 10 && c == digits[9]
     }
 
+    /// A 9-digit REGON, or a 14-digit one whose first nine are a valid REGON too.
     public static func isValidREGON(_ s: String) -> Bool {
+        if let digits = asciiDigits(s, count: 14) {
+            return isValidREGON(String(s.prefix(9)))
+                && checksum(digits.prefix(13), weights: longRegonWeights, modulo: 11) % 10 == digits[13]
+        }
         guard let digits = asciiDigits(s, count: 9) else { return false }
         return checksum(digits.prefix(8), weights: regonWeights, modulo: 11) % 10 == digits[8]
     }
@@ -126,6 +132,14 @@ public enum MockGenerator {
             if c == 10 { continue }
             return (digits + [c]).map(String.init).joined()
         }
+    }
+
+    /// A valid 9-digit REGON, 4 more digits and the check digit of all 13.
+    private static func longRegon(using rng: inout some RandomNumberGenerator) -> String {
+        let base = regon(using: &rng).compactMap(\.wholeNumberValue)
+        let digits = base + (0..<4).map { _ in Int.random(in: 0...9, using: &rng) }
+        let c = checksum(digits[...], weights: longRegonWeights, modulo: 11) % 10
+        return (digits + [c]).map(String.init).joined()
     }
 
     private static func regon(using rng: inout some RandomNumberGenerator) -> String {

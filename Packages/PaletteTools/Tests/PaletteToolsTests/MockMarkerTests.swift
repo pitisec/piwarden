@@ -16,13 +16,16 @@ import Testing
         #expect(MockMarker.parse("$time") == .time)
         #expect(MockMarker.parse("$pesel") == .pesel(.init()))
         #expect(MockMarker.parse("$nip") == .nip)
-        #expect(MockMarker.parse("$regon") == .regon)
+        #expect(MockMarker.parse("$regon") == .regon(long: false))
+        #expect(MockMarker.parse("$regon 14") == .regon(long: true))
+        #expect(MockMarker.parse("$regon(14)") == .regon(long: true))
+        #expect(MockMarker.parse("$regon 9") == .regon(long: false))
     }
 
     @Test func rejectsInvalidMarkers() {
         for text in ["uuid", "$", "$ uuid", "$uuidx", "$int(a)", "$int(1)", "$int(1,2,3)", "$int(1,2",
                      "$string(0)", "$string(-1)", "$string(1001)", "$string(abc)", "$uuid(1)",
-                     "$int(99999999999999999999,1)"] {
+                     "$int(99999999999999999999,1)", "$regon 10", "$regon(9,14)", "$nip 14"] {
             #expect(MockMarker.parse(text) == nil, "\(text)")
         }
     }
@@ -31,6 +34,8 @@ import Testing
         #expect(MockMarker.int(min: 2, max: 5).display == "$int(2,5)")
         #expect(MockMarker.string(length: 12).display == "$string(12)")
         #expect(MockMarker.dateTime.display == "$dateTime")
+        #expect(MockMarker.regon(long: false).display == "$regon")
+        #expect(MockMarker.regon(long: true).display == "$regon(14)")
         #expect(MockMarker.named("PESEL") == .pesel(.init()))
         #expect(MockMarker.named("dateTime") == .dateTime)
         #expect(MockMarker.named("$uuid") == nil)

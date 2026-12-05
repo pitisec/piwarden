@@ -196,9 +196,14 @@ import Testing
             #expect(value.first != "0", "\(value)")
             #expect(MockGenerator.isValidNIP(value), "\(value)")
         }
-        for value in samples(.regon) {
+        for value in samples(.regon(long: false)) {
             #expect(isDigits(value, count: 9), "\(value)")
             #expect(MockGenerator.isValidREGON(value), "\(value)")
+        }
+        for value in samples(.regon(long: true)) {
+            #expect(isDigits(value, count: 14), "\(value)")
+            #expect(MockGenerator.isValidREGON(value), "\(value)")
+            #expect(MockGenerator.isValidREGON(String(value.prefix(9))), "\(value)")
         }
     }
 
@@ -212,6 +217,9 @@ import Testing
         #expect(!MockGenerator.isValidNIP("123456321"))
         #expect(MockGenerator.isValidREGON("123456785"))
         #expect(!MockGenerator.isValidREGON("123456786"))
+        #expect(MockGenerator.isValidREGON("12345678500010"))
+        #expect(!MockGenerator.isValidREGON("12345678500011"))
+        #expect(!MockGenerator.isValidREGON("12345678600010")) // the first nine are no REGON
         #expect(!MockGenerator.isValidREGON("１２３４５６７８５"))
     }
 
