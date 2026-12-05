@@ -897,6 +897,7 @@ private struct SyncLockPill: View {
         .padding(.horizontal, 3)
         .frame(height: 32)
         .modifier(HeaderChrome(shape: .capsule))
+        .padding(.trailing, 6) // a little off the window's right edge
     }
 }
 
