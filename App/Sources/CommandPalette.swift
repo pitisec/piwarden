@@ -771,18 +771,12 @@ struct CommandPalette: View {
         }
     }
 
-    /// The copy keys this row answers to, next to "More". Only the ones the row has something for, so a note shows
-    /// no username or password key, and a keycap never promises a copy that would do nothing.
+    /// The copy keys, next to "More". Always all three, in the same places from row to row; a key the row has nothing
+    /// for (a login without a code, a note without a password) is greyed out rather than taken away.
     @ViewBuilder private func copyShortcutHints(_ item: VaultItem) -> some View {
-        if item.kind == .login, item.username?.isEmpty == false {
-            footerHint("⇧⌘C", "Username")
-        }
-        if item.password?.isEmpty == false {
-            footerHint("⌥⌘C", "Password")
-        }
-        if item.totp != nil {
-            footerHint("⌃⌘C", "Code")
-        }
+        footerHint("⇧⌘C", "Username", enabled: item.kind == .login && item.username?.isEmpty == false)
+        footerHint("⌥⌘C", "Password", enabled: item.password?.isEmpty == false)
+        footerHint("⌃⌘C", "Code", enabled: item.totp != nil)
     }
 
     private func sectionLabel(_ title: String, first: Bool) -> some View {
@@ -790,12 +784,13 @@ struct CommandPalette: View {
             .padding(.horizontal, 10).padding(.top, first ? 4 : 10).padding(.bottom, 2)
     }
 
-    private func footerHint(_ keys: String, _ label: LocalizedStringKey) -> some View {
+    private func footerHint(_ keys: String, _ label: LocalizedStringKey, enabled: Bool = true) -> some View {
         HStack(spacing: 6) {
             Keycap(keys: keys)
             Text(label).font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
                 .lineLimit(1).truncationMode(.middle)
         }
+        .opacity(enabled ? 1 : 0.35)
     }
 
     // MARK: Keys
