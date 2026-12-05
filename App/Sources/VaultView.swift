@@ -321,6 +321,11 @@ struct VaultView: View {
                                 depth: depth, open: vaultOpen) { depth = max(depth - 1, 0) }
                 }
                 .sharedBackgroundVisibility(.hidden)
+                // Sync and Lock in the top right corner; an item's actions (Edit, Trash…) line up to their left.
+                if vaultOpen {
+                    ToolbarItem(placement: .primaryAction) { SyncLockPill() }
+                        .sharedBackgroundVisibility(.hidden)
+                }
             }
             .background {
                 // Keyboard: ⌘F the list's search, ⌘G the generator (the palette is the global shortcut).
@@ -841,12 +846,11 @@ private struct SidebarAccountCard: View {
 
 }
 
-/// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
+/// The window's footer, under the panels: the clipboard countdown at the right end, while a copy is to be cleared.
 private struct AppFooter: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        // Countdown is its own floating pill to the left — Sync/Lock stay a fixed size so they don't jump.
         HStack(spacing: 6) {
             if model.clipboardClearsAt != nil {
                 ClipboardCountdown()
@@ -855,6 +859,16 @@ private struct AppFooter: View {
                     .modifier(FloatingChrome())
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
             }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0.2), value: model.clipboardClearsAt)
+    }
+}
+
+/// Sync Now and Lock, in the window's header at the top right corner (the item's actions sit to their left).
+private struct SyncLockPill: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
             HStack(spacing: 0) {
                 SyncFooterButton { Task { try? await model.refresh() } }
                 Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
@@ -872,8 +886,6 @@ private struct AppFooter: View {
             .padding(.horizontal, 3)
             .frame(height: 30)
             .modifier(FloatingChrome())
-        }
-        .animation(.spring(duration: 0.35, bounce: 0.2), value: model.clipboardClearsAt)
     }
 }
 
