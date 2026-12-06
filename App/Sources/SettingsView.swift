@@ -371,6 +371,7 @@ private struct GeneralSettings: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Off until you turn it on. The menu bar and the command palette can then read the address of the front browser tab and put that site's logins first. Only an http or https address is kept. The page is not read, and nothing in the browser is clicked or changed.")
+                    Text("Works with Safari and supported Chromium browsers (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, and Chromium). Firefox and Zen cannot share their front tab address with other apps, so use the browser extension there.")
                     Text("Turning this on does not grant access by itself. The next time the menu bar or command palette opens over a browser, macOS asks to let Triwarden control that browser. The system says this Automation permission can reach documents and data and perform actions there. That describes the permission, which is broader than this request. Triwarden asks one question: the address of the front tab. Each browser asks once. Don't Allow leaves the rest of Triwarden working; that browser's tab is not matched. Turning this off stops the question. To remove a permission already given, use System Settings › Privacy & Security › Automation.")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -439,8 +440,35 @@ private struct SecuritySettings: View {
     @AppStorage(Pref.clipboardSeconds) private var clipboardSeconds = 30
     @AppStorage(Pref.hideFromCapture) private var hideFromCapture = false
 
+    private var unlockSummary: String {
+        let touchID = model.accounts.contains { model.isTouchIDEnabled($0.id) }
+        let pin = model.accounts.contains { model.isPINEnabled($0.id) }
+        switch (touchID, pin) {
+        case (true, true): return String(localized: "Touch ID and PIN are on. Change them on each account's page.")
+        case (true, false): return String(localized: "Touch ID is on. Add a PIN on each account's page.")
+        case (false, true): return String(localized: "PIN unlock is on. Change it on each account's page.")
+        case (false, false): return String(localized: "Set up Touch ID or a PIN on each account's page.")
+        }
+    }
+
     var body: some View {
         Form {
+            if !model.accounts.isEmpty {
+                Section {
+                    LabeledContent {
+                        Button("Manage in Accounts…") {
+                            UserDefaults.standard.set(SettingsView.Pane.accounts.rawValue, forKey: SettingsView.paneKey)
+                        }
+                    } label: {
+                        Text("Touch ID and PIN")
+                        Text(unlockSummary)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Unlock")
+                }
+            }
+
             Section {
                 Picker("Lock after inactivity", selection: $autoLockMinutes) {
                     Text("1 minute").tag(1)

@@ -129048,6 +129048,496 @@
           }
         }
       }
+    },
+    "Works with Safari and supported Chromium browsers (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, and Chromium). Firefox and Zen cannot share their front tab address with other apps, so use the browser extension there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with Safari and supported Chromium browsers (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, and Chromium). Firefox and Zen cannot share their front tab address with other apps, so use the browser extension there."
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Safari 同受支援嘅 Chromium 瀏覽器（Chrome、Brave、Edge、Arc、Dia、Vivaldi、Opera、Helium 同 Chromium）。Firefox 同 Zen 無法向其他 App 分享最前面分頁嘅網址，請喺嗰度改用瀏覽器擴充功能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Safari 與受支援的 Chromium 瀏覽器（Chrome、Brave、Edge、Arc、Dia、Vivaldi、Opera、Helium 與 Chromium）。Firefox 與 Zen 無法向其他 App 分享最前面分頁的網址，請在該處改用瀏覽器擴充功能。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 Safari 及受支持的 Chromium 浏览器（Chrome、Brave、Edge、Arc、Dia、Vivaldi、Opera、Helium 和 Chromium）。Firefox 和 Zen 无法向其他应用共享最前面标签页的网址，请在其中改用浏览器扩展。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari および対応する Chromium ブラウザ（Chrome、Brave、Edge、Arc、Dia、Vivaldi、Opera、Helium、Chromium）で利用できます。Firefox と Zen は前面タブのアドレスを他のアプリと共有できないため、ブラウザ拡張機能をご利用ください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 및 지원되는 Chromium 브라우저(Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, Chromium)에서 작동합니다. Firefox와 Zen은 맨 앞 탭 주소를 다른 앱과 공유할 수 없으므로 브라우저 확장 프로그램을 사용하세요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert mit Safari und unterstützten Chromium-Browsern (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium und Chromium). Firefox und Zen können die Adresse des aktiven Tabs nicht an andere Apps weitergeben; nutze dort die Browsererweiterung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne avec Safari et les navigateurs Chromium pris en charge (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium et Chromium). Firefox et Zen ne peuvent pas partager l’adresse de leur onglet actif avec d’autres apps ; utilisez l’extension de navigateur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona con Safari y los navegadores Chromium compatibles (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium y Chromium). Firefox y Zen no pueden compartir la dirección de la pestaña activa con otras apps; usa la extensión del navegador en ellos."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Działa z Safari i obsługiwanymi przeglądarkami Chromium (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium i Chromium). Firefox i Zen nie mogą udostępniać adresu aktywnej karty innym aplikacjom, więc użyj tam rozszerzenia przeglądarki."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้งานได้กับ Safari และเบราว์เซอร์ Chromium ที่รองรับ (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium และ Chromium) ส่วน Firefox และ Zen ไม่สามารถแชร์ที่อยู่แท็บด้านหน้ากับแอปอื่นได้ โปรดใช้ส่วนขยายเบราว์เซอร์แทน"
+          }
+        }
+      }
+    },
+    "Touch ID and PIN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID and PIN"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID und PIN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID y PIN"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID et code PIN"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID と PIN"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID 및 PIN"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID i kod PIN"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID และ PIN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控 ID 与 PIN 码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID 與 PIN 碼"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID 同 PIN 碼"
+          }
+        }
+      }
+    },
+    "Manage in Accounts…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage in Accounts…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Accounts“ verwalten…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar en Cuentas…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gérer dans Comptes…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントで管理…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정에서 관리…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zarządzaj w Kontach…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จัดการในบัญชี…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“账户”中管理…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「帳號」中管理…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喺「帳戶」入面管理…"
+          }
+        }
+      }
+    },
+    "Touch ID and PIN are on. Change them on each account's page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID and PIN are on. Change them on each account's page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID und PIN sind aktiv. Auf der Seite jedes Accounts änderbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID y el PIN están activados. Cámbialos en la página de cada cuenta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID et le code PIN sont activés. Modifiez-les sur la page de chaque compte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID と PIN がオンです。各アカウントのページで変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID와 PIN이 켜져 있습니다. 각 계정 페이지에서 변경할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID i kod PIN są włączone. Zmień je na stronie każdego konta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดใช้ Touch ID และ PIN อยู่ สามารถเปลี่ยนได้ในหน้าของแต่ละบัญชี"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控 ID 与 PIN 码已开启，可在各账户页面中更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 Touch ID 與 PIN 碼，可在各帳號頁面中變更。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 Touch ID 同 PIN 碼，可以喺各帳戶頁面更改。"
+          }
+        }
+      }
+    },
+    "Touch ID is on. Add a PIN on each account's page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID is on. Add a PIN on each account's page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID ist aktiv. Auf der Seite jedes Accounts lässt sich eine PIN hinzufügen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID está activado. Añade un PIN en la página de cada cuenta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID est activé. Ajoutez un code PIN sur la page de chaque compte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID がオンです。各アカウントのページで PIN を追加できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID가 켜져 있습니다. 각 계정 페이지에서 PIN을 추가할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID jest włączone. Dodaj kod PIN na stronie każdego konta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดใช้ Touch ID อยู่ สามารถเพิ่ม PIN ได้ในหน้าของแต่ละบัญชี"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触控 ID 已开启，可在各账户页面中添加 PIN 码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 Touch ID，可在各帳號頁面中新增 PIN 碼。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 Touch ID，可以喺各帳戶頁面加入 PIN 碼。"
+          }
+        }
+      }
+    },
+    "PIN unlock is on. Change it on each account's page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN unlock is on. Change it on each account's page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN-Entsperrung ist aktiv. Auf der Seite jedes Accounts änderbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El desbloqueo con PIN está activado. Cámbialo en la página de cada cuenta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le déverrouillage par code PIN est activé. Modifiez-le sur la page de chaque compte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ロック解除がオンです。各アカウントのページで変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN 잠금 해제가 켜져 있습니다. 각 계정 페이지에서 변경할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokowywanie kodem PIN jest włączone. Zmień je na stronie każdego konta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดใช้การปลดล็อกด้วย PIN อยู่ สามารถเปลี่ยนได้ในหน้าของแต่ละบัญชี"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN 码解锁已开启，可在各账户页面中更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 PIN 碼解鎖，可在各帳號頁面中變更。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟 PIN 碼解鎖，可以喺各帳戶頁面更改。"
+          }
+        }
+      }
+    },
+    "Set up Touch ID or a PIN on each account's page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up Touch ID or a PIN on each account's page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richte Touch ID oder eine PIN auf der Seite jedes Accounts ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura Touch ID o un PIN en la página de cada cuenta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurez Touch ID ou un code PIN sur la page de chaque compte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各アカウントのページで Touch ID または PIN を設定できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 계정 페이지에서 Touch ID 또는 PIN을 설정할 수 있습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skonfiguruj Touch ID lub kod PIN na stronie każdego konta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งค่า Touch ID หรือ PIN ได้ในหน้าของแต่ละบัญชี"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可在各账户页面中设置触控 ID 或 PIN 码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可在各帳號頁面中設定 Touch ID 或 PIN 碼。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以喺各帳戶頁面設定 Touch ID 或者 PIN 碼。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

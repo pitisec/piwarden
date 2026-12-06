@@ -33,11 +33,15 @@ final class AutoFillState {
     var busy = false
     var error: String?
     var accounts = AccountStore.accounts()
-    /// Account the master-password field unlocks (when there are several).
+    /// Account the unlock field targets (when there are several).
     var selectedAccountID = AccountStore.accounts().first?.id {
-        didSet { refreshTouchIDEnabled() }
+        didSet {
+            refreshTouchIDEnabled()
+            refreshPINEnabled()
+        }
     }
     var touchIDEnabled = AccountStore.accounts().contains { AccountStore.isTouchIDEnabled($0.id) }
+    var pinEnabled = AccountStore.accounts().first.map { AccountStore.isPINEnabled($0.id) } ?? false
     var email: String {
         get { accounts.first { $0.id == selectedAccountID }?.email ?? storedEmail }
         set { storedEmail = newValue }
@@ -78,6 +82,7 @@ final class AutoFillState {
         }
         domains = [request.rpId.lowercased()]
         refreshTouchIDEnabled()
+        refreshPINEnabled()
     }
 
     func begin(mode: Mode, services: [ASCredentialServiceIdentifier], preselect: String?) {
@@ -91,6 +96,7 @@ final class AutoFillState {
             }
         }
         refreshTouchIDEnabled()
+        refreshPINEnabled()
     }
 
     private func resetRequest() {
@@ -109,6 +115,7 @@ final class AutoFillState {
         busy = false
         error = nil
         refreshTouchIDEnabled()
+        refreshPINEnabled()
     }
 
     /// A named credential targets one account. Discoverable and registration requests can still open every enrolled account.
@@ -123,13 +130,38 @@ final class AutoFillState {
         touchIDEnabled = touchIDAccountIDs.contains(where: AccountStore.isTouchIDEnabled)
     }
 
+    private func refreshPINEnabled() {
+        pinEnabled = selectedAccountID.map(AccountStore.isPINEnabled) ?? false
+    }
+
     func unlock(password: String) async {
         guard let id = selectedAccountID else { return }
         busy = true
+        error = nil
         defer { busy = false }
         let key = await Task.detached(priority: .userInitiated) { AccountStore.unlock(id, password: password) }.value
         guard let key else { error = String(localized: "Wrong master password."); return }
         open(with: [id: key])
+    }
+
+    func unlockWithPIN(_ pin: String) async {
+        guard let id = selectedAccountID else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        let result = await Task.detached(priority: .userInitiated) { AccountStore.unlockWithPIN(id, pin: pin) }.value
+        switch result {
+        case .unlocked(let key)?:
+            open(with: [id: key])
+        case .wrong(let left)?:
+            error = String(localized: "Wrong PIN. ^[\(left) try](inflect: true) left.")
+        case .erased?:
+            refreshPINEnabled()
+            error = String(localized: "Too many wrong PINs, so the PIN is off. Use your master password.")
+        case nil:
+            refreshPINEnabled()
+            error = String(localized: "PIN unlock isn't set up any more. Use your master password.")
+        }
     }
 
     /// One prompt opens every account that has Touch ID turned on.
@@ -547,9 +579,13 @@ private struct ChoiceRow<Leading: View>: View {
 private struct UnlockPane: View {
     @Bindable var state: AutoFillState
     @State private var password = ""
+    /// With a PIN set, the pane asks for it; this switches to the master password instead.
+    @State private var usePassword = false
     /// Asks the password field to take the keyboard. A plain flag, because a FocusState that no view is
     /// attached to with `.focused(_:)` ignores every write, so the request never reached the field.
     @State private var focused = false
+
+    private var pinMode: Bool { state.pinEnabled && !usePassword }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -568,52 +604,28 @@ private struct UnlockPane: View {
                         }
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    if state.accounts.count > 1 {
-                        Menu {
-                            ForEach(state.accounts) { account in
-                                Button { state.selectedAccountID = account.id } label: {
-                                    Text(verbatim: "\(account.email) · \(account.serverSummary)")
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Text(verbatim: state.email).lineLimit(1).truncationMode(.middle)
-                                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
-                            }
-                            .font(.system(size: 12)).foregroundStyle(.primary)
-                            .padding(.horizontal, 12).frame(height: 26)
-                            .background(Color.primary.opacity(0.06), in: .capsule)
-                        }
-                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-                    } else {
-                        Text(verbatim: state.email).font(.system(size: 12)).foregroundStyle(.primary)
-                    }
-                    PasswordField(title: "Master password", text: $password, prompt: "Master password",
-                                  isFocused: $focused) {
-                        Task { await state.unlock(password: password) }
-                    }
+                    accountPicker
+                    PasswordField(title: fieldTitle, text: $password, prompt: fieldTitle,
+                                  isFocused: $focused, onSubmit: submit, autofill: false)
                     if let error = state.error {
-                        Text(verbatim: error).font(.system(size: 11)).foregroundStyle(.red)
+                        Text(verbatim: error)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.red)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    HStack(spacing: 8) {
-                        if state.touchIDEnabled {
-                            Button { Task { await state.unlockWithTouchID() } } label: {
-                                Label("Touch ID", systemImage: "touchid")
-                            }
-                            .buttonStyle(CapsuleButtonStyle(primary: false, large: true))
+                    actionButtons
+                    if state.pinEnabled {
+                        Button(pinMode ? "Use master password" : "Use PIN") {
+                            usePassword.toggle()
+                            password = ""
+                            state.error = nil
+                            focused = true
                         }
-                        Button {
-                            Task { await state.unlock(password: password) }
-                        } label: {
-                            HStack(spacing: 6) {
-                                if state.busy { ProgressView().controlSize(.small).tint(.white) }
-                                Text("Unlock")
-                            }
-                            .frame(minWidth: 90)
-                        }
-                        .buttonStyle(CapsuleButtonStyle(large: true))
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(password.isEmpty || state.busy)
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .underline()
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -623,12 +635,86 @@ private struct UnlockPane: View {
         .padding(.horizontal, 28).padding(.bottom, 20)
         .onChange(of: state.selectedAccountID) {
             password = ""
+            usePassword = false
             state.error = nil
             focused = true
+        }
+        .onChange(of: state.error) { _, message in
+            guard message != nil else { return }
+            password = ""
+            Task { @MainActor in focused = true }
+        }
+        .onChange(of: state.busy) { _, busy in
+            guard !busy, state.error != nil else { return }
+            Task { @MainActor in focused = true }
+        }
+        .onChange(of: password) { _, typed in
+            if !typed.isEmpty, state.error != nil { state.error = nil }
         }
         .onAppear {
             focused = true
             if state.touchIDEnabled { Task { await state.unlockWithTouchID() } }
+        }
+    }
+
+    private var fieldTitle: String { pinMode ? "PIN" : "Master password" }
+
+    @ViewBuilder
+    private var accountPicker: some View {
+        if state.accounts.count > 1 {
+            Menu {
+                ForEach(state.accounts) { account in
+                    Button { state.selectedAccountID = account.id } label: {
+                        Text(verbatim: "\(account.email) · \(account.serverSummary)")
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: state.email).lineLimit(1).truncationMode(.middle)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
+                }
+                .font(.system(size: 12)).foregroundStyle(.primary)
+                .padding(.horizontal, 12).frame(height: 26)
+                .background(Color.primary.opacity(0.06), in: .capsule)
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        } else {
+            Text(verbatim: state.email).font(.system(size: 12)).foregroundStyle(.primary)
+        }
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: 8) {
+            if state.touchIDEnabled {
+                Button { Task { await state.unlockWithTouchID() } } label: {
+                    Label("Touch ID", systemImage: "touchid")
+                }
+                .buttonStyle(CapsuleButtonStyle(primary: false, large: true))
+            }
+            Button {
+                submit()
+            } label: {
+                HStack(spacing: 6) {
+                    if state.busy { ProgressView().controlSize(.small).tint(.white) }
+                    Text("Unlock")
+                }
+                .frame(minWidth: 90)
+            }
+            .buttonStyle(CapsuleButtonStyle(large: true))
+            .keyboardShortcut(.defaultAction)
+            .disabled(password.isEmpty || state.busy)
+        }
+    }
+
+    private func submit() {
+        guard !password.isEmpty, !state.busy else { return }
+        let typed = password
+        Task {
+            if pinMode {
+                await state.unlockWithPIN(typed)
+            } else {
+                await state.unlock(password: typed)
+            }
         }
     }
 }

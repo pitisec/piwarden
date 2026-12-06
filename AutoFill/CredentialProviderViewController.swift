@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// System AutoFill entry point. Every request needs the vault unlocked (Touch ID or master password)
+/// System AutoFill entry point. Every request needs the vault unlocked (Touch ID, PIN or master password)
 /// inside the extension; nothing is filled silently.
 final class CredentialProviderViewController: ASCredentialProviderViewController {
     private let state = AutoFillState()
