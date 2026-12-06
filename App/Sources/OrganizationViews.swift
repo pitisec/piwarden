@@ -14,6 +14,15 @@ struct SelectionBar: View {
         return !session.organizations.isEmpty
     }
 
+    /// Folders that can receive the selected items: the items' own account when all belong to one, else the focused scope.
+    private var targetFolders: [Grouping] {
+        let accountIDs = Set(items.map(\.accountId))
+        if accountIDs.count == 1, let id = accountIDs.first, let session = model.session(for: id) {
+            return session.folders
+        }
+        return model.visibleFolders
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             Text("\(items.count) selected").font(.system(size: 12, weight: .semibold)).padding(.leading, 6)
@@ -25,7 +34,7 @@ struct SelectionBar: View {
                 Menu {
                     Button("No Folder") { model.confirmBulk(.move(folderId: nil), ids, then: clear) }
                     Divider()
-                    ForEach(model.folders) { folder in
+                    ForEach(targetFolders) { folder in
                         Button { model.confirmBulk(.move(folderId: folder.id), ids, then: clear) } label: {
                             Text(verbatim: folder.name.replacingOccurrences(of: "/", with: " › "))
                         }

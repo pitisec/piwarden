@@ -407,6 +407,8 @@ struct VaultView: View {
         .sheet(isPresented: Binding(get: { model.renamingFolder != nil }, set: { if !$0 { model.renamingFolder = nil } })) {
             if let path = model.renamingFolder { RenameFolderSheet(path: path) }
         }
+        // Its own modifier: inline, this chain is past the compiler's type-check budget on CI (Xcode 26).
+        .modifier(FolderFocusReset(section: $section))
         // A renamed folder that's open in the sidebar stays open under its new name.
         .onChange(of: model.renamedFolder?.new) {
             guard let rename = model.renamedFolder, case .folder(let open) = section,
@@ -619,7 +621,7 @@ private struct Sidebar: View {
             }
         }
         list += [SidebarSelection.sends, .codes, .generator, .toolLaunches, .access, .watchtower].filter { model.showsNavigation($0) }.map { SidebarEntry(destination: $0) }
-        let folders = FolderNode.tree(model.folders)
+        let folders = FolderNode.tree(model.visibleFolders)
         list.append(SidebarEntry(destination: .folders, expanded: folders.isEmpty ? nil : $foldersExpanded))
         if !folders.isEmpty, foldersExpanded { own(folders, parent: .folders, into: &list) }
         list += [SidebarEntry(destination: .section(.archive)), SidebarEntry(destination: .section(.trash))]
@@ -685,7 +687,7 @@ private struct Sidebar: View {
     // MARK: Rows
 
     var body: some View {
-        let folders = FolderNode.tree(model.folders)
+        let folders = FolderNode.tree(model.visibleFolders)
         // The vault shown, worked out once for every row's count (with a vault filter on, it's a filtered copy).
         let items = model.vaultItems
         let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
@@ -1113,40 +1115,6 @@ private struct SyncStatusText: View {
 }
 
 // MARK: Folders
-
-/// A folder in the sidebar tree. "Work/Servers" nests under "Work"; parents without a real folder are virtual.
-struct FolderNode: Identifiable, Hashable {
-    var id: String { path }
-    let path: String
-    let name: String
-    var folderIds: [String] = []
-    var children: [FolderNode] = []
-
-    static func tree(_ folders: [Grouping]) -> [FolderNode] {
-        var roots: [FolderNode] = []
-        for folder in folders {
-            let parts = folder.name.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            guard !parts.isEmpty else { continue }
-            insert(parts[...], prefix: "", folderId: folder.id, into: &roots)
-        }
-        return sorted(roots)
-    }
-
-    private static func insert(_ parts: ArraySlice<String>, prefix: String, folderId: String, into nodes: inout [FolderNode]) {
-        guard let head = parts.first else { return }
-        let path = prefix.isEmpty ? head : prefix + "/" + head
-        var index = nodes.firstIndex { $0.path == path }
-        if index == nil { nodes.append(FolderNode(path: path, name: head)); index = nodes.count - 1 }
-        if parts.count == 1 { nodes[index!].folderIds.append(folderId) } else {
-            insert(parts.dropFirst(), prefix: path, folderId: folderId, into: &nodes[index!].children)
-        }
-    }
-
-    private static func sorted(_ nodes: [FolderNode]) -> [FolderNode] {
-        nodes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            .map { var n = $0; n.children = sorted(n.children); return n }
-    }
-}
 
 /// A shared vault in the sidebar: its name (all of its items), with its shared folders under it, and what you can do
 /// with it on a right-click.
@@ -4033,7 +4001,7 @@ struct RenameFolderSheet: View {
 
     private var current: String { path.split(separator: "/").last.map(String.init) ?? path }
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
-    private var hasSubfolders: Bool { model.folders.contains { $0.name.hasPrefix(path + "/") } }
+    private var hasSubfolders: Bool { model.visibleFolders.contains { $0.name.hasPrefix(path + "/") } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -4838,3 +4806,16 @@ private struct APIKeyNavigation: ViewModifier {
     }
 }
 
+/// Another account in focus: an open folder it doesn't have isn't in the sidebar any more, so go back to All Items.
+private struct FolderFocusReset: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var section: SidebarSelection
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.focusedAccountID) {
+            guard case .folder(let open) = section,
+                  !FolderScope.containsPath(open, in: model.visibleFolders) else { return }
+            section = .section(.all)
+        }
+    }
+}

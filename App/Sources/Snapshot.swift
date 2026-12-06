@@ -864,9 +864,18 @@ enum Snapshot {
             locked.domains = ["github.com"]
             locked.email = "alex@example.com"
             locked.touchIDEnabled = true
+            locked.pinEnabled = false
             locked.hasAccount = true
             render(AutoFillView(state: locked).background(Color.windowBase), size: CGSize(width: 440, height: 520),
                    appearance: appearance, to: dir.appending(path: "autofill-locked-\(name).png"))
+            let lockedPIN = AutoFillState()
+            lockedPIN.domains = ["github.com"]
+            lockedPIN.email = "alex@example.com"
+            lockedPIN.touchIDEnabled = true
+            lockedPIN.pinEnabled = true
+            lockedPIN.hasAccount = true
+            render(AutoFillView(state: lockedPIN).background(Color.windowBase), size: CGSize(width: 440, height: 520),
+                   appearance: appearance, to: dir.appending(path: "autofill-locked-pin-\(name).png"))
             let open = AutoFillState()
             open.domains = ["github.com"]
             open.items = demoItems.filter { $0.kind == .login }

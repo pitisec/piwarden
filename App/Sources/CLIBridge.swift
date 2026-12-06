@@ -268,7 +268,7 @@ final class CLIBridge {
             if request.codes == true, request.reveal == true, matches.contains(where: { $0.totp != nil && !$0.reprompt }) {
                 if let until = revealedSites[host], until > .now {
                     withCodes = true
-                } else if await approve(String(localized: "show one-time codes for \(host)"), peer: peer, browser: true) {
+                } else if await approve(String(localized: "show one-time codes for \(host)"), peer: peer, browser: true, browserBundleID: request.browser) {
                     revealedSites[host] = .now.addingTimeInterval(Self.revealSeconds)
                     withCodes = true
                 }
@@ -289,6 +289,7 @@ final class CLIBridge {
                                 provider: $0.signInProvider?.rawValue)
             }, autoShow: autoShow)
         case .fill:
+            guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
             guard model.isUnlocked else { return lockedFillOrCopy() }
             guard let item = model.items.first(where: { $0.id == request.query && !$0.isDeleted && !$0.isArchived }) else {
                 return .failure("That login is no longer in your vault.")
@@ -304,7 +305,7 @@ final class CLIBridge {
                 return .failure("“\(item.name)” signs in with \(provider.displayName): use that button on the page.")
             }
             if !revealed {
-                guard await approve(String(localized: "fill “\(item.name)” on \(host)"), peer: peer, browser: true) else { return .failure(Self.denied) }
+                guard await approve(String(localized: "fill “\(item.name)” on \(host)"), peer: peer, browser: true, browserBundleID: request.browser) else { return .failure(Self.denied) }
             }
             lastFilled[item.id] = .now
             guard let totp = item.totp else { return .credentials(username: item.username, password: item.password, totp: nil) }
@@ -336,7 +337,7 @@ final class CLIBridge {
             // A login that asks for the master password is not copied from a browser menu.
             guard !item.reprompt || field == "username" else { return .failure("“\(item.name)” asks for your master password; open it in Triwarden.") }
             let what = field == "totp" ? String(localized: "the one-time code") : field
-            guard await approve(String(localized: "copy \(what) of “\(item.name)”"), peer: peer, browser: true) else {
+            guard await approve(String(localized: "copy \(what) of “\(item.name)”"), peer: peer, browser: true, browserBundleID: request.browser) else {
                 return .failure(Self.denied)
             }
             lastFilled[item.id] = .now
@@ -386,7 +387,7 @@ final class CLIBridge {
             let save = request.field == "save"
             // Replacing a saved password from a page is approved like a fill: a page script could submit its own form.
             if save, let name = pending.existingName {
-                guard await approve(String(localized: "update the password of “\(name)”"), peer: peer, browser: true) else {
+                guard await approve(String(localized: "update the password of “\(name)”"), peer: peer, browser: true, browserBundleID: request.browser) else {
                     return .failure(Self.denied)
                 }
             }
@@ -536,9 +537,17 @@ final class CLIBridge {
     }
 
     /// `browser`: asked on behalf of the browser extension. It has its own window (Settings › Browser), apart from the
-    /// `tw` command's, and its own grants, so approving a browser does not approve the terminal.
-    private func approve(_ action: String, peer: FramedSocketServer.Peer, browser: Bool = false) async -> Bool {
-        let grant = browser ? "browser:" + peer.processName : peer.processName
+    /// `tw` command's, and its own grants, so approving a browser does not approve the terminal. The prompt names the
+    /// browser (not the `tw` host). The grant key is the browser's bundle id when known, so two browsers do not share
+    /// a grant.
+    private func approve(_ action: String, peer: FramedSocketServer.Peer, browser: Bool = false, browserBundleID: String? = nil) async -> Bool {
+        let who: (grantKey: String, displayName: String)
+        if browser {
+            who = Self.browserApprovalIdentity(peer: peer, bundleID: browserBundleID)
+        } else {
+            who = (peer.processName, peer.processName)
+        }
+        let grant = who.grantKey
         if let until = approvedUntil[grant], until > .now { return true }
         let allowed: Bool
         if let approveOverride {
@@ -546,7 +555,7 @@ final class CLIBridge {
         } else {
             let context = LAContext()
             context.localizedCancelTitle = String(localized: "Deny")
-            let reason = String(localized: "allow “\(peer.processName)” to \(action)")
+            let reason = String(localized: "allow “\(who.displayName)” to \(action)")
             allowed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
         }
         let window = UserDefaults.standard.integer(forKey: browser ? Pref.browserApprovalSeconds : Pref.cliApprovalSeconds)
@@ -576,6 +585,49 @@ final class CLIBridge {
             try? await Task.sleep(for: .seconds(Double(totp.secondsRemaining()) + 0.1))
         }
         return (totp.code(), totp.secondsRemaining())
+    }
+
+    /// The browser's name for the approval reason, and a grant key that stays specific to that browser.
+    ///
+    /// `tw` already sends the launching browser's bundle id. When that is missing, walk the parent processes of `tw`
+    /// to the first app that is not Triwarden itself. Fall back to `tw` only when no browser is found.
+    static func browserApprovalIdentity(peer: FramedSocketServer.Peer, bundleID: String?) -> (grantKey: String, displayName: String) {
+        BrowserApprovalIdentity.resolve(
+            processName: peer.processName,
+            isOwnBinary: Self.isOwnBinary(peer),
+            reportedBundleID: bundleID,
+            parentBundlePath: {
+                guard let node = SSHProcess.node(peer.pid) else { return nil }
+                return BrowserApprovalIdentity.parentApp(
+                    startPID: node.parent,
+                    skipBundlePath: Bundle.main.bundleURL.resolvingSymlinksInPath().path,
+                    lookup: SSHProcess.node
+                )?.path
+            },
+            bundleIDAtPath: { Bundle(url: URL(fileURLWithPath: $0))?.bundleIdentifier },
+            nameForBundleID: runningOrInstalledBrowserName,
+            bundleNameAtPath: { bundleDisplayName(at: URL(fileURLWithPath: $0)) }
+        )
+    }
+
+    /// The name of a running copy of the app, or the name on disk if it is installed but not running.
+    static func runningOrInstalledBrowserName(bundleID: String) -> String? {
+        if let name = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .compactMap(\.localizedName).first(where: { !$0.isEmpty }) {
+            return name
+        }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            return bundleDisplayName(at: url)
+        }
+        return nil
+    }
+
+    static func bundleDisplayName(at url: URL) -> String? {
+        let info = Bundle(url: url)
+        let name = (info?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (info?.object(forInfoDictionaryKey: "CFBundleName") as? String)
+        guard let name, !name.isEmpty else { return nil }
+        return name
     }
 
     /// Our Safari extension and the bundled `tw` (Chrome's native-messaging host) live inside the app.

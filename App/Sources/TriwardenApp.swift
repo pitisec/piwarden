@@ -275,6 +275,10 @@ struct RootView: View {
                 // Signed in: the vault is always the window; while locked, the lock lies over it as one layer.
                 VaultView(initialSelection: DemoLaunch.item, initialSection: DemoLaunch.section)
                     .frame(minWidth: 380, idealWidth: 1120, minHeight: 520, idealHeight: 720)
+                    // Under the lock it only shows: Tab can't move past the lock's controls to its own, and Space or a
+                    // shortcut can't press them (sorting, import…).
+                    .disabled(model.phase.id == AppModel.Phase.locked.id || model.accountDoor != nil)
+                    .accessibilityHidden(model.phase.id == AppModel.Phase.locked.id || model.accountDoor != nil)
                     // No blur or scaling of its own behind the lock (the lock's frosted layer blurs it): a blur would lay
                     // it out under the title bar, and it would jump into place on unlock.
                     // From login it's simply already there under the gate: no fade (a gap would show) and no blur or scale.
@@ -547,6 +551,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Leaves the App Group "wanted" flag alone so the extension can still say "open Triwarden".
     func applicationWillTerminate(_ notification: Notification) {
         model?.cli.stop()
+        SessionPINBridge.stop()
     }
 
     @objc private func revealSSHApproval() {

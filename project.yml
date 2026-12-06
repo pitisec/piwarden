@@ -87,6 +87,7 @@ targets:
           - com.google.Chrome
           - com.google.Chrome.beta
           - com.google.Chrome.canary
+          - com.google.chrome.for.testing
           - com.brave.Browser
           - com.microsoft.edgemac
           - company.thebrowser.Browser
@@ -94,6 +95,7 @@ targets:
           - com.vivaldi.Vivaldi
           - org.chromium.Chromium
           - com.operasoftware.Opera
+          - net.imput.helium
     info:
       path: App/Info.plist
       properties:
@@ -153,12 +155,16 @@ targets:
     platform: macOS
     sources:
       - AppTests
+      - App/Sources/FolderTree.swift
       - App/Sources/IconStore.swift
       - App/Sources/BrowserLoginPrefill.swift
       - App/Sources/GeneratorHistory.swift
       - App/Sources/SignInProvider.swift
       - Shared/IdentifiedArrayBinding.swift
+      - Shared/VaultModel.swift
     dependencies:
+      - package: VaultCore
+        product: TriCrypto
       - package: VaultCore
         product: VaultwardenAPI
     settings:

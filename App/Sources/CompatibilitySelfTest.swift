@@ -1,6 +1,8 @@
 #if DEBUG
 import AppKit
+import AuthenticationServices
 import Foundation
+import os
 import TriCrypto
 import VaultwardenAPI
 
@@ -160,6 +162,87 @@ enum CompatibilitySelfTest {
                 model.previewUnlocked = true
                 model.phase = .login
                 check(!model.isSignedOut && model.hasOpenVault, "an open vault is not signed out, even on the login screen")
+
+                // AutoFill PIN unlock (persistent + session bridge).
+                let pinAccount = SavedAccount(id: "autofill-pin", email: "pin@example.com", serverKind: "selfHosted",
+                                              serverURL: "https://example.invalid", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")
+                AccountStore.save(pinAccount)
+                defer {
+                    AccountStore.erase(pinAccount.id)
+                    SessionPINBridge.stop()
+                }
+                let loginCipher: [String: Any] = [
+                    "id": "pin-login-1",
+                    "type": 1,
+                    "name": try enc("Example Login"),
+                    "login": [
+                        "username": try enc("alex@example.com"),
+                        "password": try enc("hunter2-secret"),
+                        "uris": [["uri": try enc("https://example.com")]]
+                    ]
+                ]
+                let pinSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "pin", "email": "pin@example.com", "key": ""],
+                    "ciphers": [loginCipher]
+                ])
+                AccountStore.saveCache(pinSync, pinAccount.id)
+
+                // 1) Persistent PIN in AutoFillState: wrong PIN counts down, right PIN unlocks and fills.
+                try AccountStore.enablePIN("2468", userKey: key, persistent: true, pinAccount.id)
+                let autoFill = AutoFillState()
+                var filled: (String, String)?
+                autoFill.completePassword = { filled = ($0, $1) }
+                autoFill.begin(mode: .password,
+                               services: [ASCredentialServiceIdentifier(identifier: "example.com", type: .domain)],
+                               preselect: "pin-login-1")
+                autoFill.selectedAccountID = pinAccount.id
+                check(autoFill.pinEnabled && !autoFill.unlocked, "AutoFill detects persistent PIN for the selected account")
+                await autoFill.unlockWithPIN("1111")
+                check(!autoFill.unlocked && (autoFill.error?.contains("4") == true),
+                      "AutoFill wrong PIN reports remaining tries")
+                await autoFill.unlockWithPIN("2468")
+                check(autoFill.unlocked && autoFill.verifiedThisRequest && filled?.0 == "alex@example.com" && filled?.1 == "hunter2-secret",
+                      "AutoFill right PIN unlocks the vault and fills the preselected login")
+
+                // 2) Five wrong PINs in AutoFill erase the PIN and disable PIN mode.
+                autoFill.begin(mode: .password,
+                               services: [ASCredentialServiceIdentifier(identifier: "example.com", type: .domain)],
+                               preselect: nil)
+                autoFill.selectedAccountID = pinAccount.id
+                for _ in 0..<AccountStore.pinAttempts { await autoFill.unlockWithPIN("9999") }
+                check(!autoFill.unlocked && !autoFill.pinEnabled && !AccountStore.isPINEnabled(pinAccount.id),
+                      "AutoFill turns PIN unlock off after five wrong tries")
+
+                // 3) Session PIN (default, never written to disk) is served over SessionPINBridge to AutoFill.
+                try AccountStore.enablePIN("1357", userKey: key, persistent: false, pinAccount.id)
+                check(!AccountStore.isPINPersistent(pinAccount.id) && SessionPINBridge.isServerRunning,
+                      "session PIN stays off disk and starts the local bridge")
+                check(SessionPINBridge.clientHasPIN(pinAccount.id),
+                      "AutoFill client sees session PIN while Triwarden is running")
+                if case .wrong(let left)? = SessionPINBridge.clientUnlock(pinAccount.id, pin: "0000") {
+                    check(left == 4, "session PIN bridge counts wrong tries")
+                } else {
+                    check(false, "session PIN bridge counts wrong tries")
+                }
+                if case .unlocked(let openedKey)? = SessionPINBridge.clientUnlock(pinAccount.id, pin: "1357") {
+                    check(openedKey.encryptionKey == key.encryptionKey && openedKey.macKey == key.macKey,
+                          "session PIN bridge unlocks the exact user key")
+                } else {
+                    check(false, "session PIN bridge unlocks the exact user key")
+                }
+                let notifiedErase = OSAllocatedUnfairLock(initialState: false)
+                let prevCallback = AccountStore.onSessionPINChange
+                AccountStore.onSessionPINChange = { notifiedErase.withLock { $0 = true } }
+                defer { AccountStore.onSessionPINChange = prevCallback }
+                for _ in 0..<AccountStore.pinAttempts { _ = SessionPINBridge.clientUnlock(pinAccount.id, pin: "0000") }
+                check(!AccountStore.isPINEnabled(pinAccount.id) && !SessionPINBridge.isServerRunning && notifiedErase.withLock { $0 },
+                      "five wrong session PINs over the bridge erase the PIN, stop the bridge and notify the app")
+
+                // 4) Stopping the bridge (as on app quit) makes the session PIN unavailable.
+                try AccountStore.enablePIN("7777", userKey: key, persistent: false, pinAccount.id)
+                check(SessionPINBridge.clientHasPIN(pinAccount.id), "re-enabled session PIN is reachable over the bridge")
+                SessionPINBridge.stop()
+                check(!SessionPINBridge.clientHasPIN(pinAccount.id), "stopping the bridge makes the session PIN unavailable")
             } catch {
                 check(false, "synthetic compatibility fixture: \(error)")
             }
