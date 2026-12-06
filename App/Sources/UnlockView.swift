@@ -3,8 +3,8 @@ import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 import SwiftUI
 
-/// Signed in, vault locked: the desktop shows through, blurred; the master password goes in the middle of the window
-/// (Touch ID just under it), with the account pill below. Works offline.
+/// Signed in, vault locked: the desktop shows through, blurred; the master password in the middle of the window (Touch ID
+/// just under it), and at the bottom who is unlocking, above "Not you? Log out". Works offline.
 struct UnlockView: View {
     @Environment(AppModel.self) private var model
     @State private var password = ""
@@ -25,18 +25,24 @@ struct UnlockView: View {
             ZStack {
                 LockBackdrop()
 
-                // The field and, just under it, who is unlocking, together in the middle of the window.
-                VStack(spacing: 22) {
-                    DoorCore(password: $password, focused: $focused, pinMode: pinMode, hasPIN: hasPIN,
-                             accountDoor: model.accountDoor != nil,
-                             touchIDReady: unlockUIReady && windowIsInteractive,
-                             switchMode: { usePassword.toggle(); password = ""; model.errorMessage = nil; focused = true },
-                             submit: submit)
-                        .shake(on: errorAt)
-                        .frame(width: 280)
-                    accountFooter
+                // The field in the middle of the window.
+                DoorCore(password: $password, focused: $focused, pinMode: pinMode, hasPIN: hasPIN,
+                         accountDoor: model.accountDoor != nil,
+                         touchIDReady: unlockUIReady && windowIsInteractive,
+                         switchMode: { usePassword.toggle(); password = ""; model.errorMessage = nil; focused = true },
+                         submit: submit)
+                    .shake(on: errorAt)
+                    .frame(width: 280)
+                    .position(x: size.width / 2, y: size.height / 2)
+
+                // Who is unlocking, and "Not you? Log out" under it, at the bottom of the window.
+                VStack(spacing: 10) {
+                    AccountLine()
+                        .padding(.horizontal, 24)
+                    logOutLine
                 }
-                .position(x: size.width / 2, y: size.height / 2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 20)
 
                 // An SSH signature brought the window forward: say who is waiting, and offer a way to refuse.
                 if let request = model.sshAgent?.unlockRequest {
@@ -83,20 +89,16 @@ struct UnlockView: View {
         .onChange(of: password) { _, typed in if !typed.isEmpty, model.errorMessage != nil { model.errorMessage = nil } }
     }
 
-    /// "Not you? Log out" (all accounts only) above the account pill.
-    private var accountFooter: some View {
-        VStack(spacing: 10) {
-            if model.accountDoor == nil {
-                HStack(spacing: 4) {
-                    Text("Not you?").foregroundStyle(.secondary)
-                    Button("Log out") { model.confirmLogOut(model.unlockTarget?.id) }
-                        .buttonStyle(.plain).foregroundStyle(.primary).underline()
-                }
-                .font(.system(size: 11))
+    /// "Not you? Log out" at the bottom of the window (all accounts only: one account's door goes back instead).
+    @ViewBuilder
+    private var logOutLine: some View {
+        if model.accountDoor == nil {
+            HStack(spacing: 4) {
+                Text("Not you?").foregroundStyle(.secondary)
+                Button("Log out") { model.confirmLogOut(model.unlockTarget?.id) }
+                    .buttonStyle(.plain).foregroundStyle(.primary).underline()
             }
-            // Account pill.
-            AccountLine()
-                .padding(.horizontal, 24)
+            .font(.system(size: 11))
         }
     }
 
