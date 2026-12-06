@@ -220,6 +220,10 @@ final class AppModel {
             if accountFocus.map(isUnlocked) ?? true { resumesAllAccounts = false }
             sidebarSearchScope = nil
             UserDefaults.standard.set(accountFocus, forKey: "accountFocus")
+            if let id = focusedAccountID, isUnlocked(id), let folder = searchFilters.folder,
+               !FolderScope.containsPath(folder, in: visibleFolders) {
+                searchFilters.folder = nil
+            }
             updateAccountDoor()
         }
     }
@@ -259,6 +263,8 @@ final class AppModel {
         guard let id = focusedAccountID else { return folders }
         return session(for: id)?.folders ?? []
     }
+    /// Sorted, unique folder names of the account in focus (every open account's when none is).
+    var visibleFolderNames: [String] { FolderScope.uniqueSortedNames(visibleFolders) }
     /// The organizations of the account in focus (all of them when none is).
     var visibleOrganizations: [Grouping] {
         guard let id = focusedAccountID else { return organizations }

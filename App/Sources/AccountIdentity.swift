@@ -28,7 +28,9 @@ enum AccountIdentity {
 
     /// The letters chosen for the account, else the automatic ones.
     static func initials(_ account: SavedAccount, among accounts: [SavedAccount]) -> String {
-        if let label = account.badgeLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty { return label }
+        if let label = account.badgeLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
+            return String(label.prefix(maxLabelLength))
+        }
         return automaticInitials(account, among: accounts)
     }
 
@@ -96,6 +98,7 @@ struct AccountAvatar: View {
         Text(verbatim: letters)
             .font(.system(size: size * (letters.count > 2 ? 0.3 : letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
             .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, letters.count > 2 ? size * 0.1 : 0)
             .foregroundStyle(Color.primary.opacity(0.85))
             .frame(width: size, height: size)
             .background(Circle().fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))

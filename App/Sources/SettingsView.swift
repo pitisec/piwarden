@@ -1088,8 +1088,13 @@ private struct AccountBadgeSection: View {
     @Environment(\.colorScheme) private var scheme
     let accountId: String
     @State private var letters = ""
+    @FocusState private var lettersFocused: Bool
 
     private var account: SavedAccount? { model.accounts.first { $0.id == accountId } }
+
+    private static var isComposingIME: Bool {
+        (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true
+    }
 
     var body: some View {
         if let account {
@@ -1100,12 +1105,25 @@ private struct AccountBadgeSection: View {
                         .labelsHidden()
                         .multilineTextAlignment(.center)
                         .frame(width: 64)
+                        .focused($lettersFocused)
                         .onChange(of: letters) { _, new in
-                            let clipped = String(new.prefix(AccountIdentity.maxLabelLength))
-                            if clipped != new { letters = clipped; return }
-                            if clipped.trimmingCharacters(in: .whitespaces) != (account.badgeLabel ?? "") {
+                            // Don't clip while an IME is composing (e.g. Pinyin/Romaji > 3 letters for 1–3 CJK characters).
+                            guard !Self.isComposingIME else { return }
+                            let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let clipped = String(trimmed.prefix(AccountIdentity.maxLabelLength))
+                            if new.count > AccountIdentity.maxLabelLength {
+                                letters = clipped
+                                return
+                            }
+                            if clipped != (account.badgeLabel ?? "") {
                                 model.setBadge(label: clipped, color: account.badgeColor, for: accountId)
                             }
+                        }
+                        .onChange(of: lettersFocused) { _, focused in
+                            if !focused { letters = account.badgeLabel ?? "" }
+                        }
+                        .onSubmit {
+                            letters = account.badgeLabel ?? ""
                         }
                 } label: {
                     Text("Badge letters")
@@ -1113,7 +1131,7 @@ private struct AccountBadgeSection: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 LabeledContent("Badge color") {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         swatch(nil, color: AccountIdentity.automaticTint(account, among: model.accounts),
                                name: String(localized: "Automatic"), selected: account.badgeColor == nil, account: account)
                         ForEach(AccountIdentity.colors, id: \.key) { choice in
@@ -1123,7 +1141,7 @@ private struct AccountBadgeSection: View {
                     }
                 }
             }
-            .onAppear { letters = account.badgeLabel ?? "" }
+            .task(id: accountId) { letters = account.badgeLabel ?? "" }
         }
     }
 
