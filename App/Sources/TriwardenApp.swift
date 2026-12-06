@@ -544,6 +544,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Leaves the App Group "wanted" flag alone so the extension can still say "open Triwarden".
     func applicationWillTerminate(_ notification: Notification) {
         model?.cli.stop()
+        SessionPINBridge.stop()
     }
 
     @objc private func revealSSHApproval() {
