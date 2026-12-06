@@ -55,12 +55,69 @@ struct ActionMenuContents: View {
     /// so a popover sized from its preferred content size kept the height it was first given and drew an empty band
     /// under a short menu. `fixedSize` did not settle it; adding up the rows does.
     private var estimatedHeight: CGFloat {
-        current.reduce(0) { total, entry in
-            if entry.heading { return total + 20 + (entry.separatorBefore ? 7 : 0) }
-            return total + 26 + (entry.separatorBefore ? 7 : 0)
+        let rows = current.enumerated().reduce(CGFloat(0)) { total, pair in
+            let (index, entry) = pair
+            // A separator is its own child of the stack: the 1 pt line, 3 pt above and below, and one more 1 pt gap.
+            let separator: CGFloat = entry.separatorBefore ? 8 : 0
+            // A heading: an 11 pt line (13 pt tall), 6 pt above (2 pt when it is first) and 2 pt below.
+            if entry.heading { return total + separator + 13 + (index == 0 ? 2 : 6) + 2 }
+            return total + separator + 26
         }
-        // The 1 pt spacing between rows, and a heading's own top padding.
-        + CGFloat(max(current.count - 1, 0)) + 4
+        // The 1 pt spacing between rows, plus a little slack: a point short and the whole menu scrolls.
+        return rows + CGFloat(max(current.count - 1, 0)) + 4
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(current.indices, id: \.self) { index in
+                let entry = current[index]
+                if entry.separatorBefore { Divider().padding(.vertical, 3) }
+                if entry.heading {
+                    Text(verbatim: entry.title)
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 10).padding(.top, index == 0 ? 2 : 6).padding(.bottom, 2)
+                } else {
+                    Button { activate(index) } label: {
+                        // Centred, with no per-row offsets: measured off a render, a symbol's middle and the
+                        // cap-height middle of the label beside it land within half a point of each other.
+                        // The variation that looks like misalignment is the glyphs themselves — an ascender
+                        // or a descender changes a word's bounding box, not its baseline.
+                        HStack(alignment: .center, spacing: 8) {
+                            Image(systemName: entry.symbol)
+                                .font(.system(size: 12))
+                                .foregroundStyle(entry.destructive ? Color.red : selected == index ? Color.primary : Color.secondary)
+                                // One box for every symbol, at the label's own line height. SF Symbols come in
+                                // different intrinsic sizes (13 pt for text.alignleft, 15 pt for doc), so
+                                // without a shared box each row's weight differs and the row looks misaligned
+                                // even though every centre is on the same line.
+                                .frame(width: 18, height: 20, alignment: .center)
+                            Text(verbatim: entry.title)
+                                .frame(height: 20, alignment: .center)
+                            Spacer(minLength: 12)
+                            if !entry.shortcut.isEmpty {
+                                Text(verbatim: entry.shortcut).foregroundStyle(entry.destructive ? Color.red : selected == index ? Color.primary : Color.secondary)
+                            }
+                            if !entry.children.isEmpty {
+                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                            } else {
+                                Image(systemName: "checkmark").opacity(entry.checked ? 1 : 0).frame(width: 12)
+                            }
+                        }
+                        .font(.system(size: 13))
+                        .frame(height: 26)
+                        .padding(.horizontal, 10)
+                        .foregroundStyle(entry.destructive ? Color.red : Color.primary)
+                        .background(selected == index ? (scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)) : .clear,
+                                    in: .rect(cornerRadius: 8))
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).disabled(!entry.enabled)
+                    .onHover { if $0 && entry.enabled { selected = index } }
+                    .accessibilityAddTraits(entry.checked ? .isSelected : [])
+                    .id(index)
+                }
+            }
+        }
     }
 
     var body: some View {
@@ -70,63 +127,17 @@ struct ActionMenuContents: View {
                     .buttonStyle(.plain).padding(6)
                 Divider()
             }
-            ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 1) {
-                    ForEach(current.indices, id: \.self) { index in
-                        let entry = current[index]
-                        if entry.separatorBefore { Divider().padding(.vertical, 3) }
-                        if entry.heading {
-                            Text(verbatim: entry.title)
-                                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                                .padding(.horizontal, 10).padding(.top, index == 0 ? 2 : 6).padding(.bottom, 2)
-                        } else {
-                            Button { activate(index) } label: {
-                                // Centred, with no per-row offsets: measured off a render, a symbol's middle and the
-                                // cap-height middle of the label beside it land within half a point of each other.
-                                // The variation that looks like misalignment is the glyphs themselves — an ascender
-                                // or a descender changes a word's bounding box, not its baseline.
-                                HStack(alignment: .center, spacing: 8) {
-                                    Image(systemName: entry.symbol)
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(entry.destructive ? Color.red : selected == index ? Color.primary : Color.secondary)
-                                        // One box for every symbol, at the label's own line height. SF Symbols come in
-                                        // different intrinsic sizes (13 pt for text.alignleft, 15 pt for doc), so
-                                        // without a shared box each row's weight differs and the row looks misaligned
-                                        // even though every centre is on the same line.
-                                        .frame(width: 18, height: 20, alignment: .center)
-                                    Text(verbatim: entry.title)
-                                        .frame(height: 20, alignment: .center)
-                                    Spacer(minLength: 12)
-                                    if !entry.shortcut.isEmpty {
-                                        Text(verbatim: entry.shortcut).foregroundStyle(entry.destructive ? Color.red : selected == index ? Color.primary : Color.secondary)
-                                    }
-                                    if !entry.children.isEmpty {
-                                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-                                    } else {
-                                        Image(systemName: "checkmark").opacity(entry.checked ? 1 : 0).frame(width: 12)
-                                    }
-                                }
-                                .font(.system(size: 13))
-                                .frame(height: 26)
-                                .padding(.horizontal, 10)
-                                .foregroundStyle(entry.destructive ? Color.red : Color.primary)
-                                .background(selected == index ? (scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)) : .clear,
-                                            in: .rect(cornerRadius: 8))
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain).disabled(!entry.enabled)
-                            .onHover { if $0 && entry.enabled { selected = index } }
-                            .accessibilityAddTraits(entry.checked ? .isSelected : [])
-                            .id(index)
-                        }
-                    }
+            if estimatedHeight > 520 {
+                // Only a menu too long for the screen scrolls; a short one is a plain stack, so the popover takes
+                // its height straight from the rows and never shows a scroll area or an empty band.
+                ScrollViewReader { proxy in
+                    ScrollView { rows }
+                        .scrollIndicators(.never)
+                        .frame(height: 520)
+                        .onChange(of: selected) { _, index in if let index { proxy.scrollTo(index) } }
                 }
-            }
-            .scrollIndicators(.never)
-            // Exactly the rows' height, so the popover wraps them; a menu longer than 520 pt scrolls instead.
-            .frame(height: min(estimatedHeight, 520))
-            .onChange(of: selected) { _, index in if let index { proxy.scrollTo(index) } }
+            } else {
+                rows.fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(6).frame(width: 280)
