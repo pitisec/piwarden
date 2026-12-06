@@ -45841,6 +45841,12 @@
             "state": "translated",
             "value": "ใช้งานได้กับ Safari และเบราว์เซอร์ Chromium ที่รองรับ (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium และ Chromium) ส่วน Firefox และ Zen ไม่สามารถแชร์ที่อยู่แท็บด้านหน้ากับแอปอื่นได้ โปรดใช้ส่วนขยายเบราว์เซอร์แทน"
           }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λειτουργεί με το Safari και τα υποστηριζόμενα προγράμματα περιήγησης Chromium (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium και Chromium). Το Firefox και το Zen δεν μπορούν να μοιραστούν τη διεύθυνση της μπροστινής καρτέλας με άλλες εφαρμογές, οπότε εκεί χρησιμοποιήστε την επέκταση του προγράμματος περιήγησης."
+          }
         }
       }
     },
@@ -45910,6 +45916,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Touch ID 同 PIN 碼"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID και PIN"
           }
         }
       }
@@ -45981,6 +45993,12 @@
             "state": "translated",
             "value": "喺「帳戶」入面管理…"
           }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαχείριση στους Λογαριασμούς…"
+          }
         }
       }
     },
@@ -46050,6 +46068,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已開啟 Touch ID 同 PIN 碼，可以喺各帳戶頁面更改。"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Touch ID και το PIN είναι ενεργά. Αλλάξτε τα στη σελίδα κάθε λογαριασμού."
           }
         }
       }
@@ -46121,6 +46145,12 @@
             "state": "translated",
             "value": "已開啟 Touch ID，可以喺各帳戶頁面加入 PIN 碼。"
           }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Touch ID είναι ενεργό. Προσθέστε PIN στη σελίδα κάθε λογαριασμού."
+          }
         }
       }
     },
@@ -46191,6 +46221,12 @@
             "state": "translated",
             "value": "已開啟 PIN 碼解鎖，可以喺各帳戶頁面更改。"
           }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το ξεκλείδωμα με PIN είναι ενεργό. Αλλάξτε το στη σελίδα κάθε λογαριασμού."
+          }
         }
       }
     },
@@ -46260,6 +46296,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以喺各帳戶頁面設定 Touch ID 或者 PIN 碼。"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρυθμίστε το Touch ID ή ένα PIN στη σελίδα κάθε λογαριασμού."
           }
         }
       }
