@@ -149,12 +149,16 @@ targets:
     platform: macOS
     sources:
       - AppTests
+      - App/Sources/FolderTree.swift
       - App/Sources/IconStore.swift
       - App/Sources/BrowserLoginPrefill.swift
       - App/Sources/GeneratorHistory.swift
       - App/Sources/SignInProvider.swift
       - Shared/IdentifiedArrayBinding.swift
+      - Shared/VaultModel.swift
     dependencies:
+      - package: VaultCore
+        product: TriCrypto
       - package: VaultCore
         product: VaultwardenAPI
     settings:

@@ -1139,40 +1139,6 @@ private struct SyncStatusText: View {
 
 // MARK: Folders
 
-/// A folder in the sidebar tree. "Work/Servers" nests under "Work"; parents without a real folder are virtual.
-struct FolderNode: Identifiable, Hashable {
-    var id: String { path }
-    let path: String
-    let name: String
-    var folderIds: [String] = []
-    var children: [FolderNode] = []
-
-    static func tree(_ folders: [Grouping]) -> [FolderNode] {
-        var roots: [FolderNode] = []
-        for folder in folders {
-            let parts = folder.name.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            guard !parts.isEmpty else { continue }
-            insert(parts[...], prefix: "", folderId: folder.id, into: &roots)
-        }
-        return sorted(roots)
-    }
-
-    private static func insert(_ parts: ArraySlice<String>, prefix: String, folderId: String, into nodes: inout [FolderNode]) {
-        guard let head = parts.first else { return }
-        let path = prefix.isEmpty ? head : prefix + "/" + head
-        var index = nodes.firstIndex { $0.path == path }
-        if index == nil { nodes.append(FolderNode(path: path, name: head)); index = nodes.count - 1 }
-        if parts.count == 1 { nodes[index!].folderIds.append(folderId) } else {
-            insert(parts.dropFirst(), prefix: path, folderId: folderId, into: &nodes[index!].children)
-        }
-    }
-
-    private static func sorted(_ nodes: [FolderNode]) -> [FolderNode] {
-        nodes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            .map { var n = $0; n.children = sorted(n.children); return n }
-    }
-}
-
 /// A shared vault in the sidebar: its name (all of its items), with its shared folders under it, and what you can do
 /// with it on a right-click.
 private struct SharedVaultRow: View {
@@ -4883,7 +4849,7 @@ private struct FolderFocusReset: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: model.focusedAccountID) {
             guard case .folder(let open) = section,
-                  !model.visibleFolders.contains(where: { $0.name == open || $0.name.hasPrefix(open + "/") }) else { return }
+                  !FolderScope.containsPath(open, in: model.visibleFolders) else { return }
             section = .section(.all)
         }
     }
