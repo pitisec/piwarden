@@ -98,7 +98,7 @@ enum AccountStore {
     }
 
     static func erase(_ id: String) {
-        sessionPINs[id] = nil
+        setSessionPIN(nil, for: id)
         try? FileManager.default.removeItem(at: root.appending(path: id))
         Keychain.delete(service: refreshService(id))
     }
@@ -235,11 +235,32 @@ enum AccountStore {
     static let pinAttempts = 5
 
     private static func pinURL(_ id: String) -> URL { root.appending(path: id).appending(path: "pin.json") }
+    private static let sessionPINLock = NSLock()
     /// PINs that last only until the app quits (the default: after a restart, the master password).
     nonisolated(unsafe) private static var sessionPINs: [String: Data] = [:]
+    /// Called when a session PIN is erased (for example after five wrong attempts in AutoFill).
+    nonisolated(unsafe) static var onSessionPINChange: (@Sendable () -> Void)?
+
+    private static func sessionPIN(_ id: String) -> Data? {
+        sessionPINLock.withLock { sessionPINs[id] }
+    }
+
+    private static func setSessionPIN(_ data: Data?, for id: String) {
+        let hasAny = sessionPINLock.withLock { () -> Bool in
+            sessionPINs[id] = data
+            return !sessionPINs.isEmpty
+        }
+        SessionPINBridge.syncServer(hasSessionPINs: hasAny)
+    }
+
+    static func hasLocalSessionPIN(_ id: String) -> Bool {
+        sessionPIN(id) != nil
+    }
 
     static func isPINEnabled(_ id: String) -> Bool {
-        sessionPINs[id] != nil || FileManager.default.fileExists(atPath: pinURL(id).path)
+        sessionPIN(id) != nil
+            || FileManager.default.fileExists(atPath: pinURL(id).path)
+            || SessionPINBridge.hasPIN(id)
     }
     /// Whether the PIN survives a restart (kept on disk) rather than living only in this run.
     static func isPINPersistent(_ id: String) -> Bool { FileManager.default.fileExists(atPath: pinURL(id).path) }
@@ -265,23 +286,23 @@ enum AccountStore {
         blob.sealed = try AES.GCM.seal(userKey.encryptionKey + userKey.macKey, using: pinWrapKey(secret)).combined!
         disablePIN(id)
         let data = try JSONEncoder().encode(blob)
-        if persistent { try data.write(to: dir(id).appending(path: "pin.json"), options: writeOptions) } else { sessionPINs[id] = data }
+        if persistent { try data.write(to: dir(id).appending(path: "pin.json"), options: writeOptions) } else { setSessionPIN(data, for: id) }
     }
 
     /// Moves the PIN between this run only and disk (surviving restarts), without asking for it again.
     static func setPINPersistent(_ persistent: Bool, _ id: String) {
         guard isPINEnabled(id), persistent != isPINPersistent(id) else { return }
-        if persistent, let data = sessionPINs[id] {
+        if persistent, let data = sessionPIN(id) {
             try? data.write(to: dir(id).appending(path: "pin.json"), options: writeOptions)
-            sessionPINs[id] = nil
+            setSessionPIN(nil, for: id)
         } else if !persistent, let data = try? Data(contentsOf: pinURL(id)) {
-            sessionPINs[id] = data
+            setSessionPIN(data, for: id)
             try? FileManager.default.removeItem(at: pinURL(id))
         }
     }
 
     static func disablePIN(_ id: String) {
-        sessionPINs[id] = nil
+        setSessionPIN(nil, for: id)
         try? FileManager.default.removeItem(at: pinURL(id))
     }
 
@@ -289,8 +310,25 @@ enum AccountStore {
 
     /// Opens the user key with the PIN. A wrong one counts; the fifth erases the PIN.
     static func unlockWithPIN(_ id: String, pin: String) -> PINResult? {
-        let persistent = isPINPersistent(id)
-        guard let saved = load(id), let data = persistent ? try? Data(contentsOf: pinURL(id)) : sessionPINs[id],
+        if isPINPersistent(id) {
+            return unlockPINData(try? Data(contentsOf: pinURL(id)), id: id, pin: pin, persistent: true)
+        }
+        if let local = sessionPIN(id) {
+            return unlockPINData(local, id: id, pin: pin, persistent: false)
+        }
+        return SessionPINBridge.unlock(id, pin: pin)
+    }
+
+    /// Used by `SessionPINBridge` in the host app to verify a session PIN on behalf of AutoFill.
+    static func unlockLocalSessionPIN(_ id: String, pin: String) -> PINResult? {
+        guard let data = sessionPIN(id) else { return nil }
+        let result = unlockPINData(data, id: id, pin: pin, persistent: false)
+        if case .erased? = result { onSessionPINChange?() }
+        return result
+    }
+
+    private static func unlockPINData(_ data: Data?, id: String, pin: String, persistent: Bool) -> PINResult? {
+        guard let saved = load(id), let data,
               var blob = try? JSONDecoder().decode(PINBlob.self, from: data),
               var secret = try? pinSecret(pin, saved) else { return nil }
         if let handle = blob.enclaveKey, let peerData = blob.ephemeralPublic,
@@ -315,7 +353,7 @@ enum AccountStore {
 
     private static func store(_ blob: PINBlob, _ id: String, persistent: Bool) {
         guard let data = try? JSONEncoder().encode(blob) else { return }
-        if persistent { try? data.write(to: dir(id).appending(path: "pin.json"), options: writeOptions) } else { sessionPINs[id] = data }
+        if persistent { try? data.write(to: dir(id).appending(path: "pin.json"), options: writeOptions) } else { setSessionPIN(data, for: id) }
     }
 
     /// The PIN stretched with the account's KDF (salted apart from the master password's use of the email).

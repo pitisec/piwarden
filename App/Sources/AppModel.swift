@@ -552,6 +552,9 @@ final class AppModel {
             DispatchQueue.main.async { [weak self] in self?.installPalette() }
         }
         IconStore.shared.makeSession = { [weak self] in self?.makeSession() ?? .shared }
+        AccountStore.onSessionPINChange = { [weak self] in
+            Task { @MainActor [weak self] in self?.pinRevision += 1 }
+        }
         refreshAccounts()
         if !accounts.isEmpty { phase = .locked }
     }
