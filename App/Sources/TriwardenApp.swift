@@ -270,6 +270,8 @@ struct RootView: View {
                     // Under the lock it only shows: Tab can't move past the lock's controls to its own, and Space or a
                     // shortcut can't press them (sorting, import…).
                     .disabled(model.phase.id == AppModel.Phase.locked.id || model.accountDoor != nil)
+                    // VoiceOver doesn't read the vault under the lock either.
+                    .accessibilityHidden(model.phase.id == AppModel.Phase.locked.id || model.accountDoor != nil)
                     // No blur or scaling of its own behind the lock (the lock's frosted layer blurs it): a blur would lay
                     // it out under the title bar, and it would jump into place on unlock.
                     // From login it's simply already there under the gate: no fade (a gap would show) and no blur or scale.
