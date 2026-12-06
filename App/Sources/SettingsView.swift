@@ -473,8 +473,35 @@ private struct SecuritySettings: View {
     @AppStorage(Pref.clipboardSeconds) private var clipboardSeconds = 30
     @AppStorage(Pref.hideFromCapture) private var hideFromCapture = false
 
+    private var unlockSummary: String {
+        let touchID = model.accounts.contains { model.isTouchIDEnabled($0.id) }
+        let pin = model.accounts.contains { model.isPINEnabled($0.id) }
+        switch (touchID, pin) {
+        case (true, true): return String(localized: "Touch ID and PIN are on. Change them on each account's page.")
+        case (true, false): return String(localized: "Touch ID is on. Add a PIN on each account's page.")
+        case (false, true): return String(localized: "PIN unlock is on. Change it on each account's page.")
+        case (false, false): return String(localized: "Set up Touch ID or a PIN on each account's page.")
+        }
+    }
+
     var body: some View {
         Form {
+            if !model.accounts.isEmpty {
+                Section {
+                    LabeledContent {
+                        Button("Manage in Accounts…") {
+                            UserDefaults.standard.set(SettingsView.Pane.accounts.rawValue, forKey: SettingsView.paneKey)
+                        }
+                    } label: {
+                        Text("Touch ID and PIN")
+                        Text(unlockSummary)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Unlock")
+                }
+            }
+
             Section {
                 Picker("Lock after inactivity", selection: $autoLockMinutes) {
                     Text("1 minute").tag(1)
