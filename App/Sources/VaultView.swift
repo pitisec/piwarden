@@ -58,14 +58,14 @@ struct VaultView: View {
     @State private var metrics = WindowMetrics()
     /// Below this the sidebar, list and detail become one sliding strip (Reeder-style).
     @State private var compact = false
-    /// Below this the palette's trigger narrows to leave the header's other controls their room.
-    @State private var narrowHeader = false
     /// Below this the detail is a phone-width column and the header belongs to the item's actions.
     @State private var phoneDetail = false
     @State private var columns = NavigationSplitViewVisibility.all
     /// Narrow windows: which pane of the strip is in view (0 sidebar, 1 list or page, 2 detail).
     @State private var depth = 1
-    /// An item's actions are in the header, with Sync and Lock at their right.
+    /// Below this an item's actions fold into one menu, so the header never overflows into its » menu.
+    @State private var tightHeader = false
+    /// An item's actions are in the header, with Notifications, Sync and Lock at their right.
     @State private var itemActionsInHeader = false
 
 
@@ -75,9 +75,6 @@ struct VaultView: View {
     /// details keep their room.
     private static let compactWidth: CGFloat = 900 + (listWidth - 300)
 
-    /// The command palette's trigger: centred over the window when it's wide, beside the back button when narrow.
-    /// The header's leading slot starts this far into the detail column.
-    static let headerSlotInset: CGFloat = 8
     /// From the header's leading slot to the list's edge below it, so the + and the list line up.
     static let plusInset: CGFloat = 6
     /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
@@ -135,7 +132,6 @@ struct VaultView: View {
                 metrics.midY = geometry.midY
                 resized(from: old, to: geometry.width)
             }
-            .background { WindowModeObserver(metrics: metrics) }
             .environment(metrics)
     }
 
@@ -180,8 +176,8 @@ struct VaultView: View {
         // Only the breakpoints are written: these change once when the window crosses them, not on every drag frame,
         // so the vault is rebuilt when its layout actually changes and not while the window is being dragged.
         if compact != (new < Self.compactWidth) { compact = new < Self.compactWidth }
-        if narrowHeader != (new < 560) { narrowHeader = new < 560 }
         if phoneDetail != (new < PaneStrip.pairWidth) { phoneDetail = new < PaneStrip.pairWidth }
+        if tightHeader != (new < 500) { tightHeader = new < 500 }
         // The system sidebar and the compact pane strip hand off at the same breakpoint. Using a lower threshold
         // here lets the compact-mode `onChange` fold the sidebar away again between 900 and `compactWidth`, with no
         // later crossing left to restore it when the window becomes wide.
@@ -308,25 +304,25 @@ struct VaultView: View {
                     withFooter(sectionPane.id(section), toBottomEdge: true)
                         .transition(pageTransition)
                 }
-                // Sync and Lock in the top right corner. A toolbar of a view after the panes, so it comes after the
-                // item's actions (Edit, Trash…), which line up to its left.
+                // Notifications, Sync and Lock in the top right corner. A toolbar of a view after the panes, so it
+                // comes after the item's actions (Edit, Trash…), which line up to its left.
                 Color.clear
                     .frame(width: 0, height: 0)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .toolbar {
-                        // With an item's actions in the header, they carry Sync and Lock at their right instead.
+                        // With an item's actions in the header, they carry these at their right instead.
                         if vaultOpen && !itemActionsInHeader {
                             ToolbarSpacer(.flexible)
-                            ToolbarItem { SyncLockPill() }
+                            ToolbarItem { WindowCornerControls() }
                                 .sharedBackgroundVisibility(.hidden)
                         }
                     }
             }
             .onPreferenceChange(ItemActionsInHeader.self) { itemActionsInHeader = $0 }
+            .environment(\.collapsesItemActions, tightHeader)
             .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
             .padding(8)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { metrics.detailX = $0 }
             .background(WindowBackdrop())
             .toolbar(removing: .title)
             // The header stays clear over the backdrop (a wide item in it would otherwise bring up a tinted bar).
@@ -334,7 +330,7 @@ struct VaultView: View {
             .toolbar {
                 // Back (narrow windows) and search at the header's start.
                 ToolbarItem(placement: .navigation) {
-                    VaultHeader(compact: compact, narrow: narrowHeader, phoneDetail: phoneDetail,
+                    VaultHeader(compact: compact, phoneDetail: phoneDetail,
                                 depth: depth, open: vaultOpen) { depth = max(depth - 1, 0) }
                 }
                 .sharedBackgroundVisibility(.hidden)
@@ -876,10 +872,21 @@ private struct AppFooter: View {
     }
 }
 
-/// True while an item's actions are in the window's header (they then bring Sync and Lock along).
+/// True while an item's actions are in the window's header (they then bring the corner's controls along).
 struct ItemActionsInHeader: PreferenceKey {
     static let defaultValue = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// The window's top right corner: Notifications, then Sync and Lock in one pill. An item's actions, when shown, sit
+/// to their left.
+private struct WindowCornerControls: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            SSHRequestsButton()
+            SyncLockPill()
+        }
+    }
 }
 
 /// Sync Now and Lock, in the window's header at the top right corner (the item's actions sit to their left), in the
@@ -897,7 +904,7 @@ private struct SyncLockPill: View {
         .padding(.horizontal, 3)
         .frame(height: 32)
         .modifier(HeaderChrome(shape: .capsule))
-        .padding(.trailing, 6) // a little off the window's right edge
+        .padding(.trailing, 8) // in line with the detail's cards below (the column's 8 pt inset)
     }
 }
 
@@ -1253,13 +1260,12 @@ private struct FolderRow: View {
 
 // MARK: Search
 
-/// Toolbar command palette (its global shortcut, ⇧⌘Space by default); ⌘F focuses the separate vault-list filter.
+/// The command palette's round button in the header (its global shortcut, ⇧⌘Space by default); ⌘F focuses the
+/// separate vault-list filter.
 private struct PaletteTrigger: View {
     @Environment(AppModel.self) private var model
     /// Matches the + and the bell so the header controls share one height.
     static let height: CGFloat = 32
-    /// A narrow header: just "Search".
-    var compactLabel = false
     @State private var hovering = false
 
     /// The palette's global shortcut (Settings › Shortcuts), nil when turned off.
@@ -1268,27 +1274,12 @@ private struct PaletteTrigger: View {
     /// A tappable view rather than a `Button`: a toolbar slot holding only a button is replaced by a native toolbar
     /// button, which loses this capsule.
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .medium))
-            // The short label whenever the long one would be cut off (the shortcut hint can be wide: ⇧⌘Space).
-            ViewThatFits(in: .horizontal) {
-                if !compactLabel { Text("Find items or run commands") }
-                Text("Commands")
-            }
-            .font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 0)
-            if let shortcut {
-                Text(verbatim: shortcut)
-                    .font(.system(size: 10, weight: .medium))
-                    .padding(.horizontal, 5).padding(.vertical, 1.5)
-                    .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 4))
-            }
-        }
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .frame(height: Self.height)
-        .modifier(HeaderChrome(shape: .capsule, hovering: hovering))
-        .contentShape(.capsule)
+        Image(systemName: "command")
+            .font(.system(size: 14, weight: .medium))
+            .frame(width: Self.height, height: Self.height)
+            .modifier(HeaderChrome(shape: .circle, hovering: hovering))
+            .contentShape(.circle)
+            .animation(.easeOut(duration: 0.12), value: hovering)
         .onTapGesture { model.openPalette() }
         .onHover { hovering = $0 }
         .help(shortcut.map { Text("Search or run a command (\($0))") } ?? Text("Search or run a command"))
@@ -2672,6 +2663,8 @@ struct ItemRow: View {
 extension EnvironmentValues {
     /// False while the detail pane sits off-screen on the narrow-window strip.
     @Entry var showsDetailToolbar = true
+    /// A window too narrow for an item's actions in a row beside the corner's controls: they fold into one menu.
+    @Entry var collapsesItemActions = false
 }
 
 /// The window's live geometry, in window points. It changes on every frame of a resize, so it is a separate
@@ -2682,100 +2675,16 @@ final class WindowMetrics {
     var width: CGFloat = 1120
     /// The window's vertical middle: empty states line up on it across columns.
     var midY: CGFloat?
-    /// Where the detail column starts. The maximized/full-screen header uses it to center the palette on the window.
-    var detailX: CGFloat = 0
-    /// True only for the system's zoomed or full-screen window states, not merely for a manually wide window.
-    var expanded = false
 }
 
-/// Tracks the two system window states that center the palette. Repeated resize notifications are harmless: the
-/// observable value is written only when the state actually changes, so a live resize does not rebuild the header.
-private struct WindowModeObserver: NSViewRepresentable {
-    let metrics: WindowMetrics
-
-    func makeCoordinator() -> Coordinator { Coordinator(metrics: metrics) }
-
-    func makeNSView(context: Context) -> WindowView {
-        let view = WindowView()
-        view.windowChanged = { [weak coordinator = context.coordinator] window in coordinator?.attach(to: window) }
-        return view
-    }
-
-    func updateNSView(_ view: WindowView, context: Context) {
-        context.coordinator.attach(to: view.window)
-    }
-
-    static func dismantleNSView(_ view: WindowView, coordinator: Coordinator) {
-        view.windowChanged = nil
-        coordinator.attach(to: nil)
-    }
-
-    @MainActor final class Coordinator {
-        private let metrics: WindowMetrics
-        private weak var window: NSWindow?
-        private var notifications: [NSObjectProtocol] = []
-
-        init(metrics: WindowMetrics) { self.metrics = metrics }
-
-        func attach(to window: NSWindow?) {
-            guard self.window !== window else { return }
-            notifications.forEach(NotificationCenter.default.removeObserver)
-            notifications.removeAll()
-            self.window = window
-            guard let window else { update(nil); return }
-            let names: [Notification.Name] = [
-                NSWindow.didResizeNotification,
-                NSWindow.didEnterFullScreenNotification,
-                NSWindow.didExitFullScreenNotification,
-            ]
-            notifications = names.map { name in
-                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] note in
-                    let changedWindow = note.object as? NSWindow
-                    MainActor.assumeIsolated { self?.update(changedWindow) }
-                }
-            }
-            update(window)
-        }
-
-        private func update(_ window: NSWindow?) {
-            let expanded = window.map { $0.isZoomed || $0.styleMask.contains(.fullScreen) } ?? false
-            if metrics.expanded != expanded { metrics.expanded = expanded }
-        }
-    }
-
-    final class WindowView: NSView {
-        var windowChanged: ((NSWindow?) -> Void)?
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            windowChanged?(window)
-        }
-    }
-}
-
-/// The window's header: back (narrow windows), new item, the palette's trigger, and the SSH requests.
+/// The window's header: back (narrow windows), new item and the palette's button. Notifications, Sync and Lock are
+/// in the top right corner (WindowCornerControls).
 private struct VaultHeader: View {
-    @Environment(WindowMetrics.self) private var metrics
     let compact: Bool
-    let narrow: Bool
     let phoneDetail: Bool
     let depth: Int
     let open: Bool
     let back: () -> Void
-
-    /// The palette's trigger width. It changes only at the header's breakpoints (compact, and narrow within that) —
-    /// never continuously with the window — so nothing in the header moves while the window is being dragged.
-    private var searchWidth: CGFloat {
-        compact ? (narrow ? 150 : 228) : 300
-    }
-
-    private var searchLeadingPadding: CGFloat {
-        guard !compact else { return 0 }
-        guard metrics.expanded else {
-            return VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset - NewItemButton.size
-        }
-        return max(0, metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
-                   - VaultView.plusInset - NewItemButton.size - 8)
-    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -2793,14 +2702,10 @@ private struct VaultHeader: View {
             }
             // On a phone-width detail, the header belongs to the item's actions (search and + are the list's).
             if !(compact && phoneDetail && depth == 2) {
-                // The + belongs over the list. In a wide item layout, the trigger starts exactly where the detail
-                // cards start below it: after the list, the pane gap, and the detail's own leading inset.
+                // The + belongs over the list; the palette's button beside it.
                 NewItemButton()
                     .padding(.leading, VaultView.plusInset) // its edge over the list's
-                PaletteTrigger(compactLabel: searchWidth < 260)
-                    .frame(width: searchWidth)
-                    .padding(.leading, searchLeadingPadding)
-                SSHRequestsButton()
+                PaletteTrigger()
                 // A slot holding a single view lays it out at zero size; a zero-width sibling keeps it measured.
                 Text(verbatim: " ").frame(width: 0).accessibilityHidden(true)
             }
@@ -2850,6 +2755,7 @@ struct ItemDetail: View {
     /// The cards' inset from the list (on the right they run to the pane's edge, like the header and footer).
     static let detailInset: CGFloat = 18
     @Environment(\.showsDetailToolbar) private var showsToolbar
+    @Environment(\.collapsesItemActions) private var collapsesActions
     @Environment(AppModel.self) private var model
     let item: VaultItem
     @State private var revealToggle = false
@@ -3236,18 +3142,17 @@ struct ItemDetail: View {
             // under the lock layer.
             if showsHeaderActions {
                 ToolbarSpacer(.flexible)
-                // Inset by the detail's own side padding, so the pill's edge lines up with the cards below. Sync and
-                // Lock follow at the right end, a little apart.
+                // Notifications, Sync and Lock follow at the right end, a little apart.
                 ToolbarItem {
                     HStack(spacing: 12) {
-                        actions
-                        SyncLockPill()
+                        if collapsesActions && item.isSupported { actionsMenu } else { actions }
+                        WindowCornerControls()
                     }
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        // The window puts Sync and Lock in the header itself only while no item's actions carry them.
+        // The window puts its corner controls in the header itself only while no item's actions carry them.
         .preference(key: ItemActionsInHeader.self, value: showsHeaderActions)
         .confirmationDialog("Delete “\(item.name)” forever?", isPresented: $confirmDelete) {
             Button("Delete Forever", role: .destructive) { Task { await model.deleteForever(item) } }
@@ -3256,6 +3161,58 @@ struct ItemDetail: View {
         }
         .onChange(of: model.optionHeld, initial: true) { _, held in setOptionPeek(held) }
         .onDisappear { peekWait?.cancel() }
+    }
+
+    /// The item's actions in one menu, for a window too narrow to show them in a row.
+    private var actionsMenu: some View {
+        let entries: [ActionMenuEntry]
+        if item.isDeleted {
+            entries = [
+                ActionMenuEntry(title: String(localized: "Restore"), symbol: "arrow.uturn.backward") { Task { await model.restore(item) } },
+                ActionMenuEntry(title: String(localized: "Delete Forever"), symbol: "trash.slash", destructive: true) { confirmDelete = true },
+            ]
+        } else {
+            var list: [ActionMenuEntry] = []
+            if item.password != nil || item.fields.contains(where: \.secret) {
+                list.append(ActionMenuEntry(title: String(localized: secretsVisible ? "Hide" : "Reveal"),
+                                            symbol: secretsVisible ? "eye.slash" : "eye") {
+                    if secretsVisible {
+                        revealToggle = false
+                        optionPeek = false
+                        peekWait?.cancel()
+                    } else {
+                        model.guarded(item) { revealToggle = true }
+                    }
+                })
+            }
+            list += [
+                ActionMenuEntry(title: String(localized: "Edit"), symbol: "pencil", shortcut: "⌘E",
+                                separatorBefore: !list.isEmpty) {
+                    model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) }
+                },
+                ActionMenuEntry(title: String(localized: "Favorite"), symbol: "star", checked: item.favorite) {
+                    Task { await model.toggleFavorite(item) }
+                },
+                ActionMenuEntry(title: String(localized: "Share by Link…"), symbol: "paperplane") { model.shareItemByLink(item) },
+                ActionMenuEntry(title: String(localized: item.isArchived ? "Unarchive" : "Archive"),
+                                symbol: item.isArchived ? "archivebox.fill" : "archivebox") {
+                    Task { await model.setArchived(item, !item.isArchived) }
+                },
+                ActionMenuEntry(title: String(localized: "Move to Trash…"), symbol: "trash", shortcut: "⌘⌫", destructive: true) {
+                    model.confirmTrash(item)
+                },
+            ]
+            entries = list
+        }
+        return ActionMenu(entries: entries) {
+            Image(systemName: "ellipsis").font(.system(size: 14, weight: .medium))
+                .frame(width: PaletteTrigger.height, height: PaletteTrigger.height)
+                .modifier(HeaderChrome(shape: .circle))
+                .contentShape(.circle)
+        }
+        .fixedSize()
+        .help(Text("Actions"))
+        .accessibilityLabel(Text("Actions"))
     }
 
     private var showsHeaderActions: Bool {
@@ -4854,3 +4811,4 @@ private struct FolderFocusReset: ViewModifier {
         }
     }
 }
+
