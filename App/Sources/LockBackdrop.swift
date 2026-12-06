@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 /// The lock screen's background. Transparent: the desktop behind the window, blurred (an AppKit behind-window effect),
-/// with a light wash so the door reads on any wallpaper. Classic: the original frosted layer over the (empty) vault.
+/// with a light wash so the controls read on any wallpaper. Classic: the original frosted layer over the (empty) vault.
 /// Nothing of the vault shows through either way: its contents are cleared on lock.
 struct LockBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Pref.lockScreen) private var style = LockScreenStyle.classic.rawValue
 
     var body: some View {
-        if style == LockScreenStyle.classic.rawValue {
+        if LockScreenStyle.showsDoor(style: style) {
             Rectangle().fill(.ultraThinMaterial)
         } else {
             transparent
@@ -21,7 +21,7 @@ struct LockBackdrop: View {
             BehindWindowBlur()
             // The wash takes the clicks the controls on top don't, so none reach the vault underneath, and drags the
             // window from them: the window has no title bar and moves from its toolbar strip, which this covers.
-            (scheme == .dark ? Color.black.opacity(0.28) : Color.white.opacity(0.22))
+            (scheme == .dark ? Color.black.opacity(0.42) : Color.white.opacity(0.22))
                 .contentShape(.rect)
                 .gesture(WindowDragGesture())
         }

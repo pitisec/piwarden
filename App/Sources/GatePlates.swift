@@ -34,10 +34,10 @@ struct GatePlates: View {
             // Calm (no door sequence): the door exactly as typed, so nothing on it moves when the plates take over.
             let dial = model.gate == .opening && model.unlockOpenedAt == nil ? model.doorDial : (typed: 0, turns: 0)
             if showDoor {
-            VaultDoorStage(radius: radius, center: center, typed: dial.typed, turns: dial.turns, busy: false, errorAt: nil,
-                           openedAt: model.gate == .opening ? model.unlockOpenedAt : nil,
-                           closedAt: model.gate == .closing ? model.lockClosedAt : nil)
-                .environment(\.gatePassing, true)
+                VaultDoorStage(radius: radius, center: center, typed: dial.typed, turns: dial.turns, busy: false, errorAt: nil,
+                               openedAt: model.gate == .opening ? model.unlockOpenedAt : nil,
+                               closedAt: model.gate == .closing ? model.lockClosedAt : nil)
+                    .environment(\.gatePassing, true)
             }
         }
     }

@@ -319,7 +319,7 @@ private struct GeneralSettings: View {
                     Text("Classic: a frosted layer with the vault door, opening like a gate. Transparent: the desktop shows through, blurred.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                if lockScreen == LockScreenStyle.classic.rawValue {
+                if LockScreenStyle.showsDoor(style: lockScreen) {
                     Toggle(isOn: $fullDoorAnimation) {
                         Text("Full vault-door animation")
                         Text("The door drifts while it waits, turns its rings into line and comes apart before the gate opens, and builds itself again when you lock. Enabling this increases CPU usage and power consumption.")
@@ -341,8 +341,10 @@ private struct GeneralSettings: View {
                     Text(verbatim: loginError).font(.caption).foregroundStyle(.red)
                 }
             } footer: {
-                Text("With Reduce Motion on, the lock screen fades in and out instead of sliding.")
-                    .font(.caption).foregroundStyle(.secondary)
+                if LockScreenStyle.showsDoor(style: lockScreen) {
+                    Text("With Reduce Motion on, the lock screen fades in and out instead of sliding.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             Section {
