@@ -522,6 +522,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var model: AppModel?
     private let sshNotifications = SSHNotificationBridge()
 
+    /// Closing the vault window never quits: with "Keep running in the menu bar" on, Triwarden waits in the menu bar,
+    /// otherwise it stays in the Dock like any Mac app. SwiftUI quits an app whose only scene is a single `Window` when
+    /// that window closes; the fork has no second window (the license reminder is gone), so it has to say so here.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         guard !hasVisibleWindows, let model else { return true }
         model.bringToFront()
