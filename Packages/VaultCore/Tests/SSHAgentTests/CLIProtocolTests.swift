@@ -179,4 +179,48 @@ struct CLIProtocolTests {
         let reply = BridgeClient.unavailableResponse(errno: ENOENT, bridgeWanted: nil)
         #expect(reply.code == "app_not_running")
     }
+
+    @Test func unavailableMapsENAMETOOLONGSeparatelyEvenWhenBridgeIsWanted() {
+        let reply = BridgeClient.unavailableResponse(errno: ENAMETOOLONG, bridgeWanted: true)
+        #expect(reply.code == "socket_path_too_long")
+        #expect(reply.code != "app_not_running")
+        #expect(reply.error?.contains("104") == true)
+        #expect(reply.error?.contains("long user names") == true)
+    }
+
+    @Test func attemptConnectReportsENAMETOOLONGForAnOverlongPath() {
+        let path = UnixSocketLocation.classicGroupContainerPath(
+            accountName: "john.smith.longname@icloud.com", kind: .cli)
+        #expect(!UnixSocketLocation.fits(path))
+        if case .failed(let err) = FramedSocketServer.attemptConnect(to: path) {
+            #expect(err == ENAMETOOLONG)
+            let reply = BridgeClient.unavailableResponse(errno: err, socket: path, bridgeWanted: true)
+            #expect(reply.code == "socket_path_too_long")
+        } else {
+            Issue.record("connect should fail with ENAMETOOLONG")
+        }
+    }
+
+    @Test func listLinesNameTheAccountWhenRowsCarryOne() {
+        let lines = CLIResponse.listLines([
+            .init(id: "id-1", name: "github.com", detail: "usagi", account: "home@example.test"),
+            .init(id: "id-2", name: "GitHub", detail: "usagi", account: "work@example.test"),
+        ])
+        #expect(lines == ["github.com  usagi  home@example.test  id-1",
+                          "GitHub      usagi  work@example.test  id-2"])
+    }
+
+    @Test func listLinesWithOneAccountKeepTheirShape() {
+        let lines = CLIResponse.listLines([.init(id: "id-1", name: "github.com", detail: "usagi"),
+                                           .init(id: "id-2", name: "GitHub", detail: "example.com")])
+        #expect(lines == ["github.com  usagi  id-1", "GitHub      example.com  id-2"])
+    }
+
+    @Test func listRowsSendTheAccountOnlyWhenSet() throws {
+        let json = try object(.list([.init(id: "i", name: "n", detail: "d", account: "home@example.test"),
+                                     .init(id: "j", name: "n", detail: "d")]))
+        let rows = try #require(json["rows"] as? [[String: Any]])
+        #expect(rows[0]["account"] as? String == "home@example.test")
+        #expect(rows[1]["account"] == nil)
+    }
 }
