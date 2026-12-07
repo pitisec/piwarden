@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import SSHAgent
 
 /// Typing a login into another app, through the bundled helper (Triwarden Auto-Type): only the helper holds
@@ -10,9 +11,8 @@ enum AutoType {
 
     static var helperURL: URL { Bundle.main.bundleURL.appending(path: "Contents/Library/Helpers/Triwarden Auto-Type.app") }
 
-    private static var socketPath: String? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)?
-            .appending(path: AutoTypeProtocol.socketName).path
+    private static var socketPath: String {
+        UnixSocketLocation.connectPath(kind: .autotype)
     }
 
     /// Types `steps` into the app `pid` (brought forward first). Without Accessibility for the helper yet, macOS's
@@ -40,23 +40,44 @@ enum AutoType {
     // MARK: Talking to the helper
 
     private static func send(_ request: AutoTypeProtocol.Request) async -> AutoTypeProtocol.Response? {
-        guard let path = socketPath, let body = try? JSONEncoder().encode(request) else { return nil }
-        if let reply = await exchange(path, body) { return reply }
+        guard let body = try? JSONEncoder().encode(request) else { return nil }
+        if let reply = await exchange(socketPath, body) { return reply }
         guard await launchHelper() else { return nil }
         for _ in 0..<40 {
             try? await Task.sleep(for: .milliseconds(50))
-            if let reply = await exchange(path, body) { return reply }
+            if let reply = await exchange(socketPath, body) { return reply }
         }
         return nil
     }
 
     private static func exchange(_ path: String, _ body: Data) async -> AutoTypeProtocol.Response? {
         await Task.detached {
-            guard let fd = FramedSocketServer.connect(to: path) else { return nil }
+            guard isSocketDirectoryOwnedByCurrentUser(path),
+                  let fd = FramedSocketServer.connect(to: path) else { return nil }
             defer { close(fd) }
-            guard FramedSocketServer.writeFrame(fd, body), let data = FramedSocketServer.readFrame(fd) else { return nil }
+            guard isPeerOwnedByCurrentUser(fd),
+                  FramedSocketServer.writeFrame(fd, body),
+                  let data = FramedSocketServer.readFrame(fd) else { return nil }
             return try? JSONDecoder().decode(AutoTypeProtocol.Response.self, from: data)
         }.value
+    }
+
+    private static func isSocketDirectoryOwnedByCurrentUser(_ path: String) -> Bool {
+        let dirPath = URL(fileURLWithPath: path).deletingLastPathComponent().path
+        var info = stat()
+        guard lstat(dirPath, &info) == 0,
+              (info.st_mode & S_IFMT) == S_IFDIR,
+              info.st_uid == getuid() else { return false }
+        if UnixSocketLocation.isManaged(URL(fileURLWithPath: path)) {
+            return (info.st_mode & 0o777) == 0o700
+        }
+        return true
+    }
+
+    private static func isPeerOwnedByCurrentUser(_ fd: Int32) -> Bool {
+        var peerUID: uid_t = 0
+        var peerGID: gid_t = 0
+        return getpeereid(fd, &peerUID, &peerGID) == 0 && peerUID == getuid()
     }
 
     @MainActor private static func launchHelper() async -> Bool {
