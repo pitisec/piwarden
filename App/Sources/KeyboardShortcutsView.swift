@@ -98,8 +98,9 @@ struct KeyboardShortcutsView: View {
 
     static let palette = Group(title: "Command palette", symbol: "command", entries: [
         Entry(keys: "↵", title: "Open"),
-        Entry(keys: "⌘↵", title: "Copy Password"),
-        Entry(keys: "⌥↵", title: "Copy code"),
+        Entry(keys: "⌃↵  ⌃⌘C", title: "Copy Username"),
+        Entry(keys: "⌥↵  ⌥⌘C", title: "Copy Password"),
+        Entry(keys: "⌘↵  ⌘C", title: "Copy code"),
         Entry(keys: "⇧↵", title: "Open Website"),
         Entry(keys: "→  Tab", title: "All of an item's actions"),
         Entry(keys: ">", title: "Commands only", kind: .typed),

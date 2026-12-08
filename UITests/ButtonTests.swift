@@ -89,14 +89,14 @@ final class ButtonTests: XCTestCase {
         while Date.now < emptied, !(clipboard() ?? "").isEmpty { usleep(20_000) }
     }
 
-    /// Issue #88: with an item highlighted in the palette, ⇧⌘C / ⌥⌘C / ⌃⌘C copy that item's username, password
-    /// and one-time code — the same keys as the main window. The vault's selection is GitHub while the palette's
+    /// Issue #88: with an item highlighted in the palette, ⌃⌘C / ⌥⌘C / ⌘C copy that item's username, password
+    /// and one-time code (⌘C only while the field has no selected text). The vault's selection is GitHub while the palette's
     /// is Cloudflare, so a copy that falls through to the Item menu picks the wrong item and fails here.
     func testPaletteCopyShortcutsCopyTheHighlightedItem() {
         let cases: [(XCUIElement.KeyModifierFlags, String?, String)] = [
-            (.shift, "ops@northwind.example", "username"),
+            (.control, "ops@northwind.example", "username"),
             (.option, "cf-9xQ!m2Lp#Vt7", "password"),
-            (.control, nil, "one-time code"),
+            ([], nil, "one-time code"),
         ]
         for (modifier, expected, what) in cases {
             NSPasteboard.general.clearContents()
@@ -123,32 +123,19 @@ final class ButtonTests: XCTestCase {
     func testPaletteActionsListTheCopyShortcuts() {
         openPalette("github")
         paletteField.typeKey(.tab, modifierFlags: [])
-        for keycap in ["⇧⌘C", "⌥⌘C", "⌃⌘C", "⌃⌘N"] {
+        for keycap in ["⌃⌘C", "⌥⌘C", "⌘C", "⌃⌘N"] {
             XCTAssertTrue(app.staticTexts[keycap].firstMatch.waitForExistence(timeout: 5),
                           "the actions list does not show \(keycap)")
         }
     }
 
-    /// The palette's footer shows the copy keys for the highlighted row, without opening anything: the review on #88
-    /// asked for them next to ↵ / More, since the actions list is only reached once you already know they exist.
-    func testPaletteFooterShowsTheCopyShortcuts() {
+    /// The footer keeps to typing / opening and More: the copy keys (⌃⌘C / ⌥⌘C / ⌘C) are in the actions list (→).
+    func testPaletteFooterLeavesTheCopyKeysToTheActions() {
         openPalette("github")
-        for keycap in ["⇧⌘C", "⌥⌘C", "⌃⌘C"] {
-            XCTAssertTrue(app.staticTexts[keycap].firstMatch.waitForExistence(timeout: 5),
-                          "the palette's footer does not show \(keycap)")
+        XCTAssertTrue(app.staticTexts["More"].firstMatch.waitForExistence(timeout: 5), "the palette's footer lost More")
+        for keycap in ["⌃⌘C", "⌥⌘C", "⌘C"] {
+            XCTAssertFalse(app.staticTexts[keycap].firstMatch.exists, "the palette's footer still shows \(keycap)")
         }
-        // Each one names what it copies, so the keycap is not left to be guessed.
-        for label in ["Username", "Password", "Code"] {
-            XCTAssertTrue(app.staticTexts[label].firstMatch.exists, "the footer's \(label) hint lost its name")
-        }
-        // A card has neither a username nor a password, so its footer shows no copy keys. (Escape first: the
-        // window's palette button toggles, so clicking it again would close the palette instead of reopening it.)
-        paletteField.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(paletteField.waitForNonExistence(timeout: 5), "the palette did not close for the second search")
-        openPalette("visa")
-        XCTAssertTrue(app.staticTexts["Open"].firstMatch.waitForExistence(timeout: 5), "the palette did not show the card")
-        XCTAssertFalse(app.staticTexts["⇧⌘C"].firstMatch.exists, "a card's footer offered Copy Username")
-        XCTAssertFalse(app.staticTexts["⌥⌘C"].firstMatch.exists, "a card's footer offered Copy Password")
     }
 
     /// ⌃⌘N copies the notes — a row that used to carry no keycap at all, because the action had no shortcut. It now

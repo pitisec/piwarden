@@ -9949,6 +9949,28 @@
         }
       }
     },
+    "Copy username": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar el nombre de usuario"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiuj nazwę użytkownika"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιγραφή ονόματος χρήστη"
+          }
+        }
+      }
+    },
     "Copy Website": {
       "localizations": {
         "es": {
