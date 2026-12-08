@@ -70,6 +70,44 @@ private final class PaletteCopyMonitor: @unchecked Sendable {
     }
 }
 
+/// The modifier keys held over the palette, so the footer can point at the one shortcut they lead to.
+private final class PaletteModifierMonitor: @unchecked Sendable {
+    var onChange: (NSEvent.ModifierFlags) -> Void = { _ in }
+    private var token: Any?
+
+    func start() {
+        guard token == nil else { return }
+        token = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard event.window is QuickSearchPanel else { return event }
+            let flags = event.modifierFlags.intersection([.shift, .control, .option, .command])
+            MainActor.assumeIsolated { self?.onChange(flags) }
+            return event
+        }
+    }
+
+    func stop() {
+        if let token { NSEvent.removeMonitor(token) }
+        token = nil
+    }
+}
+
+/// One key hint in the palette's footer.
+private struct PaletteHint {
+    let keys: String
+    let label: LocalizedStringKey
+    var enabled = true
+
+    /// The modifiers the hint's keys ask for (⌃ ⌥ ⇧ ⌘), the rest being the key itself.
+    var modifiers: NSEvent.ModifierFlags {
+        var flags: NSEvent.ModifierFlags = []
+        if keys.contains("⌃") { flags.insert(.control) }
+        if keys.contains("⌥") { flags.insert(.option) }
+        if keys.contains("⇧") { flags.insert(.shift) }
+        if keys.contains("⌘") { flags.insert(.command) }
+        return flags
+    }
+}
+
 /// Sample the desktop behind the floating panel. Light mode uses a lighter material plus a white wash,
 /// so the card stays light when it floats over another app.
 private struct PaletteBackdrop: NSViewRepresentable {
@@ -172,6 +210,9 @@ struct CommandPalette: View {
     @State private var controlReturn = ControlReturnMonitor()
     /// ⇧⌘C / ⌥⌘C / ⌃⌘C are the Item menu's keys, matched before the field sees them; copy the highlighted row instead.
     @State private var copyKeys = PaletteCopyMonitor()
+    /// The modifiers held right now; when exactly one hint in the footer takes them, it lights up.
+    @State private var modifierKeys = PaletteModifierMonitor()
+    @State private var heldModifiers: NSEvent.ModifierFlags = []
     /// The tools that are on (Settings › Tools), read again at every opening.
     @State private var toolRegistry = PaletteToolSettings.registry
     /// Each tool's last answer (by tool id) and the query it was for: rows are shown (and run) only while the query is
@@ -559,10 +600,15 @@ struct CommandPalette: View {
             controlReturn.start()
             copyKeys.onFire = { copyHighlighted($0) }
             copyKeys.start()
+            heldModifiers = NSEvent.modifierFlags.intersection([.shift, .control, .option, .command])
+            modifierKeys.onChange = { flags in if heldModifiers != flags { heldModifiers = flags } }
+            modifierKeys.start()
         }
         .onDisappear {
             controlReturn.stop()
             copyKeys.stop()
+            modifierKeys.stop()
+            heldModifiers = []
         }
     }
 
@@ -733,17 +779,13 @@ struct CommandPalette: View {
         switch current {
         case .item(let item)?:
             HStack(spacing: 16) {
-                if let context, item.kind == .login {
-                    footerHint("↵", "Type into \(context.app)")
-                } else {
-                    footerHint("↵", "Open")
-                }
+                hint(primaryHint(item))
                 Spacer(minLength: 12)
                 // The copy keys, in the open space before "More": they work here (#88), so they have to be visible
                 // here — the actions list is somewhere you only look once you already know they exist. Fixed size, so
                 // a long app name on the left gives way (it truncates) rather than these disappearing.
-                HStack(spacing: 16) { copyShortcutHints(item) }.fixedSize()
-                footerHint("→", "More")
+                HStack(spacing: 16) { hints(copyShortcuts(item)) }.fixedSize()
+                hint(PaletteHint(keys: "→", label: "More"))
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { itemShortcutHints(item) }.fixedSize()
@@ -751,49 +793,86 @@ struct CommandPalette: View {
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
         case .generated?:
-            HStack(spacing: 16) {
-                footerHint("↵", "Copy")
-                footerHint("⌘↵", "Save as login")
-                footerHint("⌘R", "New")
-            }
+            HStack(spacing: 16) { hints(shownHints) }
         case .command?:
-            HStack(spacing: 16) {
-                footerHint("↵", actionsFor != nil ? "Run" : "Open")
-                if actionsFor != nil { footerHint("←", "Back") }
-            }
-        case .ssh(let choice)?:
-            footerHint("↵", choice.title)
-        case .tool(let result)?:
-            HStack(spacing: 16) {
-                if result.perform != nil { footerHint("↵", "\(result.returnTitle ?? String(localized: "Run"))") }
-                if let alternate = result.alternate { footerHint("⌥↵", "\(alternate.title)") }
-            }
+            HStack(spacing: 16) { hints(shownHints) }
+        case .ssh?:
+            hints(shownHints)
+        case .tool?:
+            HStack(spacing: 16) { hints(shownHints) }
         case nil:
             EmptyView()
         }
     }
 
-    @ViewBuilder private func itemShortcutHints(_ item: VaultItem) -> some View {
+    /// Every hint the footer shows for the highlighted row, in order.
+    private var shownHints: [PaletteHint] {
+        switch entries.indices.contains(index) ? entries[index] : nil {
+        case .item(let item)?:
+            return [primaryHint(item)] + copyShortcuts(item) + [PaletteHint(keys: "→", label: "More")] + itemShortcuts(item)
+        case .generated?:
+            return [PaletteHint(keys: "↵", label: "Copy"), PaletteHint(keys: "⌘↵", label: "Save as login"),
+                    PaletteHint(keys: "⌘R", label: "New")]
+        case .command?:
+            return [PaletteHint(keys: "↵", label: actionsFor != nil ? "Run" : "Open")]
+                + (actionsFor != nil ? [PaletteHint(keys: "←", label: "Back")] : [])
+        case .ssh(let choice)?:
+            return [PaletteHint(keys: "↵", label: choice.title)]
+        case .tool(let result)?:
+            return (result.perform != nil ? [PaletteHint(keys: "↵", label: "\(result.returnTitle ?? String(localized: "Run"))")] : [])
+                + (result.alternate.map { [PaletteHint(keys: "⌥↵", label: "\($0.title)")] } ?? [])
+        case nil:
+            return []
+        }
+    }
+
+    /// The keys of the one hint the held modifiers lead to: modifiers held, and exactly one usable hint asks for
+    /// exactly those. Nothing when none or several do.
+    private var soleHeldHint: String? {
+        guard !heldModifiers.isEmpty else { return nil }
+        let matches = shownHints.filter { $0.enabled && $0.modifiers == heldModifiers }
+        return matches.count == 1 ? matches[0].keys : nil
+    }
+
+    private func primaryHint(_ item: VaultItem) -> PaletteHint {
+        if let context, item.kind == .login { return PaletteHint(keys: "↵", label: "Type into \(context.app)") }
+        return PaletteHint(keys: "↵", label: "Open")
+    }
+
+    private func itemShortcuts(_ item: VaultItem) -> [PaletteHint] {
         if context != nil, item.kind == .login {
             // Like the copy keys: always all three, in the same places; one the login can't type is greyed out.
-            footerHint("⌃↵", "Username", enabled: item.username != nil)
-            footerHint("⌥↵", "Password", enabled: item.password != nil)
-            footerHint("⌘↵", "Code", enabled: item.totp != nil)
+            return [PaletteHint(keys: "⌃↵", label: "Username", enabled: item.username != nil),
+                    PaletteHint(keys: "⌥↵", label: "Password", enabled: item.password != nil),
+                    PaletteHint(keys: "⌘↵", label: "Code", enabled: item.totp != nil)]
+        }
+        return [PaletteHint(keys: "⌘↵", label: "Copy password", enabled: item.password != nil),
+                PaletteHint(keys: "⌥↵", label: "Copy code", enabled: item.totp != nil),
+                PaletteHint(keys: "⇧↵", label: "Open website", enabled: item.host != nil)]
+    }
+
+    @ViewBuilder private func itemShortcutHints(_ item: VaultItem) -> some View {
+        hints(itemShortcuts(item))
+        if context != nil, item.kind == .login {
             Text("Hold ⇧ to submit")
                 .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
-        } else {
-            footerHint("⌘↵", "Copy password", enabled: item.password != nil)
-            footerHint("⌥↵", "Copy code", enabled: item.totp != nil)
-            footerHint("⇧↵", "Open website", enabled: item.host != nil)
         }
     }
 
     /// The copy keys, next to "More". Always all three, in the same places from row to row; a key the row has nothing
     /// for (a login without a code, a note without a password) is greyed out rather than taken away.
-    @ViewBuilder private func copyShortcutHints(_ item: VaultItem) -> some View {
-        footerHint("⇧⌘C", "Username", enabled: item.kind == .login && item.username?.isEmpty == false)
-        footerHint("⌥⌘C", "Password", enabled: item.password?.isEmpty == false)
-        footerHint("⌃⌘C", "Code", enabled: item.totp != nil)
+    private func copyShortcuts(_ item: VaultItem) -> [PaletteHint] {
+        [PaletteHint(keys: "⇧⌘C", label: "Username", enabled: item.kind == .login && item.username?.isEmpty == false),
+         PaletteHint(keys: "⌥⌘C", label: "Password", enabled: item.password?.isEmpty == false),
+         PaletteHint(keys: "⌃⌘C", label: "Code", enabled: item.totp != nil)]
+    }
+
+    @ViewBuilder private func hints(_ list: [PaletteHint]) -> some View {
+        ForEach(list.indices, id: \.self) { hint(list[$0]) }
+    }
+
+    private func hint(_ hint: PaletteHint) -> some View {
+        footerHint(hint.keys, hint.label, enabled: hint.enabled, lit: hint.keys == soleHeldHint)
     }
 
     private func sectionLabel(_ title: String, first: Bool) -> some View {
@@ -801,13 +880,16 @@ struct CommandPalette: View {
             .padding(.horizontal, 10).padding(.top, first ? 4 : 10).padding(.bottom, 2)
     }
 
-    private func footerHint(_ keys: String, _ label: LocalizedStringKey, enabled: Bool = true) -> some View {
+    /// `lit`: the held modifiers lead to this hint and no other, so it turns orange — the key to press next.
+    private func footerHint(_ keys: String, _ label: LocalizedStringKey, enabled: Bool = true, lit: Bool = false) -> some View {
         HStack(spacing: 6) {
-            Keycap(keys: keys)
-            Text(label).font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
+            Keycap(keys: keys, lit: lit)
+            Text(label).font(.system(size: 12, weight: lit ? .semibold : .regular))
+                .foregroundStyle(lit ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.primary.opacity(0.8)))
                 .lineLimit(1).truncationMode(.middle)
         }
         .opacity(enabled ? 1 : 0.35)
+        .animation(Motion.animation(.easeOut(duration: 0.12)), value: lit)
     }
 
     // MARK: Keys
@@ -1466,15 +1548,18 @@ private struct RowHighlight: ViewModifier {
 /// A small keycap, used for shortcuts and the hint bar.
 struct Keycap: View {
     let keys: String
+    /// Orange: the key the held modifiers lead to.
+    var lit = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Text(verbatim: keys)
-            .font(.system(size: 11, weight: .medium, design: .rounded))
+            .font(.system(size: 11, weight: lit ? .semibold : .medium, design: .rounded))
             .lineLimit(1).fixedSize()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(lit ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
-            .background(Color.primary.opacity(scheme == .dark ? 0.10 : 0.05), in: .rect(cornerRadius: 5, style: .continuous))
+            .background(lit ? Color.orange.opacity(scheme == .dark ? 0.22 : 0.16) : Color.primary.opacity(scheme == .dark ? 0.10 : 0.05),
+                        in: .rect(cornerRadius: 5, style: .continuous))
     }
 }
 
