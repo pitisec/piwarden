@@ -1,0 +1,162 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Copy a password with ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Copy a password with ${applicationName}",
+              "Copy ${item} password with ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Copiar una contraseña con ${applicationName}",
+              "Copiar la contraseña de ${item} con ${applicationName}"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Skopiuj hasło w ${applicationName}",
+              "Skopiuj hasło ${item} w ${applicationName}"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Αντιγραφή κωδικού πρόσβασης με ${applicationName}",
+              "Αντιγραφή κωδικού πρόσβασης ${item} με ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Generate a password with ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Generate a password with ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Generar una contraseña con ${applicationName}"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Wygeneruj hasło w ${applicationName}"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Δημιουργία κωδικού πρόσβασης με ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Get a code with ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Get a code with ${applicationName}",
+              "Get ${item} code with ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Obtener un código con ${applicationName}",
+              "Obtener el código de ${item} con ${applicationName}"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pobierz kod w ${applicationName}",
+              "Pobierz kod ${item} w ${applicationName}"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Λήψη κωδικού με ${applicationName}",
+              "Λήψη κωδικού ${item} με ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Lock ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Lock ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Bloquear ${applicationName}"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Zablokuj ${applicationName}"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Κλείδωμα ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
