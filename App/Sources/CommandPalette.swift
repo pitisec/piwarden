@@ -32,10 +32,11 @@ private final class ControlReturnMonitor: @unchecked Sendable {
     }
 }
 
-/// The vault window's copy keys (⇧⌘C, ⌥⌘C, ⌃⌘C, ⌃⌘N) are menu key equivalents on the Item menu, and AppKit
-/// matches those before the palette's field sees the key — so over another app nothing was copied, and inside the vault
-/// window the menu copied the window's selected item instead of the highlighted result. Catch them for the palette's
-/// own panel.
+/// The palette's copy keys: ⌃⌘C username, ⌥⌘C password, ⌘C code, ⌃⌘N notes. The first two are also the vault window's
+/// Item menu keys, and AppKit matches those before the palette's field sees the key — so over another app nothing was
+/// copied, and inside the vault window the menu copied the window's selected item instead of the highlighted result.
+/// Catch them for the palette's own panel. A plain ⌘C copies the code only when the field has no selected text: with a
+/// selection it is the field's own Copy, as everywhere.
 private final class PaletteCopyMonitor: @unchecked Sendable {
     /// What the keys copy; the palette decides from its highlighted row.
     enum Target { case username, password, code, notes }
@@ -52,9 +53,11 @@ private final class PaletteCopyMonitor: @unchecked Sendable {
             let target: Target
             switch (event.charactersIgnoringModifiers?.lowercased(),
                     flags.contains(.shift), flags.contains(.option), flags.contains(.control)) {
-            case ("c", true, false, false): target = .username
+            case ("c", false, false, true): target = .username
             case ("c", false, true, false): target = .password
-            case ("c", false, false, true): target = .code
+            case ("c", false, false, false):
+                if let editor = event.window?.firstResponder as? NSTextView, editor.selectedRange().length > 0 { return event }
+                target = .code
             case ("n", false, false, true): target = .notes
             default: return event
             }
@@ -96,6 +99,13 @@ private struct PaletteHint {
     let keys: String
     let label: LocalizedStringKey
     var enabled = true
+    /// Types into another app: ⇧ held as well also presses Return, so the hint stays lit and says so.
+    var submits = false
+    /// ⌘ held as well: the same field copied instead (⌃⌘C, ⌥⌘C), shown in this hint's place.
+    var copy: (keys: String, label: LocalizedStringKey)? = nil
+
+    /// The keys with ⇧ in front, the key added to what is already held.
+    var withShift: String { keys.contains("⇧") ? keys : "⇧" + keys }
 
     /// The modifiers the hint's keys ask for (⌃ ⌥ ⇧ ⌘), the rest being the key itself.
     var modifiers: NSEvent.ModifierFlags {
@@ -208,7 +218,7 @@ struct CommandPalette: View {
     @State private var flash: String?
     /// Control+Return never reaches the field's key handler: macOS opens the text menu (Cut, Copy, Paste) instead.
     @State private var controlReturn = ControlReturnMonitor()
-    /// ⇧⌘C / ⌥⌘C / ⌃⌘C are the Item menu's keys, matched before the field sees them; copy the highlighted row instead.
+    /// ⌃⌘C / ⌥⌘C / ⌘C / ⌃⌘N: the palette's copy keys, caught before the Item menu or the field sees them.
     @State private var copyKeys = PaletteCopyMonitor()
     /// The modifiers held right now; when exactly one hint in the footer takes them, it lights up.
     @State private var modifierKeys = PaletteModifierMonitor()
@@ -781,14 +791,15 @@ struct CommandPalette: View {
             HStack(spacing: 16) {
                 hint(primaryHint(item))
                 Spacer(minLength: 12)
-                // The copy keys, in the open space before "More": they work here (#88), so they have to be visible
-                // here — the actions list is somewhere you only look once you already know they exist. Fixed size, so
-                // a long app name on the left gives way (it truncates) rather than these disappearing.
-                HStack(spacing: 16) { hints(copyShortcuts(item)) }.fixedSize()
+                // The copy keys (⌃⌘C / ⌥⌘C / ⌘C) still work here; they are listed in the item's actions (→).
                 hint(PaletteHint(keys: "→", label: "More"))
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { itemShortcutHints(item) }.fixedSize()
+                HStack(spacing: 16) {
+                    HStack(spacing: 16) { hints(itemShortcuts(item)) }.fixedSize()
+                    Spacer(minLength: 16)
+                    submitNote(item).fixedSize()
+                }
                 VStack(alignment: .leading, spacing: 8) { itemShortcutHints(item) }
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -809,7 +820,7 @@ struct CommandPalette: View {
     private var shownHints: [PaletteHint] {
         switch entries.indices.contains(index) ? entries[index] : nil {
         case .item(let item)?:
-            return [primaryHint(item)] + copyShortcuts(item) + [PaletteHint(keys: "→", label: "More")] + itemShortcuts(item)
+            return [primaryHint(item), PaletteHint(keys: "→", label: "More")] + itemShortcuts(item)
         case .generated?:
             return [PaletteHint(keys: "↵", label: "Copy"), PaletteHint(keys: "⌘↵", label: "Save as login"),
                     PaletteHint(keys: "⌘R", label: "New")]
@@ -828,43 +839,61 @@ struct CommandPalette: View {
 
     /// The keys of the one hint the held modifiers lead to: modifiers held, and exactly one usable hint asks for
     /// exactly those. Nothing when none or several do.
-    private var soleHeldHint: String? {
+    private enum HeldVariant { case plain, submit, copy }
+
+    private var soleHeldHint: (keys: String, variant: HeldVariant)? {
         guard !heldModifiers.isEmpty else { return nil }
-        let matches = shownHints.filter { $0.enabled && $0.modifiers == heldModifiers }
-        return matches.count == 1 ? matches[0].keys : nil
+        let exact = shownHints.filter { $0.enabled && $0.modifiers == heldModifiers }
+        if exact.count == 1 { return (exact[0].keys, .plain) }
+        guard exact.isEmpty else { return nil }
+        // ⇧ on top of a typing hint's keys: the same hint, and Return after typing.
+        if heldModifiers.contains(.shift) {
+            let unshifted = heldModifiers.subtracting(.shift)
+            let submitting = shownHints.filter { $0.enabled && $0.submits && $0.modifiers == unshifted }
+            return submitting.count == 1 ? (submitting[0].keys, .submit) : nil
+        }
+        // ⌘ on top of ⌃ or ⌥: that field's copy key (⌃⌘C, ⌥⌘C) in the hint's place.
+        if heldModifiers.contains(.command) {
+            let plain = heldModifiers.subtracting(.command)
+            let copying = shownHints.filter { $0.enabled && $0.copy != nil && !plain.isEmpty && $0.modifiers == plain }
+            return copying.count == 1 ? (copying[0].keys, .copy) : nil
+        }
+        return nil
     }
 
     private func primaryHint(_ item: VaultItem) -> PaletteHint {
-        if let context, item.kind == .login { return PaletteHint(keys: "↵", label: "Type into \(context.app)") }
+        if let context, item.kind == .login { return PaletteHint(keys: "↵", label: "Type into \(context.app)", submits: true) }
         return PaletteHint(keys: "↵", label: "Open")
     }
 
     private func itemShortcuts(_ item: VaultItem) -> [PaletteHint] {
         if context != nil, item.kind == .login {
             // Like the copy keys: always all three, in the same places; one the login can't type is greyed out.
-            return [PaletteHint(keys: "⌃↵", label: "Username", enabled: item.username != nil),
-                    PaletteHint(keys: "⌥↵", label: "Password", enabled: item.password != nil),
-                    PaletteHint(keys: "⌘↵", label: "Code", enabled: item.totp != nil)]
+            return [PaletteHint(keys: "⌃↵", label: "Username", enabled: item.username != nil, submits: true,
+                                copy: ("⌃⌘C", "Copy username")),
+                    PaletteHint(keys: "⌥↵", label: "Password", enabled: item.password != nil, submits: true,
+                                copy: ("⌥⌘C", "Copy password")),
+                    PaletteHint(keys: "⌘↵", label: "Code", enabled: item.totp != nil, submits: true,
+                                copy: ("⌘C", "Copy code"))]
         }
-        return [PaletteHint(keys: "⌘↵", label: "Copy password", enabled: item.password != nil),
-                PaletteHint(keys: "⌥↵", label: "Copy code", enabled: item.totp != nil),
+        return [PaletteHint(keys: "⌃↵", label: "Copy username", enabled: item.kind == .login && item.username?.isEmpty == false,
+                            copy: ("⌃⌘C", "Copy username")),
+                PaletteHint(keys: "⌥↵", label: "Copy password", enabled: item.password != nil, copy: ("⌥⌘C", "Copy password")),
+                PaletteHint(keys: "⌘↵", label: "Copy code", enabled: item.totp != nil),
                 PaletteHint(keys: "⇧↵", label: "Open website", enabled: item.host != nil)]
     }
 
     @ViewBuilder private func itemShortcutHints(_ item: VaultItem) -> some View {
         hints(itemShortcuts(item))
+        submitNote(item)
+    }
+
+    /// Over another app: Shift also presses Return after typing. On the right of the second line when it fits.
+    @ViewBuilder private func submitNote(_ item: VaultItem) -> some View {
         if context != nil, item.kind == .login {
             Text("Hold ⇧ to submit")
                 .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
         }
-    }
-
-    /// The copy keys, next to "More". Always all three, in the same places from row to row; a key the row has nothing
-    /// for (a login without a code, a note without a password) is greyed out rather than taken away.
-    private func copyShortcuts(_ item: VaultItem) -> [PaletteHint] {
-        [PaletteHint(keys: "⇧⌘C", label: "Username", enabled: item.kind == .login && item.username?.isEmpty == false),
-         PaletteHint(keys: "⌥⌘C", label: "Password", enabled: item.password?.isEmpty == false),
-         PaletteHint(keys: "⌃⌘C", label: "Code", enabled: item.totp != nil)]
     }
 
     @ViewBuilder private func hints(_ list: [PaletteHint]) -> some View {
@@ -872,7 +901,19 @@ struct CommandPalette: View {
     }
 
     private func hint(_ hint: PaletteHint) -> some View {
-        footerHint(hint.keys, hint.label, enabled: hint.enabled, lit: hint.keys == soleHeldHint)
+        let held = soleHeldHint
+        let lit = hint.keys == held?.keys
+        switch lit ? held?.variant : nil {
+        case .submit?:
+            return footerHint(hint.withShift, hint.label, enabled: hint.enabled, lit: true, suffix: " + Enter")
+        case .copy?:
+            let copy = hint.copy!
+            return footerHint(copy.keys, copy.label, enabled: hint.enabled, lit: true)
+        default:
+            // ⌘ alone leads to the code both ways: ⌘↵ and ⌘C.
+            let also = lit && hint.modifiers == .command ? hint.copy : nil
+            return footerHint(hint.keys, hint.label, enabled: hint.enabled, lit: lit, also: also)
+        }
     }
 
     private func sectionLabel(_ title: String, first: Bool) -> some View {
@@ -881,12 +922,21 @@ struct CommandPalette: View {
     }
 
     /// `lit`: the held modifiers lead to this hint and no other, so it turns orange — the key to press next.
-    private func footerHint(_ keys: String, _ label: LocalizedStringKey, enabled: Bool = true, lit: Bool = false) -> some View {
-        HStack(spacing: 6) {
+    private func footerHint(_ keys: String, _ label: LocalizedStringKey, enabled: Bool = true, lit: Bool = false,
+                            suffix: String? = nil, also: (keys: String, label: LocalizedStringKey)? = nil) -> some View {
+        let style = lit ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.primary.opacity(0.8))
+        return HStack(spacing: 6) {
             Keycap(keys: keys, lit: lit)
-            Text(label).font(.system(size: 12, weight: lit ? .semibold : .regular))
-                .foregroundStyle(lit ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.primary.opacity(0.8)))
+            (Text(label) + Text(verbatim: suffix ?? "")).font(.system(size: 12))
+                .foregroundStyle(style)
                 .lineLimit(1).truncationMode(.middle)
+            if let also {
+                Text(verbatim: "/").font(.system(size: 12)).foregroundStyle(style)
+                Keycap(keys: also.keys, lit: lit)
+                Text(also.label).font(.system(size: 12))
+                    .foregroundStyle(style)
+                    .lineLimit(1).fixedSize()
+            }
         }
         .opacity(enabled ? 1 : 0.35)
         .animation(Motion.animation(.easeOut(duration: 0.12)), value: lit)
@@ -930,7 +980,7 @@ struct CommandPalette: View {
 
     // MARK: Running
 
-    /// ⇧⌘C / ⌥⌘C / ⌃⌘C / ⌃⌘N on the highlighted row: the vault window's copy keys, working here too (#88).
+    /// ⌃⌘C / ⌥⌘C / ⌘C / ⌃⌘N on the highlighted row (#88): username, password, code, notes.
     /// The key is always taken: left to AppKit it reaches the Item menu and copies the *window's* selection, which is
     /// not what the palette is showing. A row with nothing of that kind copies nothing, like the menu's disabled
     /// command.
@@ -1003,12 +1053,16 @@ struct CommandPalette: View {
                 fill(item, into: context, modifiers)
                 return
             }
+            // As everywhere in the palette: ⌃ the username, ⌥ the password, ⌘ the code.
             if modifiers.contains(.shift), let url = item.websiteURL {
                 finish(item, flash: nil) { NSWorkspace.shared.open(url) }
-            } else if modifiers.contains(.option), let totp = item.totp {
-                finish(item, flash: String(localized: "Code copied")) { model.copy(totp.code(), label: String(localized: "Code")) }
-            } else if modifiers.contains(.command), item.password != nil {
+            } else if modifiers.contains(.control), item.kind == .login, let username = item.username, !username.isEmpty {
+                let label = String(localized: "Username")
+                finish(item, flash: String(localized: "\(label) copied")) { model.copy(username, label: label) }
+            } else if modifiers.contains(.option), item.password != nil {
                 finish(item, flash: String(localized: "Password copied")) { model.copyPassword(item) }
+            } else if modifiers.contains(.command), let totp = item.totp {
+                finish(item, flash: String(localized: "Code copied")) { model.copy(totp.code(), label: String(localized: "Code")) }
             } else {
                 finish(item, flash: nil) { model.showItem(item.id) }
             }
@@ -1083,7 +1137,7 @@ struct CommandPalette: View {
             })
         }
         if let username = item.username, !username.isEmpty, item.kind == .login {
-            copy("username", String(localized: "Copy Username"), "person", shortcut: "⇧⌘C", label: String(localized: "Username")) { username }
+            copy("username", String(localized: "Copy Username"), "person", shortcut: "⌃⌘C", label: String(localized: "Username")) { username }
         }
         if item.password?.isEmpty == false {
             list.append(PaletteCommand(id: "password", title: String(localized: "Copy Password"), symbol: "key", shortcut: "⌥⌘C") {
@@ -1091,7 +1145,7 @@ struct CommandPalette: View {
             })
         }
         if let totp = item.totp {
-            copy("code", String(localized: "Copy One-Time Code"), "clock", shortcut: "⌃⌘C", label: String(localized: "Code")) { totp.code() }
+            copy("code", String(localized: "Copy One-Time Code"), "clock", shortcut: "⌘C", label: String(localized: "Code")) { totp.code() }
         }
         for field in item.fields where !field.value.isEmpty {
             copy("field-" + field.label, String(localized: "Copy \(field.label)"), field.secret ? "lock" : "doc.on.doc", label: field.label) { field.value }
@@ -1554,7 +1608,7 @@ struct Keycap: View {
 
     var body: some View {
         Text(verbatim: keys)
-            .font(.system(size: 11, weight: lit ? .semibold : .medium, design: .rounded))
+            .font(.system(size: 11, weight: .medium, design: .rounded))
             .lineLimit(1).fixedSize()
             .foregroundStyle(lit ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
