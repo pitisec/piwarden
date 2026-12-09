@@ -78,7 +78,6 @@ struct UnlockView: View {
                     .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .padding(.top, 44)
-                    .opacity(opening ? 0 : 1)
                     .transition(.opacity)
                 }
             }
