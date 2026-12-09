@@ -1,0 +1,62 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Bundle display name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Triwarden"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "TriwardenSafari"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "NSHumanReadableDescription": {
+      "comment": "Human readable description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Fill and save logins from your Triwarden vault."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellena y guarda inicios de sesión de tu caja fuerte de Triwarden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypełniaj i zapisuj loginy z sejfu Triwarden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συμπληρώστε και αποθηκεύστε στοιχεία σύνδεσης από την κρύπτη σας στο Triwarden."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
