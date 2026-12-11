@@ -66,6 +66,9 @@ public struct CLIRequest: Codable, Sendable, Equatable {
     /// `save`: the site was signed in to with this provider (`google`, `apple`, …) instead of a password. The app
     /// checks it against its own list; `username` is then the provider account's email, if the page showed it.
     public var provider: String?
+    /// `save`: the old password, when the page was a change-password form (current, new, confirm). It names the login
+    /// to update, since those forms rarely show a username.
+    public var currentPassword: String?
 
     public init(command: Command, query: String? = nil, field: String? = nil, length: Int? = nil,
                 uppercase: Bool? = nil, lowercase: Bool? = nil, digits: Bool? = nil, symbols: Bool? = nil,
@@ -74,7 +77,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
                 url: String? = nil, username: String? = nil, password: String? = nil, codes: Bool? = nil,
                 reveal: Bool? = nil, foreground: Bool? = nil, silent: Bool? = nil, copyTotp: Bool? = nil,
                 origin: String? = nil, browser: String? = nil, account: String? = nil, provider: String? = nil,
-                activeTab: Bool? = nil) {
+                activeTab: Bool? = nil, currentPassword: String? = nil) {
         self.command = command; self.query = query; self.field = field; self.length = length
         self.uppercase = uppercase; self.lowercase = lowercase; self.digits = digits; self.symbols = symbols
         self.avoidAmbiguous = avoidAmbiguous; self.minNumbers = minNumbers; self.minSpecial = minSpecial
@@ -83,6 +86,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         self.foreground = foreground; self.silent = silent; self.copyTotp = copyTotp
         self.origin = origin; self.browser = browser; self.account = account; self.provider = provider
         self.activeTab = activeTab
+        self.currentPassword = currentPassword
     }
 }
 
