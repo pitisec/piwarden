@@ -141,6 +141,8 @@ targets:
             NSMessage: generatePassword
             NSPortName: Triwarden
             NSReturnTypes: [public.utf8-plain-text, NSStringPboardType]
+        NSUserActivityTypes:
+          - ASCredentialExchangeActivity
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:
@@ -164,7 +166,11 @@ targets:
       - App/Sources/BrowserLoginPrefill.swift
       - App/Sources/GeneratorHistory.swift
       - App/Sources/SignInProvider.swift
+      - App/Sources/SingleFlight.swift
+      - App/Sources/LoginSaveDecision.swift
+      - Shared/EquivalentDomains.swift
       - Shared/IdentifiedArrayBinding.swift
+      - Shared/PasskeySaveTarget.swift
       - Shared/VaultModel.swift
     dependencies:
       - package: VaultCore
@@ -318,6 +324,8 @@ targets:
               ProvidesPasswords: true
               ProvidesOneTimeCodes: true
               ProvidesPasskeys: true
+              SupportsCredentialExchange: true
+              SupportedCredentialExchangeVersions: ["1.0"]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:

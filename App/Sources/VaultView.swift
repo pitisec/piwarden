@@ -401,12 +401,8 @@ struct VaultView: View {
             case .collections(let id): CollectionsSheet(itemID: id)
             }
         }
-        .sheet(item: $model.transfer) { transfer in
-            switch transfer {
-            case .export(let accountId): ExportSheet(initialAccount: accountId)
-            case .importFile(let url): ImportSheet(initialFile: url)
-            }
-        }
+        // Its own modifier: inline, this chain is past the compiler's type-check budget on CI (Xcode 26).
+        .modifier(TransferSheets())
         // Drop an export file (from any supported app) on the window to import it.
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, ["csv", "json", "xml", "1pux"].contains(url.pathExtension.lowercased()), !model.sessions.isEmpty else { return false }
@@ -2787,7 +2783,7 @@ struct ItemDetail: View {
         }.sorted { $0.profile.title.localizedStandardCompare($1.profile.title) == .orderedAscending }
     }
     private var displayFields: [ItemField] {
-        item.fields.map { field in
+        item.fields.forDetailDisplay().map { field in
             guard item.isAPIKey, model.showsAPIKeyTools else { return field }
             let label: String
             switch field.label {
@@ -2796,7 +2792,7 @@ struct ItemDetail: View {
             case APIKeyTemplate.environmentField: label = String(localized: "Default environment variable")
             default: return field
             }
-            return ItemField(label: label, value: field.value, secret: field.secret, monospaced: field.monospaced)
+            return field.withLabel(label)
         }
     }
 
@@ -2958,14 +2954,7 @@ struct ItemDetail: View {
                 }
 
                 if !displayFields.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(Array(displayFields.enumerated()), id: \.element.id) { index, field in
-                            FieldLine(item: item, field: field, reveal: secretsVisible)
-                                .overlay(alignment: .top) { if index > 0 { Divider().opacity(0.6).padding(.leading, 16) } }
-                        }
-                    }
-                    .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
+                    ItemFieldsCard(item: item, fields: displayFields, reveal: secretsVisible)
                 }
 
                 VStack(spacing: 0) {
@@ -3461,6 +3450,26 @@ private struct RowPressHighlight: ButtonStyle {
             .background(Color.primary.opacity(configuration.isPressed ? 0.06 : 0),
                         in: .rect(cornerRadius: 16, style: .continuous))
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// Custom fields as one card. Its own view type so StaggeredStack's Group(subviews:)
+/// does not flatten the rows — same-named fields would then share a Subview id.
+private struct ItemFieldsCard: View {
+    let item: VaultItem
+    let fields: [ItemField]
+    let reveal: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(fields.enumerated()), id: \.offset) { index, field in
+                FieldLine(item: item, field: field, reveal: reveal)
+                    .accessibilityIdentifier("item-field-\(index)")
+                    .overlay(alignment: .top) { if index > 0 { Divider().opacity(0.6).padding(.leading, 16) } }
+            }
+        }
+        .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
     }
 }
 
@@ -4799,6 +4808,25 @@ private struct APIKeyNavigation: ViewModifier {
 }
 
 /// Another account in focus: an open folder it doesn't have isn't in the sidebar any more, so go back to All Items.
+/// Import and export sheets, and the import another app sent while the vault was locked.
+private struct TransferSheets: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        @Bindable var model = model
+        content
+            .sheet(item: $model.transfer) { transfer in
+                switch transfer {
+                case .export(let accountId): ExportSheet(initialAccount: accountId)
+                case .importFile(let url): ImportSheet(initialFile: url)
+                case .importPreview(_, let sourceName, let preview): ImportSheet(initialPreview: preview, sourceName: sourceName)
+                }
+            }
+            .onAppear { model.presentPendingCredentialExchangeIfReady() }
+            .onChange(of: model.sessions.count) { _, _ in model.presentPendingCredentialExchangeIfReady() }
+    }
+}
+
 private struct FolderFocusReset: ViewModifier {
     @Environment(AppModel.self) private var model
     @Binding var section: SidebarSelection

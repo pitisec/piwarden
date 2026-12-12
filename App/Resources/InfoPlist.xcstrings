@@ -1,0 +1,62 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Bundle display name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Triwarden"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Triwarden"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "NSAppleEventsUsageDescription": {
+      "comment": "Privacy - AppleEvents Sending Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Triwarden reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden lee la dirección de la pestaña activa de tu navegador para mostrar primero los inicios de sesión de ese sitio. Nunca cambia nada en el navegador."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden odczytuje adres aktywnej karty przeglądarki, aby najpierw pokazać loginy dla tej witryny. Nigdy niczego w przeglądarce nie zmienia."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Triwarden διαβάζει τη διεύθυνση της ενεργής καρτέλας του προγράμματος περιήγησης, ώστε να εμφανίζονται πρώτα τα στοιχεία σύνδεσης για αυτόν τον ιστότοπο. Δεν αλλάζει ποτέ τίποτα στο πρόγραμμα περιήγησης."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

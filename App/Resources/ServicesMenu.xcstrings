@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Generate Password with Triwarden": {
+      "comment": "Services menu item (NSServices in project.yml); must match its NSMenuItem default.",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar contraseña con Triwarden"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygeneruj hasło w Triwarden"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δημιουργία κωδικού πρόσβασης με το Triwarden"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
