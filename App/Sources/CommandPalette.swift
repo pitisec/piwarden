@@ -1363,7 +1363,8 @@ private struct PaletteUnlock: View {
                     Spacer()
                     if model.touchIDEnabled {
                         // In place, as on the window's door: no separate system dialog.
-                        InPlaceTouchID(iconSize: 12) { icon, start in
+                        // Opening the palette over the locked vault asks for Touch ID straight away.
+                        InPlaceTouchID(iconSize: 12, autoStart: autoFocus ? focusRequest : 0, active: windowVisible) { icon, start in
                             Button(action: start) {
                                 HStack(spacing: 2) {
                                     icon
