@@ -1034,6 +1034,9 @@ private struct SSHRow: View {
 private struct LockedCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.windowVisible) private var windowVisible
+    /// Bumped each time the panel opens over the locked vault: Touch ID starts on its own then.
+    @State private var touchIDAutoStart = 0
     @State private var password = ""
     /// With a PIN set, the field asks for it; this switches to the master password instead.
     @State private var usePassword = false
@@ -1111,7 +1114,9 @@ private struct LockedCard: View {
                     // Keep AppModel's unlock target on the account this card shows (password / PIN / Touch ID share it).
                     if model.unlockTargetID != account.id { model.unlockTargetID = account.id }
                     focused = true
+                    if windowVisible { touchIDAutoStart += 1 }
                 }
+                .onChange(of: windowVisible) { _, visible in if visible { touchIDAutoStart += 1 } }
                 .onChange(of: account.id) { _, id in
                     model.unlockTargetID = id
                     password = ""
@@ -1168,7 +1173,7 @@ private struct LockedCard: View {
     /// running unlock (the status line has that spot then).
     private var touchIDButton: some View {
         // In place, as on the window's door: no separate system dialog.
-        InPlaceTouchID(iconSize: 15) { icon, start in
+        InPlaceTouchID(iconSize: 15, autoStart: touchIDAutoStart, active: windowVisible) { icon, start in
             Button(action: start) {
                 icon
                     .foregroundStyle(.secondary)

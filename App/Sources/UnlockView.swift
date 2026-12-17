@@ -511,9 +511,18 @@ private struct UnlockWindowReadinessProbe: NSViewRepresentable {
 struct InPlaceTouchID<Content: View>: View {
     @Environment(AppModel.self) private var model
     var iconSize: CGFloat = 15
+    /// Each change starts Touch ID on its own (the palette bumps it every time it opens over the locked vault).
+    /// The Mac password is never started this way: its system sheet would cover the field the user may type in.
+    var autoStart = 0
+    /// False while the panel is hidden: a running prompt is cancelled, nobody can see it.
+    var active = true
     @ViewBuilder let content: (_ icon: AnyView, _ start: @escaping () -> Void) -> Content
     @State private var context = LAContext()
     @State private var prompting = false
+    /// An auto start asked for while the panel was still hidden; it runs once the panel shows.
+    @State private var autoStartPending = false
+    /// `active` as of now, for the attempt that is already running (a captured `active` would be stale).
+    @State private var activeNow = true
 
     /// Touch ID prompts in place; the Mac password (or Apple Watch) needs the system's own sheet (upstream #301).
     private var inline: Bool { model.quickUnlock == .touchID }
@@ -522,6 +531,23 @@ struct InPlaceTouchID<Content: View>: View {
         content(AnyView(icon), start)
             // Gone with its panel: nothing left to show the prompt in.
             .onDisappear { if prompting { context.invalidate() } }
+            .onChange(of: autoStart) {
+                autoStartPending = true; startOnItsOwn()
+            }
+            .onAppear {
+                activeNow = active
+                if autoStart > 0 { autoStartPending = true; startOnItsOwn() }
+            }
+            .onChange(of: active) { _, isActive in
+                activeNow = isActive
+                if isActive { startOnItsOwn() } else if prompting { context.invalidate() }
+            }
+    }
+
+    private func startOnItsOwn() {
+        guard autoStartPending, inline, active, !prompting else { return }
+        autoStartPending = false
+        start()
     }
 
     private var icon: some View {
@@ -539,13 +565,18 @@ struct InPlaceTouchID<Content: View>: View {
             Task { await model.unlockWithTouchID(); prompting = false }
             return
         }
-        // A fresh context per attempt, bound to the embedded view before the policy is evaluated.
-        let fresh = LAContext()
-        context = fresh
         prompting = true
         Task {
-            try? await Task.sleep(for: .milliseconds(150))
-            await model.unlockWithTouchID(context: fresh)
+            // A panel that has only just come up may not take a prompt yet ("not interactive"): try again a few
+            // times while it stays up, each with a fresh context bound to the embedded view before it's evaluated.
+            for attempt in 0..<5 {
+                let fresh = LAContext()
+                context = fresh
+                try? await Task.sleep(for: .milliseconds(attempt == 0 ? 150 : 300))
+                guard activeNow else { break }
+                let result = await model.unlockWithTouchID(context: fresh)
+                guard result == .retryWhenInteractive, activeNow else { break }
+            }
             prompting = false
         }
     }
