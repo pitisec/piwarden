@@ -1177,8 +1177,8 @@ private struct LockedCard: View {
             }
             .buttonStyle(.hover)
             .disabled(model.isBusy)
-            .help(Text("Unlock with Touch ID"))
-            .accessibilityLabel(Text("Unlock with Touch ID"))
+            .help(Text("Unlock with \(model.quickUnlock.name)"))
+            .accessibilityLabel(Text("Unlock with \(model.quickUnlock.name)"))
         }
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
