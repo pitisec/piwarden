@@ -52492,6 +52492,116 @@
         }
       }
     },
+    "Use standard macOS lists": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρήση τυπικών λιστών macOS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar las listas estándar de macOS"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Używaj standardowych list macOS"
+          }
+        }
+      }
+    },
+    "Shows the item list and sidebar the way Mail and Finder do. They turn on by themselves while VoiceOver or Switch Control is running. Groups open with the standard arrow and some animations are simpler.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εμφανίζει τη λίστα στοιχείων και την πλαϊνή στήλη όπως το Mail και το Finder. Ενεργοποιούνται αυτόματα όσο εκτελείται το VoiceOver ή ο Έλεγχος διακόπτη. Οι ομάδες ανοίγουν με το τυπικό βέλος και ορισμένα εφέ κίνησης είναι απλούστερα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la lista de elementos y la barra lateral como Mail y el Finder. Se activa solo mientras VoiceOver o el Control por botón estén en marcha. Los grupos se abren con la flecha estándar y algunas animaciones son más sencillas."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuje listę elementów i pasek boczny tak jak Mail i Finder. Włącza się samo, gdy działa VoiceOver lub Sterowanie przełącznikami. Grupy otwierają się standardową strzałką, a niektóre animacje są prostsze."
+          }
+        }
+      }
+    },
+    "Months": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μήνες"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meses"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesiące"
+          }
+        }
+      }
+    },
+    "Archive %lld Items": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αρχειοθέτηση στοιχείων (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivar %lld elementos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiwizuj elementy (%lld)"
+          }
+        }
+      }
+    },
+    "Move %lld Items to Trash…": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μεταφορά στοιχείων (%lld) στον κάδο…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover %lld elementos a la papelera…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przenieś elementy (%lld) do kosza…"
+          }
+        }
+      }
+    },
     "Use %@ to unlock": {
       "localizations": {
         "es": {
