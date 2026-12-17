@@ -2432,6 +2432,28 @@
           }
         }
       }
+    },
+    "Mac Password": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña del Mac"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasło Maca"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κωδικός πρόσβασης Mac"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

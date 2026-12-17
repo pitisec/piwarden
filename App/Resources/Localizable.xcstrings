@@ -10444,28 +10444,6 @@
       },
       "extractionState": "stale"
     },
-    "Couldn't turn on Touch ID": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo activar Touch ID"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie udało się włączyć Touch ID"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δεν ήταν δυνατή η ενεργοποίηση του Touch ID"
-          }
-        }
-      }
-    },
     "Country": {
       "localizations": {
         "es": {
@@ -13585,28 +13563,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Συμπλήρωση στο %@"
-          }
-        }
-      }
-    },
-    "Fill passwords and verification codes in Safari, Chrome and apps. Turn on Triwarden in System Settings › General › AutoFill & Passwords.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rellene contraseñas y códigos de verificación en Safari, Chrome y las apps. Active Triwarden en Ajustes del Sistema › General › Autorrelleno y contraseñas."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wypełniaj hasła i kody jednorazowe w Safari, Chrome i aplikacjach. Włącz Triwarden w Ustawieniach systemowych › Ogólne › Autouzupełnianie i hasła."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Συμπλήρωση κωδικών πρόσβασης και κωδικών επαλήθευσης στο Safari, στο Chrome και σε εφαρμογές. Ενεργοποιήστε το Triwarden στις Ρυθμίσεις συστήματος › Γενικά › Αυτόματη συμπλήρωση και κωδικοί."
           }
         }
       }
@@ -27627,28 +27583,6 @@
         }
       }
     },
-    "Touch ID to unlock": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID para desbloquear"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odblokuj przez Touch ID"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID για ξεκλείδωμα"
-          }
-        }
-      }
-    },
     "Trash": {
       "localizations": {
         "es": {
@@ -27778,28 +27712,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Δοκιμή ξανά"
-          }
-        }
-      }
-    },
-    "Try Touch ID again": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intentar Touch ID de nuevo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spróbuj ponownie Touch ID"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δοκιμή Touch ID ξανά"
           }
         }
       }
@@ -28665,28 +28577,6 @@
         }
       }
     },
-    "Unlock with Touch ID": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear con Touch ID"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odblokuj przez Touch ID"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ξεκλείδωμα με Touch ID"
-          }
-        }
-      }
-    },
     "unlock your vault": {
       "localizations": {
         "es": {
@@ -29132,28 +29022,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Χρήση PIN"
-          }
-        }
-      }
-    },
-    "Use Touch ID": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar Touch ID"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Użyj Touch ID"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Χρήση Touch ID"
           }
         }
       }
@@ -52620,6 +52488,226 @@
           "stringUnit": {
             "state": "translated",
             "value": "Δεν ήταν δυνατή η αποκρυπτογράφηση δεδομένων από τον διακομιστή (%@)."
+          }
+        }
+      }
+    },
+    "Use %@ to unlock": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ para desbloquear"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj przez %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ξεκλείδωμα με %@"
+          }
+        }
+      }
+    },
+    "Try %@ again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar %@ de nuevo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj ponownie %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δοκιμή %@ ξανά"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρήση %@"
+          }
+        }
+      }
+    },
+    "Couldn't turn on %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo activar %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się włączyć %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν ήταν δυνατή η ενεργοποίηση του %@"
+          }
+        }
+      }
+    },
+    "Unlock with %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear con %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj przez %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ξεκλείδωμα με %@"
+          }
+        }
+      }
+    },
+    "Mac Password": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña del Mac"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasło Maca"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κωδικός πρόσβασης Mac"
+          }
+        }
+      }
+    },
+    "Your Mac login password or a paired Apple Watch opens it instead of the master password. Anyone who knows this Mac's password can open this vault.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La contraseña de inicio de sesión del Mac o un Apple Watch enlazado lo abre en lugar de la contraseña maestra. Cualquiera que conozca la contraseña de este Mac puede abrir esta caja fuerte."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera go hasło logowania do Maca lub sparowany Apple Watch zamiast hasła głównego. Każdy, kto zna hasło tego Maca, może otworzyć ten sejf."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίγει με τον κωδικό σύνδεσης του Mac ή με ένα συζευγμένο Apple Watch αντί για τον κύριο κωδικό πρόσβασης. Όποιος γνωρίζει τον κωδικό αυτού του Mac μπορεί να ανοίξει αυτή την κρύπτη."
+          }
+        }
+      }
+    },
+    "Don't ask again while Triwarden is unlocked": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No volver a preguntar mientras Triwarden esté desbloqueado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie pytaj ponownie, gdy Triwarden jest odblokowany"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Να μην ερωτάται ξανά όσο το Triwarden είναι ξεκλείδωτο"
+          }
+        }
+      }
+    },
+    "Passwords, codes and passkeys fill straight away while the account is open here. Once it locks — after inactivity, on sleep or when you quit — AutoFill asks again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las contraseñas, los códigos y las claves de acceso se rellenan al instante mientras la cuenta esté abierta aquí. Cuando se bloquee (por inactividad, al dormir o al salir), el autorrelleno volverá a preguntar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasła, kody i klucze dostępu są wypełniane od razu, dopóki konto jest tu otwarte. Gdy się zablokuje — po bezczynności, uśpieniu lub zamknięciu aplikacji — autouzupełnianie znów zapyta."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι κωδικοί πρόσβασης, οι κωδικοί και τα κλειδιά πρόσβασης συμπληρώνονται αμέσως όσο ο λογαριασμός είναι ανοιχτός εδώ. Μόλις κλειδώσει — μετά από αδράνεια, στην αναστολή λειτουργίας ή όταν κλείσετε την εφαρμογή — η Αυτόματη συμπλήρωση ρωτά ξανά."
+          }
+        }
+      }
+    },
+    "Fill passwords, verification codes and passkeys in Safari, Chrome and apps. Turn on Triwarden in System Settings › General › AutoFill & Passwords.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellene contraseñas, códigos de verificación y claves de acceso en Safari, Chrome y las apps. Active Triwarden en Ajustes del Sistema › General › Autorrelleno y contraseñas."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypełniaj hasła, kody jednorazowe i klucze dostępu w Safari, Chrome i aplikacjach. Włącz Triwarden w Ustawieniach systemowych › Ogólne › Autouzupełnianie i hasła."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συμπλήρωση κωδικών πρόσβασης, κωδικών επαλήθευσης και κλειδιών πρόσβασης στο Safari, στο Chrome και σε εφαρμογές. Ενεργοποιήστε το Triwarden στις Ρυθμίσεις συστήματος › Γενικά › Αυτόματη συμπλήρωση και κωδικοί."
           }
         }
       }

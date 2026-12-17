@@ -1367,7 +1367,7 @@ private struct PaletteUnlock: View {
                             Button(action: start) {
                                 HStack(spacing: 2) {
                                     icon
-                                    Text("Touch ID")
+                                    Text(model.quickUnlock.name)
                                 }
                                 .font(.system(size: 12, weight: .medium))
                                 .padding(.leading, 5).padding(.trailing, 10).frame(height: 28)
@@ -1375,7 +1375,7 @@ private struct PaletteUnlock: View {
                                 .contentShape(.capsule)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(Text("Unlock with Touch ID"))
+                            .accessibilityLabel(Text("Unlock with \(model.quickUnlock.name)"))
                         }
                     }
                 }
