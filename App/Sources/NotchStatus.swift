@@ -640,9 +640,12 @@ final class NotchStatusController {
         }
     }
 
-    func markBusy(_ id: UUID) {
-        if state.request?.id == id { state.request?.busy = true }
+    func markBusy(_ id: UUID, _ busy: Bool = true) {
+        if state.request?.id == id { state.request?.busy = busy }
     }
+
+    /// The request on show, if any.
+    var requestID: UUID? { state.request?.id }
 
     func clearRequest(_ kind: NotchRequest.Kind) {
         guard state.request?.kind == kind else { return }
