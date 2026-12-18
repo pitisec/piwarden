@@ -1408,6 +1408,94 @@
           }
         }
       }
+    },
+    "Downloads and Desktop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrane i Biurko"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargas y Escritorio"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψεις και Γραφείο εργασίας"
+          }
+        }
+      }
+    },
+    "Open Downloads or Desktop by typing its name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwieraj Pobrane lub Biurko, wpisując nazwę"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Descargas o Escritorio escribiendo su nombre"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίξτε τις Λήψεις ή το Γραφείο εργασίας πληκτρολογώντας το όνομά τους"
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobrane"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargas"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψεις"
+          }
+        }
+      }
+    },
+    "Desktop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biurko"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritorio"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γραφείο εργασίας"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
