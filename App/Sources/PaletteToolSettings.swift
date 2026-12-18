@@ -10,7 +10,7 @@ enum PaletteToolSettings {
     static let disabledKey = "paletteToolsDisabled"
 
     /// Every tool, in the order Settings lists them.
-    static let all: [any PaletteTool] = [CalculatorTool(access: PasteboardTextAccess()), SubnetTool(access: PasteboardTextAccess()),
+    static let all: [any PaletteTool] = [FoldersTool(opener: WorkspaceAppOpener()), CalculatorTool(access: PasteboardTextAccess()), SubnetTool(access: PasteboardTextAccess()),
                                           ColorTool(panel: SystemColorPanel(), access: PasteboardTextAccess()),
                                           MocksTool(access: PasteboardTextAccess()), currency, apps, files, ConverterTool(access: PasteboardTextAccess())]
 
