@@ -52931,6 +52931,144 @@
           }
         }
       }
+    },
+    "Up and Down Arrow choose a result. Return opens it, Right Arrow lists what you can do with it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las flechas arriba y abajo eligen un resultado. Retorno lo abre y la flecha derecha muestra lo que puedes hacer con él."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strzałki w górę i w dół wybierają wynik. Return go otwiera, strzałka w prawo pokazuje, co można z nim zrobić."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα βέλη πάνω και κάτω επιλέγουν ένα αποτέλεσμα. Το Return το ανοίγει, το δεξί βέλος δείχνει τι μπορείτε να κάνετε με αυτό."
+          }
+        }
+      }
+    },
+    "Highlights this result for Return and the copy keys.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecciona este resultado para Retorno y los atajos de copia."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaznacza ten wynik dla Return i skrótów kopiowania."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επισημαίνει αυτό το αποτέλεσμα για το Return και τα πλήκτρα αντιγραφής."
+          }
+        }
+      }
+    },
+    "Results": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultados"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyniki"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποτελέσματα"
+          }
+        }
+      }
+    },
+    "Actions for %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones de %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czynności dla %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ενέργειες για %@"
+          }
+        }
+      }
+    },
+    "New password, %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva contraseña, %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe hasło, %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Νέος κωδικός πρόσβασης, %@"
+          }
+        }
+      }
+    },
+    "%@, %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld of %3$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld de %3$lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld z %3$lld"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld από %3$lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
