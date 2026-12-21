@@ -1566,11 +1566,20 @@ final class AppModel {
         let id = SavedAccount.makeID(serverKind: serverKind.rawValue, serverURL: serverURL, email: email, customURLs: custom)
         let account = SavedAccount(id: id, email: email, serverKind: serverKind.rawValue, serverURL: serverURL,
                                    kdf: kdf, protectedUserKey: protectedUserKey, customURLs: custom)
-        AccountStore.save(account)
+        // Verify the first V2 sync before saving any credentials or sharing the session with AutoFill.
+        let session = makeAccountSession(account, key: userKey, client: client)
+        do {
+            if userKey.isV2 { try await session.refresh() }
+            try AccountStore.saveForLogin(account)
+        } catch {
+            session.close()
+            self.client = nil
+            throw error
+        }
         AccountStore.setRefreshToken(refreshToken, id)
-        let session = open(account, key: userKey, client: client)
+        publish(session)
         self.client = nil
-        try await session.refresh()
+        if !userKey.isV2 { try await session.refresh() }
         addingAccount = false
         enterVault()
     }
@@ -1650,11 +1659,20 @@ final class AppModel {
 
     @discardableResult
     private func open(_ account: SavedAccount, key: SymmetricKeyPair, client: VaultClient? = nil) -> AccountSession {
-        if let existing = session(for: account.id) { existing.close() }
-        sessions.removeAll { $0.id == account.id }
-        let session = AccountSession(account: account, userKey: key, client: client,
-                                     makeClient: { [weak self] env in self?.makeClient(env) ?? VaultClient(environment: env, deviceIdentifier: "") },
-                                     makeSession: { [weak self] in self?.makeSession() ?? .shared })
+        let session = makeAccountSession(account, key: key, client: client)
+        publish(session)
+        return session
+    }
+
+    private func makeAccountSession(_ account: SavedAccount, key: SymmetricKeyPair, client: VaultClient?) -> AccountSession {
+        AccountSession(account: account, userKey: key, client: client,
+                       makeClient: { [weak self] env in self?.makeClient(env) ?? VaultClient(environment: env, deviceIdentifier: "") },
+                       makeSession: { [weak self] in self?.makeSession() ?? .shared })
+    }
+
+    private func publish(_ session: AccountSession) {
+        if let existing = self.session(for: session.id) { existing.close() }
+        sessions.removeAll { $0.id == session.id }
         session.onChange = { [weak self] in self?.rebuild() }
         sessions.append(session)
         sessions.sort { a, b in
@@ -1663,7 +1681,6 @@ final class AppModel {
         refreshAccounts()
         rebuild()
         syncAutoFillSessions()
-        return session
     }
 
     /// Offline unlock of one account (the unlock screen's target, or `accountId`).

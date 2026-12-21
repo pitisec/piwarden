@@ -52821,6 +52821,72 @@
           }
         }
       }
+    },
+    "Triwarden couldn’t verify this account’s encryption keys. Try signing in again or use the Bitwarden web vault.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Triwarden δεν μπόρεσε να επαληθεύσει τα κλειδιά κρυπτογράφησης αυτού του λογαριασμού. Συνδεθείτε ξανά ή χρησιμοποιήστε το web vault του Bitwarden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden no pudo verificar las claves de cifrado de esta cuenta. Vuelve a iniciar sesión o usa la caja fuerte web de Bitwarden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden nie może zweryfikować kluczy szyfrowania tego konta. Zaloguj się ponownie albo użyj sejfu internetowego Bitwarden."
+          }
+        }
+      }
+    },
+    "This account uses newer encryption. Update Triwarden or use the Bitwarden web vault.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτός ο λογαριασμός χρησιμοποιεί νεότερη κρυπτογράφηση. Ενημερώστε το Triwarden ή χρησιμοποιήστε το web vault του Bitwarden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta usa un cifrado más reciente. Actualiza Triwarden o usa la caja fuerte web de Bitwarden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To konto używa nowszego szyfrowania. Zaktualizuj Triwarden albo użyj sejfu internetowego Bitwarden."
+          }
+        }
+      }
+    },
+    "Triwarden couldn’t save this account on your Mac. Check available disk space and file permissions, then sign in again.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Triwarden δεν μπόρεσε να αποθηκεύσει αυτόν τον λογαριασμό στο Mac σας. Ελέγξτε τον διαθέσιμο χώρο στον δίσκο και τα δικαιώματα αρχείων και συνδεθείτε ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden no pudo guardar esta cuenta en tu Mac. Comprueba el espacio disponible y los permisos de archivos, y vuelve a iniciar sesión."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triwarden nie może zapisać tego konta na tym Macu. Sprawdź wolne miejsce na dysku i uprawnienia plików, a potem zaloguj się ponownie."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
