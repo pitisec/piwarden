@@ -490,8 +490,16 @@ struct CommandPalette: View {
 
     private var entries: [Entry] { sections.flatMap(\.entries) }
 
+    private var highlightedEntry: Entry? {
+        let list = entries
+        return list.indices.contains(index) ? list[index] : nil
+    }
+
     /// The palette itself: field, results, hints.
     private var card: some View {
+        // Rows, keyboard hints and scrolling must describe the same ranked results.
+        let groups = sections
+        let flat = groups.flatMap(\.entries)
         let dark = scheme == .dark
         return VStack(spacing: 0) {
             searchBar
@@ -508,10 +516,10 @@ struct CommandPalette: View {
                 ToolNotes(notes: notes)
                 paletteDivider
             }
-            results(self.sections)
+            results(groups, flat: flat)
                 .modifier(PanelDrag())
             paletteDivider
-            footer
+            footer(flat)
                 .padding(.horizontal, 18).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(PanelDrag())
@@ -560,11 +568,12 @@ struct CommandPalette: View {
             // VoiceOver reads the field first; then, without cutting it off, the result Return would run.
             if model.quickSearchNonce > 0 { announceSoon(after: .milliseconds(700), priority: .low) }
         }
-        .onChange(of: model.quickSearchDismissNonce) {
+        .onChange(of: model.quickSearchDismissNonce) { _, dismissed in
+            guard dismissed == model.quickSearchNonce else { return }
             focused = false
             for tool in toolRegistry.tools { tool.sessionDidEnd() }
             pendingAnnouncement?.cancel(); pendingAnnouncement = nil
-            withAnimation(.easeIn(duration: 0.1)) { appeared = false }
+            appeared = false
         }
         .onChange(of: query) {
             index = 0
@@ -583,7 +592,6 @@ struct CommandPalette: View {
                 FileSearchAccess.markAsked()
                 close()
                 Task { @MainActor in
-                    await model.paletteClosed()
                     FileSearchAccess.ask(for: FileSearchAccess.folders.first { !FileSearchAccess.hasAccess($0) })
                     model.openPaletteTools()
                 }
@@ -684,29 +692,27 @@ struct CommandPalette: View {
     /// The results scroll once they're taller than this (an identity's actions, a long command list).
     private static let resultsMaxHeight: CGFloat = 430
 
-    private func results(_ sections: [Section]) -> some View {
+    private func results(_ sections: [Section], flat: [Entry]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                resultRows(sections)
+                resultRows(sections, flat: flat)
             }
             .thinScroller()
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: Self.resultsMaxHeight)
             .fixedSize(horizontal: false, vertical: true) // as tall as the rows, up to the limit
             .onChange(of: index) { _, i in
-                let flat = sections.flatMap(\.entries)
                 if flat.indices.contains(i) { proxy.scrollTo(flat[i].id) }
             }
         }
     }
 
-    private func resultRows(_ sections: [Section]) -> some View {
+    private func resultRows(_ sections: [Section], flat: [Entry]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if showsUnlockRow {
                 // Esc in the password field closes the palette, like everywhere else (Tools open only with their shortcut).
                 PaletteUnlock(focusRequest: unlockFocusRequest) { false }
             }
-            let flat = sections.flatMap(\.entries)
             ForEach(Array(flat.enumerated()), id: \.element.id) { i, entry in
                 header(at: i, in: sections)
                 Group {
@@ -725,8 +731,8 @@ struct CommandPalette: View {
                 }
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 4)
-                .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : .easeIn(duration: 0.08),
-                           value: appeared) // staggered in, all together out
+                .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : nil,
+                           value: appeared)
                 .contentShape(.rect)
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
@@ -785,14 +791,14 @@ struct CommandPalette: View {
     }
 
     /// What the keys do for the highlighted entry (the rows stay clean); after a copy, what was copied.
-    @ViewBuilder private var footer: some View {
+    private func footer(_ entries: [Entry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if let flash {
                 Label { Text(verbatim: flash) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                     .font(.system(size: 12, weight: .medium))
                     .transition(.opacity)
             } else {
-                selectionHints
+                selectionHints(entries)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -802,7 +808,7 @@ struct CommandPalette: View {
         .animation(Motion.animation(.spring(duration: 0.34, bounce: 0.12)), value: actionsFor?.id)
     }
 
-    @ViewBuilder private var selectionHints: some View {
+    @ViewBuilder private func selectionHints(_ entries: [Entry]) -> some View {
         let current = entries.indices.contains(index) ? entries[index] : nil
         switch current {
         case .item(let item)?:
@@ -983,7 +989,7 @@ struct CommandPalette: View {
 
     /// → / Tab on an item: its actions. False when the highlighted entry isn't an item.
     private func openActions() -> Bool {
-        guard actionsFor == nil, entries.indices.contains(index), case .item(let item) = entries[index] else { return false }
+        guard actionsFor == nil, case .item(let item)? = highlightedEntry else { return false }
         withAnimation(.snappy(duration: 0.2)) { actionsFor = item }
         index = 0
         announceHighlighted(lead: String(localized: "Actions for \(item.name)"))
@@ -1042,9 +1048,10 @@ struct CommandPalette: View {
     private func announceSoon(after delay: Duration = .milliseconds(450), priority: NSAccessibilityPriorityLevel = .medium) {
         pendingAnnouncement?.cancel(); pendingAnnouncement = nil
         guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        let opening = model.quickSearchNonce
         pendingAnnouncement = Task { @MainActor in
             try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, model.quickSearchNonce == opening, model.quickSearchDismissNonce != opening else { return }
             announceHighlighted(priority: priority)
         }
     }
@@ -1105,7 +1112,7 @@ struct CommandPalette: View {
         // An item's actions are open: they are all about that item, whichever row is highlighted.
         let item: VaultItem
         if let actionsFor { item = actionsFor }
-        else if entries.indices.contains(index), case .item(let highlighted) = entries[index] { item = highlighted }
+        else if case .item(let highlighted)? = highlightedEntry { item = highlighted }
         else { return }
         switch target {
         case .username:
@@ -1127,8 +1134,8 @@ struct CommandPalette: View {
     }
 
     private func run(_ modifiers: SwiftUI.EventModifiers) {
-        guard entries.indices.contains(index) else { return }
-        switch entries[index] {
+        guard let highlightedEntry else { return }
+        switch highlightedEntry {
         case .command(let command):
             // An item's action decides itself when to close (a copy lingers a moment to say so).
             if actionsFor == nil, !command.keepsOpen { close() }
@@ -1172,7 +1179,7 @@ struct CommandPalette: View {
             }
             // As everywhere in the palette: ⌃ the username, ⌥ the password, ⌘ the code.
             if modifiers.contains(.shift), let url = item.websiteURL {
-                finish(item, flash: nil) { NSWorkspace.shared.open(url) }
+                finish(item) { NSWorkspace.shared.open(url) }
             } else if modifiers.contains(.control), item.kind == .login, let username = item.username, !username.isEmpty {
                 let label = String(localized: "Username")
                 finish(item, flash: String(localized: "\(label) copied")) { model.copy(username, label: label) }
@@ -1181,22 +1188,27 @@ struct CommandPalette: View {
             } else if modifiers.contains(.command), let totp = item.totp {
                 finish(item, flash: String(localized: "Code copied")) { model.copy(totp.code(), label: String(localized: "Code")) }
             } else {
-                finish(item, flash: nil) { model.showItem(item.id) }
+                finish(item) { model.showItem(item.id) }
             }
         }
     }
 
     /// Runs an item's action, then closes; a copy says so in the footer for a moment first. An item that asks for the
-    /// master password first closes at once (the question comes up in the window).
-    private func finish(_ item: VaultItem?, flash label: String?, _ work: @escaping () -> Void) {
+    /// master password first closes at once (the question comes up in the window). Without a copy, the palette closes
+    /// before the action, so the keyboard is back where it was.
+    private func finish(_ item: VaultItem?, flash label: String? = nil, _ work: @escaping () -> Void) {
         if let item { PaletteRecents.note(item.id) }
         if let item, !model.isRepromptPassed(item) {
             close()
             model.guarded(item, work)
             return
         }
+        guard let label else {
+            close()
+            work()
+            return
+        }
         work()
-        guard let label else { close(); return }
         flashThenClose(label)
     }
 
@@ -1273,7 +1285,7 @@ struct CommandPalette: View {
         }
         if let url = item.websiteURL {
             list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
-                finish(item, flash: nil) { NSWorkspace.shared.open(url) }
+                finish(item) { NSWorkspace.shared.open(url) }
             })
             list.append(PaletteCommand(id: "copy-site", title: String(localized: "Copy Website"), symbol: "link") {
                 PaletteRecents.note(item.id)
@@ -1287,7 +1299,7 @@ struct CommandPalette: View {
             })
         }
         list.append(PaletteCommand(id: "show", title: String(localized: "Open in Vault"), symbol: "macwindow", shortcut: context == nil ? "↵" : nil) {
-            finish(item, flash: nil) { model.showItem(item.id) }
+            finish(item) { model.showItem(item.id) }
         })
         guard item.isSupported else { return list }
         list.append(PaletteCommand(id: "edit", title: String(localized: "Edit"), symbol: "pencil") {
@@ -1534,7 +1546,9 @@ private struct PaletteUnlock: View {
             .onChange(of: focusRequest) { Task { @MainActor in takeFocus() } }
             .onAppear { if autoFocus, focusRequest > 0, windowVisible { Task { @MainActor in takeFocus() } } }
             // Let go on close, so the next opening's request lands as a change.
-            .onChange(of: model.quickSearchDismissNonce) { focused = false }
+            .onChange(of: model.quickSearchDismissNonce) { _, dismissed in
+                if dismissed == model.quickSearchNonce { focused = false }
+            }
             .onChange(of: model.errorMessage) { _, message in
                 guard message != nil else { return }
                 password = ""
