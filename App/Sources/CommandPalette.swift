@@ -895,6 +895,7 @@ struct CommandPalette: View {
     }
 
     private func primaryHint(_ item: VaultItem) -> PaletteHint {
+        if serverURL(item) != nil { return PaletteHint(keys: "↵", label: "Connect with SSH") }
         if let context, item.kind == .login { return PaletteHint(keys: "↵", label: "Type into \(context.app)", submits: true) }
         return PaletteHint(keys: "↵", label: "Open")
     }
@@ -1180,6 +1181,11 @@ struct CommandPalette: View {
                 finish(nil, flash: String(localized: "Password copied")) { model.copy(value, label: String(localized: "Password")) }
             }
         case .item(let item):
+            // A server: ↵ connects to it. The other keys keep typing or copying its parts.
+            if modifiers.isEmpty, let url = serverURL(item) {
+                finish(item) { NSWorkspace.shared.open(url) }
+                return
+            }
             // Called from another app: type into it, like KeePass's auto-type (↵ both, ⌃↵ username, ⌥↵ password,
             // ⌘↵ code; ⇧ also presses Return). Without Accessibility yet, the password is copied instead.
             if let context, item.kind == .login, item.username != nil || item.password != nil || item.totp != nil {
@@ -1200,6 +1206,12 @@ struct CommandPalette: View {
                 finish(item) { model.showItem(item.id) }
             }
         }
+    }
+
+    /// The server ↵ connects to. Not over a browser: the login may have a page there to sign in to.
+    private func serverURL(_ item: VaultItem) -> URL? {
+        guard item.kind == .login, context?.isBrowser != true else { return nil }
+        return item.sshURL
     }
 
     /// Runs an item's action, then closes; a copy says so in the footer for a moment first. An item that asks for the
@@ -1267,8 +1279,14 @@ struct CommandPalette: View {
                 finish(item, flash: String(localized: "\(label) copied")) { model.copy(value(), label: label) }
             })
         }
+        let connects = serverURL(item) != nil
+        if item.kind == .login, let ssh = item.sshURL {
+            list.append(PaletteCommand(id: "ssh", title: String(localized: "Connect with SSH"), symbol: "terminal", shortcut: connects ? "↵" : nil) {
+                finish(item) { NSWorkspace.shared.open(ssh) }
+            })
+        }
         if let context, item.kind == .login, item.username != nil || item.password != nil {
-            list.append(PaletteCommand(id: "fill", title: String(localized: "Fill into \(context.app)"), symbol: "keyboard", shortcut: "↵") {
+            list.append(PaletteCommand(id: "fill", title: String(localized: "Fill into \(context.app)"), symbol: "keyboard", shortcut: connects ? nil : "↵") {
                 fill(item, into: context, [])
             })
             list.append(PaletteCommand(id: "fill-submit", title: String(localized: "Fill and Submit"), symbol: "return", shortcut: "⇧↵") {
@@ -1293,9 +1311,11 @@ struct CommandPalette: View {
             copy("notes", String(localized: "Copy Notes"), "note.text", shortcut: "⌃⌘N", label: String(localized: "Notes")) { notes }
         }
         if let url = item.websiteURL {
-            list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
-                finish(item) { NSWorkspace.shared.open(url) }
-            })
+            if item.sshURL == nil {
+                list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
+                    finish(item) { NSWorkspace.shared.open(url) }
+                })
+            }
             list.append(PaletteCommand(id: "copy-site", title: String(localized: "Copy Website"), symbol: "link") {
                 PaletteRecents.note(item.id)
                 model.copyPlain(url.absoluteString)
@@ -1307,7 +1327,7 @@ struct CommandPalette: View {
                 PaletteRecents.note(item.id); close(); model.showLargeType(item)
             })
         }
-        list.append(PaletteCommand(id: "show", title: String(localized: "Open in Vault"), symbol: "macwindow", shortcut: context == nil ? "↵" : nil) {
+        list.append(PaletteCommand(id: "show", title: String(localized: "Open in Vault"), symbol: "macwindow", shortcut: context == nil && !connects ? "↵" : nil) {
             finish(item) { model.showItem(item.id) }
         })
         guard item.isSupported else { return list }
