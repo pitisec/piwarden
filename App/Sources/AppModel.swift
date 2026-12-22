@@ -843,7 +843,7 @@ final class AppModel {
     func refreshHelpScrim() {
         let on = (shortcutsWindow?.isShown == true) || (helpWindow?.isShown == true)
         guard helpScrim != on else { return }
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if Motion.isReduced {
             helpScrim = on
         } else {
             withAnimation(.easeOut(duration: 0.22)) { helpScrim = on }

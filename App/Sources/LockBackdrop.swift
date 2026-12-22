@@ -5,8 +5,21 @@ import SwiftUI
 /// wash so the field reads on any wallpaper. Nothing of the vault shows through: its contents are cleared on lock.
 struct LockBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
 
     var body: some View {
+        if reduceTransparency {
+            (scheme == .dark ? Color(red: 0.10, green: 0.105, blue: 0.125) : Color(red: 0.955, green: 0.957, blue: 0.972))
+                .contentShape(.rect)
+                .gesture(WindowDragGesture())
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        } else {
+            transparent
+        }
+    }
+
+    private var transparent: some View {
         ZStack {
             BehindWindowBlur()
             // The wash takes the clicks the controls on top don't, so none reach the vault underneath, and drags the

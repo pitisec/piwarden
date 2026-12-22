@@ -309,6 +309,8 @@ private struct GeneralSettings: View {
     @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @State private var selectedAppearance = AppearanceSetting.current
     @AppStorage(Pref.backdrop) private var backdrop = BackdropTheme.pastel
+    @AppStorage(Pref.reduceMotion) private var reduceMotion = false
+    @AppStorage(Pref.reduceTransparency) private var reduceTransparency = false
     @State private var autoFillOn: Bool?
     @State private var autoFillFollowsApp = AccountStore.autoFillFollowsApp
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -354,6 +356,18 @@ private struct GeneralSettings: View {
                             BackdropSwatch(theme: theme, selected: backdrop == theme) { backdrop = theme }
                         }
                     }
+                    // Solid backgrounds have no glows to colour.
+                    .disabled(reduceTransparency)
+                }
+                Toggle(isOn: $reduceMotion) {
+                    Text("Reduce motion")
+                    Text("Turns off animations across Triwarden, including sync spinning and transitions, to lower CPU and battery usage.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle(isOn: $reduceTransparency) {
+                    Text("Reduce transparency")
+                    Text("Replaces window blur, translucent panels and gradient glows with solid backgrounds to lower GPU and CPU usage.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Toggle("Open at login", isOn: $launchAtLogin)

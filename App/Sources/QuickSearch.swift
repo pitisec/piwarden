@@ -302,6 +302,7 @@ final class QuickSearchController {
         let hosting = NSHostingView(rootView: CommandPalette(close: { [weak self] in self?.close() },
             sizeChanged: { [weak self] size in self?.resizePanel(to: size) })
             .environment(model)
+            .modifier(ReducedMotionPolicy())
             .modifier(LiveAppearance())
             .tracksWindowVisibility()) // the palette stays built while it's hidden, its highlighted row too
         // The controller sizes the panel (resizePanel). Left to its default, the hosting view also sets the window's
@@ -338,7 +339,7 @@ final class QuickSearchController {
         }
         // The first measurement just replaces the placeholder. Later changes ease in both directions.
         if opening != nil { placedAnchor = NSPoint(x: rect.midX, y: rect.maxY) }
-        let ease = panel.isVisible && !firstFit && opening == nil && Motion.plays && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let ease = panel.isVisible && !firstFit && opening == nil && Motion.plays && !Motion.isReduced
         if ease {
             easeFrame(of: panel, to: rect)
         } else {

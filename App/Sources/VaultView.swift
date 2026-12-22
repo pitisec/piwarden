@@ -47,7 +47,7 @@ struct VaultView: View {
     /// Search text to start with (snapshots).
     var initialQuery = ""
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var section: SidebarSelection = .section(.all)
     @AppStorage("itemSort") private var sortRaw = ItemSort.title.rawValue
@@ -1048,7 +1048,7 @@ struct FloatingChrome: ViewModifier {
         content
             .background {
                 Capsule().fill(dark ? Color.white.opacity(0.08) : Color.white.opacity(0.7))
-                    .background(.regularMaterial, in: .capsule)
+                    .adaptiveMaterial(.regularMaterial, in: .capsule)
                     .shadow(color: .black.opacity(dark ? 0.35 : 0.12), radius: 10, y: 3)
             }
             .overlay {
@@ -1062,6 +1062,7 @@ struct FloatingChrome: ViewModifier {
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
 private struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.reduceMotion) private var reduceMotion
     let action: () -> Void
     @State private var asked = false
     @State private var done = false
@@ -1073,7 +1074,7 @@ private struct SyncFooterButton: View {
         } label: {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
                 .font(.system(size: 13, weight: done ? .semibold : .medium))
-                .symbolEffect(.rotate, isActive: model.isSyncing)
+                .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 30, height: 26)
                 .contentShape(.rect)
@@ -1683,7 +1684,7 @@ private struct SSHRequestsButton: View {
 /// The request list for the header bell: the waiting signature, other notices, trusts, and the recent log.
 private struct SSHRequestsPopover: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var emergency: [EmergencyNotice]
     var close: () -> Void
     var reloadEmergency: () async -> Void
@@ -2014,7 +2015,7 @@ private struct BellSectionHeader: View {
 
 /// One interaction for both pointer drags and trackpad scrolls inside the notification popover.
 private struct SwipeDismissRow<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var dismiss: () -> Void
     @ViewBuilder var content: () -> Content
     @State private var restingOffset: CGFloat = 0
@@ -4367,7 +4368,7 @@ struct ToastView: View {
 /// counting down. Clicking clears it now.
 private struct ClipboardCountdown: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.windowVisible) private var windowVisible
     @State private var hovering = false
     @State private var labelWidth: CGFloat = 0
@@ -4658,7 +4659,7 @@ struct HeaderChrome: ViewModifier {
                     shape.fill(fill)
                 } else {
                     shape.fill(fill)
-                        .background(.ultraThinMaterial, in: shape)
+                        .adaptiveMaterial(.ultraThinMaterial, in: shape)
                         .shadow(color: .black.opacity(hovering ? 0.06 : 0.03), radius: 3, y: 1)
                 }
             }
@@ -4844,7 +4845,7 @@ private struct VaultPickerRow: View {
     var only: (() -> Void)?
     let action: () -> Void
     @State private var hovering = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {

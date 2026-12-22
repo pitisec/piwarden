@@ -16,6 +16,10 @@ enum PaletteSettings {
             // General
             Entry(id: "appearance", title: String(localized: "Appearance"), pane: .general,
                   keywords: ["theme", "dark mode", "light mode"]),
+            Entry(id: "reduce-motion", title: String(localized: "Reduce motion"), pane: .general,
+                  keywords: ["animation", "cpu", "battery", "performance", "spinner"]),
+            Entry(id: "reduce-transparency", title: String(localized: "Reduce transparency"), pane: .general,
+                  keywords: ["blur", "glass", "solid", "opaque", "gpu", "cpu", "performance"]),
             Entry(id: "open-at-login", title: String(localized: "Open at login"), pane: .general,
                   keywords: ["startup", "launch at login", "login items"]),
             Entry(id: "menu-bar", title: String(localized: "Show Triwarden in the menu bar"), pane: .general,

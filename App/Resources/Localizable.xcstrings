@@ -53069,6 +53069,94 @@
           }
         }
       }
+    },
+    "Reduce motion": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir movimiento"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogranicz ruch"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μείωση κίνησης"
+          }
+        }
+      }
+    },
+    "Reduce transparency": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir transparencia"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogranicz przezroczystość"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μείωση διαφάνειας"
+          }
+        }
+      }
+    },
+    "Turns off animations across Triwarden, including sync spinning and transitions, to lower CPU and battery usage.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva las animaciones en todo Triwarden, incluido el giro de la sincronización y las transiciones, para reducir el uso de CPU y batería."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłącza animacje w całym Triwardenie, w tym obracanie się ikony synchronizacji i przejścia, aby zmniejszyć użycie procesora i baterii."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Απενεργοποιεί τις κινούμενες εικόνες σε όλο το Triwarden, όπως το περιστρεφόμενο εικονίδιο συγχρονισμού και τις μεταβάσεις, για λιγότερη χρήση CPU και μπαταρίας."
+          }
+        }
+      }
+    },
+    "Replaces window blur, translucent panels and gradient glows with solid backgrounds to lower GPU and CPU usage.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sustituye el desenfoque de la ventana, los paneles translúcidos y los brillos degradados por fondos sólidos para reducir el uso de GPU y CPU."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastępuje rozmycie okna, półprzezroczyste panele i poświaty jednolitym tłem, aby zmniejszyć użycie karty graficznej i procesora."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντικαθιστά το θάμπωμα του παραθύρου, τα ημιδιαφανή πάνελ και τις λάμψεις με συμπαγή φόντα, για λιγότερη χρήση GPU και CPU."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
