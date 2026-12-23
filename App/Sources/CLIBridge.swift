@@ -202,6 +202,46 @@ final class CLIBridge {
     /// Save (or update) a waiting login, or put it away with Not Now. False when it couldn't be written.
     @discardableResult
     /// `accountID` sends a new login to another unlocked account than the one the prompt named.
+    /// A page's automatic passkey upgrade from the browser extension (Chrome, Brave, Edge, Firefox send conditional
+    /// create to their own password manager, never to macOS AutoFill). Nothing is shown: the passkey goes to the login
+    /// Triwarden filled on this site in the last few minutes, and only when exactly one login fits. Every other case
+    /// fails quietly, as the page expects.
+    private func addPasskey(_ request: CLIRequest, model: AppModel, peer: FramedSocketServer.Peer) async -> CLIResponse {
+        guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
+        guard model.isUnlocked else { return .failure(Self.locked, code: Self.lockedCode) }
+        guard let host = request.url.flatMap(URL.init(string:))?.host()?.lowercased(),
+              let rpId = request.rpId?.lowercased(), BrowserPasskey.rpIdAllowed(rpId, host: host),
+              let userHandle = request.userHandle.flatMap({ Data(base64URL: $0) }), (1...64).contains(userHandle.count),
+              let hash = request.clientDataHash.flatMap({ Data(base64URL: $0) }), hash.count == 32 else {
+            return .failure("Unsupported request.")
+        }
+        let logins = Self.logins(for: host, in: model.items, equivalents: model.equivalentDomains)
+        let excluded = (request.excluded ?? []).compactMap { Data(base64URL: $0) }
+        guard let item = BrowserPasskey.target(userName: request.username ?? "", among: logins, excluded: excluded,
+                                               filled: lastFilled), !item.reprompt else {
+            return .failure("No login to add a passkey to.", code: "no_target")
+        }
+        let reg: Passkey.Registration
+        do {
+            reg = try Passkey.register(rpId: rpId, rpName: request.rpName ?? rpId, userName: request.username,
+                                       userDisplayName: request.displayName, userHandle: userHandle,
+                                       clientDataHash: hash, algorithms: request.algorithms ?? [])
+        } catch {
+            return .failure("This site needs a key type Triwarden can't create.", code: "unsupported_algorithm")
+        }
+        var edit = CipherEdit()
+        edit.passkey = reg.credential
+        guard await model.updateItem(item.id, edit: edit) else { return .failure("Couldn't save the passkey.") }
+        lastFilled[item.id] = nil // one passkey per fill
+        model.flash(String(localized: "Passkey added to “\(item.name)”"))
+        var reply = CLIResponse(ok: true)
+        reply.credentialId = reg.credentialID.base64URLEncoded
+        reply.attestationObject = reg.attestationObject.base64URLEncoded
+        reply.authenticatorData = reg.authenticatorData.base64URLEncoded
+        reply.publicKey = reg.publicKey.base64URLEncoded
+        return reply
+    }
+
     func answerSave(_ id: String, save: Bool, accountID: String? = nil) async -> Bool {
         guard let index = pendingSaves.firstIndex(where: { $0.id == id }) else { return false }
         let pending = pendingSaves.remove(at: index)
@@ -239,7 +279,7 @@ final class CLIBridge {
 
     private func handle(_ request: CLIRequest, peer: FramedSocketServer.Peer) async -> CLIResponse {
         guard let model else { return .failure("Triwarden is quitting.") }
-        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending].contains(request.command)
+        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending, .passkey].contains(request.command)
         if browserCommand { noteBrowser(request) }
         let enabled = UserDefaults.standard.bool(forKey: browserCommand ? Pref.browser : Pref.cli) || approveOverride != nil
         guard enabled else {
@@ -410,6 +450,8 @@ final class CLIBridge {
             }
             return await answerSave(id, save: save, accountID: account)
                 ? .success("done") : .failure("Couldn't save it. It's still waiting in Triwarden.")
+        case .passkey:
+            return await addPasskey(request, model: model, peer: peer)
         case .status:
             return .success(model.isUnlocked
                 ? "unlocked · \(model.sessions.count) account(s) · \(model.items.filter { !$0.isDeleted && !$0.isArchived }.count) items"

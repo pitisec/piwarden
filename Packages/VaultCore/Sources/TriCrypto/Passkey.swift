@@ -42,6 +42,10 @@ public enum Passkey {
         public let credential: PasskeyCredential
         public let credentialID: Data
         public let attestationObject: Data
+        /// The attestation's authenticator data and the new public key (DER SubjectPublicKeyInfo), for a client that
+        /// builds the browser's credential itself (the browser extension's automatic upgrade).
+        public let authenticatorData: Data
+        public let publicKey: Data
     }
 
     public struct Assertion: Sendable {
@@ -82,7 +86,8 @@ public enum Passkey {
             (.text("authData"), .bytes(authData)),
         ]).encoded
         _ = clientDataHash // "none" attestation signs nothing; the hash is echoed back by the system.
-        return Registration(credential: credential, credentialID: credentialID, attestationObject: attestation)
+        return Registration(credential: credential, credentialID: credentialID, attestationObject: attestation,
+                            authenticatorData: authData, publicKey: key.publicKey.derRepresentation)
     }
 
     /// Signs an assertion with a stored passkey.

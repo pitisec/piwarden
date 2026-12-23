@@ -5,6 +5,7 @@ import { BADGE_COLOR, badgeText } from '../lib/badge';
 import { replyErrorMessage } from '../lib/bridge-status';
 import { t } from '../lib/i18n';
 import { COMMANDS, type Reply } from '../lib/protocol';
+import { clientDataJSON, secureOrigin, b64url, type PasskeyAsk } from '../lib/webauthn';
 import { arrive, idpSite, isProvider, providerFromUrl, stage, take, visit, type Attempt } from '../lib/sign-in-with';
 
 const HOST = 'io.github.sinhong2011.triwarden';
@@ -134,6 +135,11 @@ export default defineBackground(() => {
       void saveTabs().then((tabs) => sendResponse(tabs[tab] ?? null));
       return true;
     }
+    // A page's automatic passkey upgrade, from the top frame's content script (lib/passkey-relay.ts).
+    if (message?.passkey && tab != null && sender.frameId === 0) {
+      void createPasskey(message.passkey as PasskeyAsk, sender.url).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     if (message?.signIn && tab != null) {
       void handleSignIn(message, sender).then(sendResponse, () => sendResponse(null));
       return true;
@@ -164,6 +170,43 @@ export default defineBackground(() => {
     return true; // async response
   });
 });
+
+/**
+ * A page's automatic passkey upgrade (lib/webauthn.ts). The client data is built here, for the address the browser
+ * reports for the frame, never taken from the page; the app checks the rest and answers with the new credential.
+ */
+async function createPasskey(ask: PasskeyAsk, url: string | undefined): Promise<unknown> {
+  const origin = url ? secureOrigin(url) : null;
+  const text = (v: unknown) => typeof v === 'string';
+  const list = (v: unknown, item: (x: unknown) => boolean) => Array.isArray(v) && v.length <= 64 && v.every(item);
+  if (!origin || !url || !ask || !text(ask.userName) || !text(ask.userHandle) || !text(ask.challenge)
+    || !list(ask.algorithms, Number.isInteger) || !list(ask.excluded, text)) return { ok: false };
+  const clientData = new TextEncoder().encode(clientDataJSON(ask.challenge, origin));
+  const hash = await crypto.subtle.digest('SHA-256', clientData);
+  const reply = (await Promise.resolve(
+    browser.runtime.sendNativeMessage(HOST, {
+      command: 'passkey',
+      url,
+      rpId: text(ask.rpId) ? ask.rpId : new URL(url).hostname,
+      rpName: text(ask.rpName) ? ask.rpName : undefined,
+      username: ask.userName,
+      displayName: text(ask.displayName) ? ask.displayName : undefined,
+      userHandle: ask.userHandle,
+      clientDataHash: b64url(hash),
+      algorithms: ask.algorithms,
+      excluded: ask.excluded,
+    }),
+  )) as (Reply & { credentialId?: string; attestationObject?: string; authenticatorData?: string; publicKey?: string }) | undefined;
+  if (!reply?.ok || !reply.credentialId || !reply.attestationObject || !reply.authenticatorData || !reply.publicKey) return { ok: false };
+  return {
+    ok: true,
+    clientDataJSON: b64url(clientData),
+    credentialId: reply.credentialId,
+    attestationObject: reply.attestationObject,
+    authenticatorData: reply.authenticatorData,
+    publicKey: reply.publicKey,
+  };
+}
 
 type Login = { id: string; label: string; totp: boolean };
 

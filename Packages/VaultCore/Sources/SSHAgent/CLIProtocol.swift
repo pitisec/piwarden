@@ -15,6 +15,10 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         /// updates or empty for a new one, `detail` = username), shown in the page. With `query` (a row id) it answers
         /// that one: `field` "save" saves it, anything else is Not Now.
         case pending
+        /// Browser extension (Chrome, Brave, Edge, Firefox): a page's automatic passkey upgrade (WebAuthn conditional
+        /// create). The app adds a passkey to the login it filled on that site a moment ago, without asking, and answers
+        /// with the new credential (`credentialId`, `attestationObject`, `authenticatorData`, `publicKey`).
+        case passkey
     }
     public var command: Command
     public var query: String?
@@ -69,6 +73,16 @@ public struct CLIRequest: Codable, Sendable, Equatable {
     /// `save`: the old password, when the page was a change-password form (current, new, confirm). It names the login
     /// to update, since those forms rarely show a username.
     public var currentPassword: String?
+    /// `passkey`: the page's relying party (id and name), the account's user handle (base64url) and display name
+    /// (`username` is the account name), the SHA-256 of the client data the extension built (base64url), the key
+    /// types the page accepts (COSE ids) and the credential ids it already has (base64url).
+    public var rpId: String?
+    public var rpName: String?
+    public var userHandle: String?
+    public var displayName: String?
+    public var clientDataHash: String?
+    public var algorithms: [Int]?
+    public var excluded: [String]?
 
     public init(command: Command, query: String? = nil, field: String? = nil, length: Int? = nil,
                 uppercase: Bool? = nil, lowercase: Bool? = nil, digits: Bool? = nil, symbols: Bool? = nil,
@@ -152,6 +166,12 @@ public struct CLIResponse: Codable, Sendable, Equatable {
     public var includeNumber: Bool?
     /// `generate`: entropy estimate in bits (same formula as the app strength meter).
     public var entropyBits: Double?
+    /// `passkey`: the new credential, base64url: its id, attestation object, authenticator data and public key
+    /// (DER SubjectPublicKeyInfo).
+    public var credentialId: String?
+    public var attestationObject: String?
+    public var authenticatorData: String?
+    public var publicKey: String?
 
     public init(ok: Bool, value: String? = nil, username: String? = nil, password: String? = nil, totp: String? = nil,
                 totpRemaining: Int? = nil, totpPeriod: Int? = nil, totpCopied: Bool? = nil, rows: [Row]? = nil,

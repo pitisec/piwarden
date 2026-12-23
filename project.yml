@@ -169,6 +169,7 @@ targets:
       - App/Sources/SignInProvider.swift
       - App/Sources/SingleFlight.swift
       - App/Sources/LoginSaveDecision.swift
+      - Shared/BrowserPasskey.swift
       - Shared/EquivalentDomains.swift
       - Shared/IdentifiedArrayBinding.swift
       - Shared/PasskeySaveTarget.swift
