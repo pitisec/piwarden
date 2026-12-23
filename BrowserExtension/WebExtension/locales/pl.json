@@ -49,12 +49,16 @@
     "more": "Więcej dla $1",
     "copied": "Skopiowano",
     "locked": "Sejf jest zablokowany.",
-    "unlock": "Odblokuj w Triwarden",
+    "unlock": "Odblokuj",
     "noPage": "Dane logowania pojawiają się tu na stronach internetowych.",
     "copy": "Kopiuj",
     "length": "Długość",
     "words": "Słowa",
-    "copyFailed": "Nie udało się skopiować."
+    "copyFailed": "Nie udało się skopiować.",
+    "unlocking": "Odblokowywanie…",
+    "unlocked": "Otwarty",
+    "lockedShort": "Zablokowany",
+    "lock": "Zablokuj sejf"
   },
 
   "gen": {

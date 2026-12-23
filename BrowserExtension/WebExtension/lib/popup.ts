@@ -26,5 +26,11 @@ export function viewFor(answer: MatchAnswer): View {
   return host && rows.length ? { kind: 'list', host, rows } : { kind: 'empty', host };
 }
 
+/** The vault's state for the popup's header: known once the app answered (a list, or nothing for the page). */
+export function vaultState(view: View): 'unlocked' | 'locked' | null {
+  if (view.kind === 'locked') return 'locked';
+  return view.kind === 'list' || view.kind === 'empty' ? 'unlocked' : null;
+}
+
 /** "www.github.com" → "github.com", for the header. */
 export const shortHost = (host: string): string => (host.startsWith('www.') ? host.slice(4) : host);

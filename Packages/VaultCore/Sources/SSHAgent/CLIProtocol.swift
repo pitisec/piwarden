@@ -19,6 +19,10 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         /// create). The app adds a passkey to the login it filled on that site a moment ago, without asking, and answers
         /// with the new credential (`credentialId`, `attestationObject`, `authenticatorData`, `publicKey`).
         case passkey
+        /// Browser extension: the vault's state, without any vault data. `value` is `unlocked` or `locked`. With
+        /// `field` `unlock` the app asks for Touch ID (or brings its unlock forward when Touch ID is off); with
+        /// `lock` it locks.
+        case vault
     }
     public var command: Command
     public var query: String?

@@ -4,6 +4,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { BADGE_COLOR, badgeText } from '../lib/badge';
 import { replyErrorMessage } from '../lib/bridge-status';
 import { t } from '../lib/i18n';
+import { lockedIcon } from '../lib/lock-icon';
 import { COMMANDS, type Reply, type Request } from '../lib/protocol';
 import { clientDataJSON, secureOrigin, b64url, type PasskeyAsk } from '../lib/webauthn';
 import { arrive, idpSite, isProvider, providerFromUrl, stage, take, visit, type Attempt } from '../lib/sign-in-with';
@@ -231,14 +232,34 @@ async function handlePopup(message: PopupMessage): Promise<unknown> {
   const url = tabId != null ? await pageUrl(tabId) : undefined;
   switch (message.popup) {
     case 'match': {
-      if (!url) return { ok: true, rows: [], host: null };
+      if (!url) {
+        // No page to match (a browser page, a new tab): the vault's state still shows.
+        const state = await native({ command: 'vault' });
+        if (state?.ok) void showLocked(state.value === 'locked');
+        return state?.value === 'locked' ? { ok: false, code: 'vault_locked', host: null } : { ok: true, rows: [], host: null };
+      }
       const reply = await native({ command: 'match', url, silent: true });
+      noteState(reply);
       if (reply?.ok && tabId != null) void showCount(tabId, (reply.rows ?? []).filter((r) => !r.provider).length);
       return { ...(reply ?? { ok: false }), host: hostOf(url) };
     }
-    case 'unlock':
-      // Not silent: the app brings its unlock forward, as when the field's icon is clicked over a locked vault.
-      return { ...((await native({ command: 'match', url, foreground: true, reveal: true })) ?? { ok: false }), host: hostOf(url) };
+    case 'unlock': {
+      // Touch ID from the app (or its unlock window when Touch ID is off), then the page's logins.
+      const state = await native({ command: 'vault', field: 'unlock' });
+      if (!state?.ok && url) {
+        // An app without the `vault` command: bring its unlock forward, as a click on a locked field does.
+        return { ...((await native({ command: 'match', url, foreground: true, reveal: true })) ?? { ok: false }), host: hostOf(url) };
+      }
+      return handlePopup({ ...message, popup: 'match' });
+    }
+    case 'lock': {
+      const state = await native({ command: 'vault', field: 'lock' });
+      if (state?.ok) {
+        void showLocked(true);
+        if (tabId != null) void showCount(tabId, 0);
+      }
+      return handlePopup({ ...message, popup: 'match' });
+    }
     case 'fill':
       if (tabId == null || !message.row) return { ok: false };
       await browser.tabs.sendMessage(tabId, { trigger: 'fill', row: message.row }).catch(() => {});
@@ -258,6 +279,31 @@ async function handlePopup(message: PopupMessage): Promise<unknown> {
  * while the vault is locked, on a page without logins, or where the extension does not run. Per tab, so switching tabs
  * shows each one's own count.
  */
+/** A `match` (or `vault`) answer says whether the vault is open: the toolbar icon follows it. */
+function noteState(reply: Reply | undefined) {
+  if (reply?.code === 'vault_locked' || reply?.value === 'locked') void showLocked(true);
+  else if (reply?.ok) void showLocked(false);
+}
+
+/**
+ * The toolbar icon while the vault is locked: grey, with a padlock (lib/lock-icon.ts), for every tab. The plain icon
+ * comes back once the app answers with the vault open.
+ */
+let lockShown: boolean | undefined;
+async function showLocked(locked: boolean) {
+  const action = browser.action;
+  if (!action?.setIcon || lockShown === locked) return;
+  lockShown = locked;
+  try {
+    const imageData = locked ? await lockedIcon(browser.runtime.getURL('/icon-96.png')) : null;
+    if (lockShown !== locked) return; // the state changed while drawing
+    if (imageData) await action.setIcon({ imageData });
+    else await action.setIcon({ path: { 48: '/icon-48.png', 96: '/icon-96.png', 128: '/icon-128.png' } });
+  } catch {
+    lockShown = undefined;
+  }
+}
+
 async function showCount(tabId: number, count: number) {
   const action = browser.action;
   if (!action?.setBadgeText) return;
@@ -295,6 +341,7 @@ function setUpContextMenu() {
     if (url) {
       try {
         const reply = (await browser.runtime.sendNativeMessage(HOST, { command: 'match', url, silent: true, activeTab: true })) as Reply | undefined;
+        noteState(reply);
         if (reply?.ok) logins = (reply.rows ?? []).filter((r) => !r.provider).map((r) => ({ id: r.id, label: label(r), totp: !!r.totpPeriod }));
         else problem = replyErrorMessage(reply);
       } catch (error) {
@@ -303,6 +350,7 @@ function setUpContextMenu() {
     }
     if (mine !== generation) return;
     void showCount(tabId, problem ? 0 : logins.length);
+    if (!url) void browser.runtime.sendNativeMessage(HOST, { command: 'vault' }).then((s) => noteState(s as Reply | undefined), () => {});
     await browser.contextMenus.removeAll();
     if (mine !== generation || !url) return; // nothing to offer on pages we do not run on
 
