@@ -47,7 +47,7 @@ struct VaultView: View {
     /// Search text to start with (snapshots).
     var initialQuery = ""
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var section: SidebarSelection = .section(.all)
     @AppStorage("itemSort") private var sortRaw = ItemSort.title.rawValue
@@ -132,6 +132,9 @@ struct VaultView: View {
                 metrics.midY = geometry.midY
                 resized(from: old, to: geometry.width)
             }
+            // The header stays in the toolbar while locked so the layout does not move on unlock, but AppKit still
+            // draws the overflow chevron when that header does not fit. Hide it for as long as the lock is up.
+            .background { LockToolbarOverflowGuard(locked: !vaultOpen) }
             .environment(metrics)
     }
 
@@ -1045,7 +1048,7 @@ struct FloatingChrome: ViewModifier {
         content
             .background {
                 Capsule().fill(dark ? Color.white.opacity(0.08) : Color.white.opacity(0.7))
-                    .background(.regularMaterial, in: .capsule)
+                    .adaptiveMaterial(.regularMaterial, in: .capsule)
                     .shadow(color: .black.opacity(dark ? 0.35 : 0.12), radius: 10, y: 3)
             }
             .overlay {
@@ -1059,6 +1062,7 @@ struct FloatingChrome: ViewModifier {
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
 private struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.reduceMotion) private var reduceMotion
     let action: () -> Void
     @State private var asked = false
     @State private var done = false
@@ -1070,7 +1074,7 @@ private struct SyncFooterButton: View {
         } label: {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
                 .font(.system(size: 13, weight: done ? .semibold : .medium))
-                .symbolEffect(.rotate, isActive: model.isSyncing)
+                .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 30, height: 26)
                 .contentShape(.rect)
@@ -1680,7 +1684,7 @@ private struct SSHRequestsButton: View {
 /// The request list for the header bell: the waiting signature, other notices, trusts, and the recent log.
 private struct SSHRequestsPopover: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var emergency: [EmergencyNotice]
     var close: () -> Void
     var reloadEmergency: () async -> Void
@@ -2011,7 +2015,7 @@ private struct BellSectionHeader: View {
 
 /// One interaction for both pointer drags and trackpad scrolls inside the notification popover.
 private struct SwipeDismissRow<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var dismiss: () -> Void
     @ViewBuilder var content: () -> Content
     @State private var restingOffset: CGFloat = 0
@@ -3277,6 +3281,101 @@ final class WindowMetrics {
     var midY: CGFloat?
 }
 
+/// While the vault is locked, keep the native toolbar overflow chevron off the lock screen.
+/// The header is only invisible (`opacity`), so AppKit still overflows it at some widths and draws ».
+private struct LockToolbarOverflowGuard: NSViewRepresentable {
+    var locked: Bool
+
+    func makeNSView(context: Context) -> GuardView {
+        let view = GuardView()
+        view.locked = locked
+        return view
+    }
+
+    func updateNSView(_ view: GuardView, context: Context) {
+        view.locked = locked
+        view.apply()
+    }
+
+    final class GuardView: NSView {
+        var locked = false
+        private var savedMenus: [ObjectIdentifier: NSMenuItem] = [:]
+        private var hiddenOverflow: [NSView] = []
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers.removeAll()
+            guard let window else { apply(); return }
+            let names: [Notification.Name] = [
+                NSWindow.didResizeNotification,
+                NSWindow.didEndLiveResizeNotification,
+                NSWindow.didBecomeKeyNotification,
+            ]
+            observers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.apply() }
+                }
+            }
+            apply()
+            // Toolbar items are often installed after this view first lands in the window.
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+
+        func apply() {
+            guard let window, let toolbar = window.toolbar else { return }
+            if locked {
+                for item in toolbar.items where item.menuFormRepresentation != nil {
+                    savedMenus[ObjectIdentifier(item)] = item.menuFormRepresentation
+                    item.menuFormRepresentation = nil
+                }
+                hideOverflow(in: window)
+            } else {
+                for item in toolbar.items {
+                    if let menu = savedMenus.removeValue(forKey: ObjectIdentifier(item)) {
+                        item.menuFormRepresentation = menu
+                    }
+                }
+                savedMenus.removeAll()
+                hiddenOverflow.forEach { $0.isHidden = false }
+                hiddenOverflow.removeAll()
+            }
+        }
+
+        /// AppKit draws the overflow chevron in the title-bar view tree, above the lock overlay.
+        private func hideOverflow(in window: NSWindow) {
+            hiddenOverflow.removeAll { view in
+                if view.window !== window { view.isHidden = false; return true }
+                return false
+            }
+            let roots = [window.contentView?.superview, window.contentView].compactMap { $0 }
+            for root in roots { collectOverflow(in: root) }
+        }
+
+        private func collectOverflow(in view: NSView) {
+            if isOverflowControl(view), !view.isHidden {
+                view.isHidden = true
+                hiddenOverflow.append(view)
+            }
+            for child in view.subviews { collectOverflow(in: child) }
+        }
+
+        private func isOverflowControl(_ view: NSView) -> Bool {
+            let typeName = String(describing: type(of: view))
+            if typeName.localizedCaseInsensitiveContains("Overflow")
+                || typeName.localizedCaseInsensitiveContains("ClippedItems") {
+                return true
+            }
+            guard let button = view as? NSButton else { return false }
+            let label = [button.accessibilityLabel(), button.toolTip, button.identifier?.rawValue]
+                .compactMap { $0 }.joined(separator: " ")
+            return label.localizedCaseInsensitiveContains("overflow")
+                || label.localizedCaseInsensitiveContains("more toolbar")
+        }
+    }
+}
+
 /// The window's header: back (narrow windows), new item and the palette's button. Notifications, Sync and Lock are
 /// in the top right corner (WindowCornerControls).
 private struct VaultHeader: View {
@@ -4269,7 +4368,7 @@ struct ToastView: View {
 /// counting down. Clicking clears it now.
 private struct ClipboardCountdown: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.windowVisible) private var windowVisible
     @State private var hovering = false
     @State private var labelWidth: CGFloat = 0
@@ -4560,7 +4659,7 @@ struct HeaderChrome: ViewModifier {
                     shape.fill(fill)
                 } else {
                     shape.fill(fill)
-                        .background(.ultraThinMaterial, in: shape)
+                        .adaptiveMaterial(.ultraThinMaterial, in: shape)
                         .shadow(color: .black.opacity(hovering ? 0.06 : 0.03), radius: 3, y: 1)
                 }
             }
@@ -4746,7 +4845,7 @@ private struct VaultPickerRow: View {
     var only: (() -> Void)?
     let action: () -> Void
     @State private var hovering = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {

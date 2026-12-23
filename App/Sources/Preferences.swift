@@ -8,6 +8,10 @@ enum Pref {
     static let backdrop = "backdrop"               // BackdropTheme raw value ("pastel" by default)
     static let autoLockMinutes = "autoLockMinutes" // 0 = never
     static let lockOnSleep = "lockOnSleep"
+    /// Opt-in: disables animations across Triwarden (sync spinner, transitions, lock-screen motion) to lower CPU and battery usage.
+    static let reduceMotion = "reduceMotion"
+    /// Opt-in: replaces window blur, translucent materials and gradient glows with solid backgrounds to lower GPU and CPU usage.
+    static let reduceTransparency = "reduceTransparency"
     static let clipboardSeconds = "clipboardSeconds" // 0 = never clear
     static let showIcons = "showIcons"
     static let sshAgent = "sshAgent"                 // serve SSH key items over the agent socket
@@ -46,7 +50,7 @@ enum Pref {
 
     static func register() {
         UserDefaults.standard.register(defaults: [
-            appearance: "system", autoLockMinutes: 15, lockOnSleep: true, clipboardSeconds: 30,
+            appearance: "system", autoLockMinutes: 15, lockOnSleep: true, reduceMotion: false, reduceTransparency: false, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
             showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false,
             rememberPalettePosition: false, newItemSiteOnly: false, browserAutoShow: true, browserApprovalSeconds: 600,

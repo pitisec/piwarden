@@ -6,18 +6,25 @@ import SwiftUI
 struct WindowBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Pref.backdrop) private var theme = BackdropTheme.pastel
+    @Environment(\.reduceTransparency) private var reduceTransparency
 
     var body: some View {
         let dark = scheme == .dark
         let glows = theme.glows
-        ZStack {
-            (dark ? Color(red: 0.07, green: 0.08, blue: 0.13) : Color(red: 0.95, green: 0.95, blue: 0.98))
-            if theme != .none {
-                glow(glows[0], at: UnitPoint(x: 0.08, y: 0.10), strength: dark ? 0.10 : 0.38)
-                glow(glows[1], at: UnitPoint(x: 0.92, y: 0.04), strength: dark ? 0.06 : 0.32)
-                glow(glows[2], at: UnitPoint(x: 0.74, y: 0.98), strength: dark ? 0.10 : 0.34)
-                glow(glows[3], at: UnitPoint(x: 0.22, y: 0.92), strength: dark ? 0.14 : 0.34)
-                glow(glows[4], at: UnitPoint(x: 0.55, y: 0.40), strength: dark ? 0.06 : 0.45) // the tail
+        Group {
+            if reduceTransparency {
+                dark ? Color(red: 0.10, green: 0.105, blue: 0.125) : Color(red: 0.955, green: 0.957, blue: 0.972)
+            } else {
+                ZStack {
+                    (dark ? Color(red: 0.07, green: 0.08, blue: 0.13) : Color(red: 0.95, green: 0.95, blue: 0.98))
+                    if theme != .none {
+                        glow(glows[0], at: UnitPoint(x: 0.08, y: 0.10), strength: dark ? 0.10 : 0.38)
+                        glow(glows[1], at: UnitPoint(x: 0.92, y: 0.04), strength: dark ? 0.06 : 0.32)
+                        glow(glows[2], at: UnitPoint(x: 0.74, y: 0.98), strength: dark ? 0.10 : 0.34)
+                        glow(glows[3], at: UnitPoint(x: 0.22, y: 0.92), strength: dark ? 0.14 : 0.34)
+                        glow(glows[4], at: UnitPoint(x: 0.55, y: 0.40), strength: dark ? 0.06 : 0.45) // the tail
+                    }
+                }
             }
         }
         .ignoresSafeArea()

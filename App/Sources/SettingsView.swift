@@ -168,6 +168,8 @@ extension View {
 private struct AccountsSettings: View {
     @Environment(AppModel.self) private var model
     @State private var shown: SavedAccount?
+    /// "account:<id>" (the palette's "Unlock with PIN"): open that account's details, then settle on Accounts.
+    @AppStorage(SettingsView.paneKey) private var paneRaw = SettingsView.Pane.accounts.rawValue
 
     var body: some View {
         Form {
@@ -196,6 +198,12 @@ private struct AccountsSettings: View {
         .scrollContentBackground(.hidden)
         .thinScroller()
         .sheet(item: $shown) { account in AccountDetailsSheet(accountId: account.id) }
+        .onChange(of: paneRaw, initial: true) { _, raw in
+            guard raw.hasPrefix("account:") else { return }
+            let id = String(raw.dropFirst("account:".count))
+            if let account = model.accounts.first(where: { $0.id == id }) { shown = account }
+            paneRaw = SettingsView.Pane.accounts.rawValue
+        }
     }
 }
 
@@ -301,6 +309,8 @@ private struct GeneralSettings: View {
     @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @State private var selectedAppearance = AppearanceSetting.current
     @AppStorage(Pref.backdrop) private var backdrop = BackdropTheme.pastel
+    @AppStorage(Pref.reduceMotion) private var reduceMotion = false
+    @AppStorage(Pref.reduceTransparency) private var reduceTransparency = false
     @State private var autoFillOn: Bool?
     @State private var autoFillFollowsApp = AccountStore.autoFillFollowsApp
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -346,6 +356,18 @@ private struct GeneralSettings: View {
                             BackdropSwatch(theme: theme, selected: backdrop == theme) { backdrop = theme }
                         }
                     }
+                    // Solid backgrounds have no glows to colour.
+                    .disabled(reduceTransparency)
+                }
+                Toggle(isOn: $reduceMotion) {
+                    Text("Reduce motion")
+                    Text("Turns off animations across Triwarden, including sync spinning and transitions, to lower CPU and battery usage.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle(isOn: $reduceTransparency) {
+                    Text("Reduce transparency")
+                    Text("Replaces window blur, translucent panels and gradient glows with solid backgrounds to lower GPU and CPU usage.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Toggle("Open at login", isOn: $launchAtLogin)

@@ -156,20 +156,23 @@ private final class DragVisualEffectView: NSVisualEffectView {
 
 /// Moves the command palette with the pointer. A few points of movement so a click still selects a row,
 /// and the search field is left out so selecting text there doesn't drag the panel.
+/// Uses `NSEvent.mouseLocation` (screen coordinates) rather than SwiftUI's `value.translation`, which is
+/// window-local and would oscillate as the panel itself moves under the pointer.
 private struct PanelDrag: ViewModifier {
-    @State private var origin: NSPoint?
+    @State private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .global)
-                .onChanged { value in
+            DragGesture(minimumDistance: 4)
+                .onChanged { _ in
                     guard let panel = NSApp.windows.first(where: { $0 is QuickSearchPanel && $0.isVisible }) else { return }
-                    if origin == nil { origin = panel.frame.origin }
-                    guard let origin else { return }
-                    panel.setFrameOrigin(NSPoint(x: origin.x + value.translation.width,
-                                                 y: origin.y - value.translation.height))
+                    let now = NSEvent.mouseLocation
+                    if dragStart == nil { dragStart = (now, panel.frame.origin) }
+                    guard let start = dragStart else { return }
+                    panel.setFrameOrigin(NSPoint(x: start.origin.x + now.x - start.mouse.x,
+                                                 y: start.origin.y + now.y - start.mouse.y))
                 }
-                .onEnded { _ in origin = nil }
+                .onEnded { _ in dragStart = nil }
         )
     }
 }
@@ -183,6 +186,8 @@ struct PaletteCommand: Identifiable {
     var keywords: [String] = []
     /// Runs with the palette still open (it changes the palette itself, like opening a tool).
     var keepsOpen = false
+    /// Where it leads, beside the title ("Settings › Accounts"): for commands named after something elsewhere.
+    var detail: String?
     let run: @MainActor () -> Void
 
     func matches(_ q: String) -> Bool {
@@ -202,6 +207,7 @@ struct CommandPalette: View {
     /// Snapshots: start with this typed, and (optionally) the first item's actions open.
     var initialQuery = ""
     var initialActions = false
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @State private var query = ""
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
@@ -230,6 +236,8 @@ struct CommandPalette: View {
     @State private var toolAnswers: [String: (key: String, section: ToolSection)] = [:]
     /// The palette's Tools (Esc, or their own shortcut) instead of the vault: tool prefixes (`clip `) work only here.
     @State private var toolsMode = false
+    /// A VoiceOver announcement waiting for typing to settle (see `announceSoon`).
+    @State private var pendingAnnouncement: Task<Void, Never>?
 
     enum Entry: Identifiable {
         case item(VaultItem)
@@ -442,13 +450,14 @@ struct CommandPalette: View {
             if pq.scopes.isEmpty { commands = all.filter { ["new-login", "generator", "watchtower", "lock"].contains($0.id) } }
         } else {
             commands = Array(all.filter { $0.matches(pq.text) }.prefix(5))
-            // Nothing in the vault by that name: offer to make it.
+            // Nothing in the vault by that name: offer to make it. First only when no command matches either, so Return on
+            // "unlock with pin" opens that setting rather than saving a login with that name.
             if model.isUnlocked, totalItems == 0, generateRequest == nil, let prefill = PaletteCreate.prefill(pq.text) {
                 commands.insert(PaletteCommand(id: "create-typed", title: String(localized: "New Login “\(prefill.name)”"),
                                                symbol: "plus.circle", shortcut: nil) {
                     model.bringToFront()
                     model.beginEditing(EditRequest(mode: .create(.login), prefill: prefill))
-                }, at: 0)
+                }, at: commands.isEmpty ? 0 : commands.count)
             }
         }
         if !commands.isEmpty { out.append(Section(title: String(localized: "Commands"), entries: commands.map(Entry.command))) }
@@ -463,22 +472,23 @@ struct CommandPalette: View {
         let blob = "\(prompt.displayName) \(prompt.via) \(prompt.keyName) ssh sign request"
         guard q.isEmpty || blob.localizedCaseInsensitiveContains(q) else { return nil }
         let lead = agent.pendingLeadsWithUntilLock ? SSHGrant.untilLock : SSHGrant.once
-        var grants: [(SSHGrant, LocalizedStringKey, String)] = [
-            (.once, "Allow Once", "checkmark.circle"),
-            (.tenMinutes, "Allow for 10 Minutes", "clock"),
-            (.untilLock, "Trust Until Lock", "lock.open"),
-            (.always, "Always Allow", "checkmark.seal"),
+        var grants: [(SSHGrant, LocalizedStringKey, String, String)] = [
+            (.once, "Allow Once", String(localized: "Allow Once"), "checkmark.circle"),
+            (.tenMinutes, "Allow for 10 Minutes", String(localized: "Allow for 10 Minutes"), "clock"),
+            (.untilLock, "Trust Until Lock", String(localized: "Trust Until Lock"), "lock.open"),
+            (.always, "Always Allow", String(localized: "Always Allow"), "checkmark.seal"),
         ]
         if let first = grants.firstIndex(where: { $0.0 == lead }) {
             grants.insert(grants.remove(at: first), at: 0)
         }
         var choices = grants.enumerated().map { index, grant in
-            SSHPaletteChoice(id: "ssh-\(index)", prompt: prompt, title: grant.1, symbol: grant.2, showsIdentity: index == 0) {
+            SSHPaletteChoice(id: "ssh-\(index)", prompt: prompt, title: grant.1, spokenTitle: grant.2, symbol: grant.3, showsIdentity: index == 0) {
                 agent.choose(.allow(grant.0), promptID: prompt.id)
                 close()
             }
         }
-        choices.append(SSHPaletteChoice(id: "ssh-deny", prompt: prompt, title: "Deny", symbol: "xmark.circle", showsIdentity: false) {
+        choices.append(SSHPaletteChoice(id: "ssh-deny", prompt: prompt, title: "Deny", spokenTitle: String(localized: "Deny"),
+                                        symbol: "xmark.circle", showsIdentity: false) {
             agent.choose(.deny, promptID: prompt.id)
             close()
         })
@@ -487,8 +497,16 @@ struct CommandPalette: View {
 
     private var entries: [Entry] { sections.flatMap(\.entries) }
 
+    private var highlightedEntry: Entry? {
+        let list = entries
+        return list.indices.contains(index) ? list[index] : nil
+    }
+
     /// The palette itself: field, results, hints.
     private var card: some View {
+        // Rows, keyboard hints and scrolling must describe the same ranked results.
+        let groups = sections
+        let flat = groups.flatMap(\.entries)
         let dark = scheme == .dark
         return VStack(spacing: 0) {
             searchBar
@@ -505,19 +523,26 @@ struct CommandPalette: View {
                 ToolNotes(notes: notes)
                 paletteDivider
             }
-            results(self.sections)
+            results(groups, flat: flat)
                 .modifier(PanelDrag())
             paletteDivider
-            footer
+            footer(flat)
                 .padding(.horizontal, 18).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(PanelDrag())
         }
         .frame(width: 704)
         .background {
-            ZStack {
-                PaletteBackdrop(dark: dark)
-                if !dark { Color.white.opacity(0.62) }
+            Group {
+                if reduceTransparency {
+                    (dark ? Color(red: 0.14, green: 0.145, blue: 0.165) : Color(red: 0.98, green: 0.98, blue: 0.99))
+                        .modifier(PanelDrag())
+                } else {
+                    ZStack {
+                        PaletteBackdrop(dark: dark)
+                        if !dark { Color.white.opacity(0.62).allowsHitTesting(false) }
+                    }
+                }
             }
             .clipShape(.rect(cornerRadius: 22, style: .continuous))
         }
@@ -554,18 +579,23 @@ struct CommandPalette: View {
             }
             appeared = false
             withAnimation(.spring(duration: 0.24, bounce: 0.18)) { appeared = true }
+            // VoiceOver reads the field first; then, without cutting it off, the result Return would run.
+            if model.quickSearchNonce > 0 { announceSoon(after: .milliseconds(700), priority: .low) }
         }
-        .onChange(of: model.quickSearchDismissNonce) {
+        .onChange(of: model.quickSearchDismissNonce) { _, dismissed in
+            guard dismissed == model.quickSearchNonce else { return }
             focused = false
             for tool in toolRegistry.tools { tool.sessionDidEnd() }
-            withAnimation(.easeIn(duration: 0.1)) { appeared = false }
+            pendingAnnouncement?.cancel(); pendingAnnouncement = nil
+            appeared = false
         }
         .onChange(of: query) {
             index = 0
             actionsFor = nil
             promoteScopes()
+            announceSoon()
         }
-        .onChange(of: scopeTokens) { index = 0 }
+        .onChange(of: scopeTokens) { index = 0; announceSoon() }
         .onChange(of: toolsMode, initial: true) { _, on in
             model.paletteInTools = on
             // The apps tool scans on its first use of Tools, not at launch.
@@ -576,7 +606,6 @@ struct CommandPalette: View {
                 FileSearchAccess.markAsked()
                 close()
                 Task { @MainActor in
-                    await model.paletteClosed()
                     FileSearchAccess.ask(for: FileSearchAccess.folders.first { !FileSearchAccess.hasAccess($0) })
                     model.openPaletteTools()
                 }
@@ -604,7 +633,7 @@ struct CommandPalette: View {
         }
         .onChange(of: generateRequest) { regenerate() }
         // Unlocked from here: back to the search field.
-        .onChange(of: model.isUnlocked) { _, open in if open { focused = true } }
+        .onChange(of: model.isUnlocked) { _, open in if open { focused = true; announceSoon() } }
         .onAppear {
             controlReturn.onFire = { run($0) }
             controlReturn.start()
@@ -637,6 +666,7 @@ struct CommandPalette: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 19))
                 .focused($focused)
+                .accessibilityHint(Text("Up and Down Arrow choose a result. Return opens it, Right Arrow lists what you can do with it."))
                 .onKeyPress(.downArrow) { move(1); return .handled }
                 .onKeyPress(.upArrow) { move(-1); return .handled }
                 .onKeyPress(.escape) {
@@ -676,29 +706,27 @@ struct CommandPalette: View {
     /// The results scroll once they're taller than this (an identity's actions, a long command list).
     private static let resultsMaxHeight: CGFloat = 430
 
-    private func results(_ sections: [Section]) -> some View {
+    private func results(_ sections: [Section], flat: [Entry]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                resultRows(sections)
+                resultRows(sections, flat: flat)
             }
             .thinScroller()
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: Self.resultsMaxHeight)
             .fixedSize(horizontal: false, vertical: true) // as tall as the rows, up to the limit
             .onChange(of: index) { _, i in
-                let flat = sections.flatMap(\.entries)
                 if flat.indices.contains(i) { proxy.scrollTo(flat[i].id) }
             }
         }
     }
 
-    private func resultRows(_ sections: [Section]) -> some View {
+    private func resultRows(_ sections: [Section], flat: [Entry]) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if showsUnlockRow {
                 // Esc in the password field closes the palette, like everywhere else (Tools open only with their shortcut).
                 PaletteUnlock(focusRequest: unlockFocusRequest) { false }
             }
-            let flat = sections.flatMap(\.entries)
             ForEach(Array(flat.enumerated()), id: \.element.id) { i, entry in
                 header(at: i, in: sections)
                 Group {
@@ -717,17 +745,27 @@ struct CommandPalette: View {
                 }
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 4)
-                .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : .easeIn(duration: 0.08),
-                           value: appeared) // staggered in, all together out
+                .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : nil,
+                           value: appeared)
                 .contentShape(.rect)
                 .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
+                // One element per result. Pressing it with VoiceOver only highlights it, so the panel stays open and
+                // Return or the copy keys in the field act on it; what it can do is in its actions (VO-⌘-Space).
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: spokenLabel(entry)))
+                .accessibilityAddTraits(i == index ? [.isButton, .isSelected] : .isButton)
+                .accessibilityHint(Text("Highlights this result for Return and the copy keys."))
+                .accessibilityAction(.default) { highlight(i) }
+                .accessibilityActions { rowActions(entry) }
             }
             if model.isUnlocked && flat.isEmpty && !toolsMode {
                 Text("Nothing matches “\(parsed.text)”").font(.system(size: 13)).foregroundStyle(.secondary).padding(14)
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Results"))
         .animation(.snappy(duration: 0.18), value: index)
         .animation(.snappy(duration: 0.2), value: actionsFor?.id)
     }
@@ -767,14 +805,14 @@ struct CommandPalette: View {
     }
 
     /// What the keys do for the highlighted entry (the rows stay clean); after a copy, what was copied.
-    @ViewBuilder private var footer: some View {
+    private func footer(_ entries: [Entry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if let flash {
                 Label { Text(verbatim: flash) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                     .font(.system(size: 12, weight: .medium))
                     .transition(.opacity)
             } else {
-                selectionHints
+                selectionHints(entries)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -784,7 +822,7 @@ struct CommandPalette: View {
         .animation(Motion.animation(.spring(duration: 0.34, bounce: 0.12)), value: actionsFor?.id)
     }
 
-    @ViewBuilder private var selectionHints: some View {
+    @ViewBuilder private func selectionHints(_ entries: [Entry]) -> some View {
         let current = entries.indices.contains(index) ? entries[index] : nil
         switch current {
         case .item(let item)?:
@@ -948,6 +986,7 @@ struct CommandPalette: View {
         let count = entries.count
         guard count > 0 else { return }
         index = (index + delta + count) % count
+        announceHighlighted()
     }
 
     /// ⌘1–⌘9 run that result; ⌘R makes a new generated value.
@@ -964,9 +1003,10 @@ struct CommandPalette: View {
 
     /// → / Tab on an item: its actions. False when the highlighted entry isn't an item.
     private func openActions() -> Bool {
-        guard actionsFor == nil, entries.indices.contains(index), case .item(let item) = entries[index] else { return false }
+        guard actionsFor == nil, case .item(let item)? = highlightedEntry else { return false }
         withAnimation(.snappy(duration: 0.2)) { actionsFor = item }
         index = 0
+        announceHighlighted(lead: String(localized: "Actions for \(item.name)"))
         return true
     }
 
@@ -974,9 +1014,107 @@ struct CommandPalette: View {
         guard let item = actionsFor else { return }
         withAnimation(.snappy(duration: 0.2)) { actionsFor = nil }
         index = entries.firstIndex { if case .item(let i) = $0 { i.id == item.id } else { false } } ?? 0
+        announceHighlighted()
     }
 
     private func regenerate() { generated = generateRequest?.generate() ?? "" }
+
+    // MARK: VoiceOver
+
+    /// What VoiceOver says for a result: the words on its row ("GitHub, jane@example.com").
+    private func spokenLabel(_ entry: Entry) -> String {
+        switch entry {
+        case .item(let item):
+            guard let detail = item.username ?? item.host, !detail.isEmpty else { return item.name }
+            return "\(item.name), \(detail)"
+        case .command(let command):
+            return command.detail.map { "\(command.title), \($0)" } ?? command.title
+        case .generated(let request):
+            return String(localized: "New password, \(request.title)")
+        case .tool(let result):
+            guard let detail = result.subtitle, !detail.isEmpty else { return result.title }
+            return "\(result.title), \(detail)"
+        case .ssh(let choice):
+            guard choice.showsIdentity else { return choice.spokenTitle }
+            let p = choice.prompt
+            return "\(String(localized: "\(p.displayName) wants to sign")), \(String(localized: "via \(p.via) · \(p.keyName)")), \(choice.spokenTitle)"
+        }
+    }
+
+    /// The highlighted result and where it is ("GitHub, jane@example.com, 1 of 5"), or that nothing matches.
+    private var highlightedSummary: String? {
+        guard !showsUnlock else { return nil } // the keyboard is in the password field; it speaks for itself
+        let list = entries
+        guard !list.isEmpty else { return model.isUnlocked ? String(localized: "No results") : nil }
+        let i = min(max(index, 0), list.count - 1)
+        return String(localized: "\(spokenLabel(list[i])), \(i + 1) of \(list.count)")
+    }
+
+    /// Says the highlighted result now (after ↑ / ↓, opening or closing an item's actions). The keyboard stays in the
+    /// search field the whole time, like Spotlight or Alfred, so this is how VoiceOver hears which result is chosen.
+    private func announceHighlighted(lead: String? = nil, priority: NSAccessibilityPriorityLevel = .high) {
+        pendingAnnouncement?.cancel(); pendingAnnouncement = nil
+        guard NSWorkspace.shared.isVoiceOverEnabled, let summary = highlightedSummary else { return }
+        Self.speak(lead.map { "\($0). \(summary)" } ?? summary, priority: priority)
+    }
+
+    /// Says the first result once typing pauses, so VoiceOver's echo of each letter isn't talked over.
+    private func announceSoon(after delay: Duration = .milliseconds(450), priority: NSAccessibilityPriorityLevel = .medium) {
+        pendingAnnouncement?.cancel(); pendingAnnouncement = nil
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        let opening = model.quickSearchNonce
+        pendingAnnouncement = Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, model.quickSearchNonce == opening, model.quickSearchDismissNonce != opening else { return }
+            announceHighlighted(priority: priority)
+        }
+    }
+
+    /// VoiceOver pressed a row: highlight it, keep the panel open, and say so.
+    private func highlight(_ i: Int) {
+        guard entries.indices.contains(i) else { return }
+        index = i
+        focused = !showsUnlock
+        announceHighlighted()
+    }
+
+    /// A row's VoiceOver actions: everything the keys can do with it.
+    @ViewBuilder private func rowActions(_ entry: Entry) -> some View {
+        switch entry {
+        case .item(let item):
+            // Reversed: VoiceOver's actions menu lists them last first, and Fill and Copy belong at its top, with
+            // Move to Trash… at the bottom, as in the actions list (→).
+            ForEach(itemActions(item).reversed()) { action in
+                Button(action.title) { action.run() }
+            }
+        case .command(let command):
+            Button("Run") {
+                if actionsFor == nil { close() }
+                command.run()
+            }
+        case .generated:
+            if let i = entries.firstIndex(where: { if case .generated = $0 { true } else { false } }) {
+                Button("Copy") { index = i; run([]) }
+                Button("Save as login") { index = i; run(.command) }
+            }
+        case .tool(let result):
+            if let i = entries.firstIndex(where: { $0.id == entry.id }) {
+                Button(result.returnTitle ?? String(localized: "Run")) { index = i; run([]) }
+                if let alternate = result.alternate {
+                    Button(alternate.title) { index = i; run(.option) }
+                }
+            }
+        case .ssh(let choice):
+            Button(choice.title) { choice.run() }
+        }
+    }
+
+    /// Spoken from the palette's own panel, which has the keyboard even while another app is in front.
+    private static func speak(_ text: String, priority: NSAccessibilityPriorityLevel) {
+        let panel = NSApp.windows.first { $0 is QuickSearchPanel && $0.isVisible }
+        NSAccessibility.post(element: panel ?? NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: priority.rawValue])
+    }
 
     // MARK: Running
 
@@ -988,7 +1126,7 @@ struct CommandPalette: View {
         // An item's actions are open: they are all about that item, whichever row is highlighted.
         let item: VaultItem
         if let actionsFor { item = actionsFor }
-        else if entries.indices.contains(index), case .item(let highlighted) = entries[index] { item = highlighted }
+        else if case .item(let highlighted)? = highlightedEntry { item = highlighted }
         else { return }
         switch target {
         case .username:
@@ -1010,8 +1148,8 @@ struct CommandPalette: View {
     }
 
     private func run(_ modifiers: SwiftUI.EventModifiers) {
-        guard entries.indices.contains(index) else { return }
-        switch entries[index] {
+        guard let highlightedEntry else { return }
+        switch highlightedEntry {
         case .command(let command):
             // An item's action decides itself when to close (a copy lingers a moment to say so).
             if actionsFor == nil, !command.keepsOpen { close() }
@@ -1055,7 +1193,7 @@ struct CommandPalette: View {
             }
             // As everywhere in the palette: ⌃ the username, ⌥ the password, ⌘ the code.
             if modifiers.contains(.shift), let url = item.websiteURL {
-                finish(item, flash: nil) { NSWorkspace.shared.open(url) }
+                finish(item) { NSWorkspace.shared.open(url) }
             } else if modifiers.contains(.control), item.kind == .login, let username = item.username, !username.isEmpty {
                 let label = String(localized: "Username")
                 finish(item, flash: String(localized: "\(label) copied")) { model.copy(username, label: label) }
@@ -1064,28 +1202,34 @@ struct CommandPalette: View {
             } else if modifiers.contains(.command), let totp = item.totp {
                 finish(item, flash: String(localized: "Code copied")) { model.copy(totp.code(), label: String(localized: "Code")) }
             } else {
-                finish(item, flash: nil) { model.showItem(item.id) }
+                finish(item) { model.showItem(item.id) }
             }
         }
     }
 
     /// Runs an item's action, then closes; a copy says so in the footer for a moment first. An item that asks for the
-    /// master password first closes at once (the question comes up in the window).
-    private func finish(_ item: VaultItem?, flash label: String?, _ work: @escaping () -> Void) {
+    /// master password first closes at once (the question comes up in the window). Without a copy, the palette closes
+    /// before the action, so the keyboard is back where it was.
+    private func finish(_ item: VaultItem?, flash label: String? = nil, _ work: @escaping () -> Void) {
         if let item { PaletteRecents.note(item.id) }
         if let item, !model.isRepromptPassed(item) {
             close()
             model.guarded(item, work)
             return
         }
+        guard let label else {
+            close()
+            work()
+            return
+        }
         work()
-        guard let label else { close(); return }
         flashThenClose(label)
     }
 
     /// Says what was copied in the footer, then closes — unless the palette has been opened again meanwhile.
     private func flashThenClose(_ label: String) {
         flash = label
+        Self.speak(label, priority: .high)
         let opening = model.quickSearchNonce
         Task {
             try? await Task.sleep(for: .milliseconds(550))
@@ -1155,7 +1299,7 @@ struct CommandPalette: View {
         }
         if let url = item.websiteURL {
             list.append(PaletteCommand(id: "open-site", title: String(localized: "Open Website"), symbol: "safari", shortcut: "⇧↵") {
-                finish(item, flash: nil) { NSWorkspace.shared.open(url) }
+                finish(item) { NSWorkspace.shared.open(url) }
             })
             list.append(PaletteCommand(id: "copy-site", title: String(localized: "Copy Website"), symbol: "link") {
                 PaletteRecents.note(item.id)
@@ -1169,7 +1313,7 @@ struct CommandPalette: View {
             })
         }
         list.append(PaletteCommand(id: "show", title: String(localized: "Open in Vault"), symbol: "macwindow", shortcut: context == nil ? "↵" : nil) {
-            finish(item, flash: nil) { model.showItem(item.id) }
+            finish(item) { model.showItem(item.id) }
         })
         guard item.isSupported else { return list }
         list.append(PaletteCommand(id: "edit", title: String(localized: "Edit"), symbol: "pencil") {
@@ -1292,7 +1436,7 @@ struct CommandPalette: View {
             model.showingShortcuts = true
         })
         list.append(PaletteCommand(id: "settings", title: String(localized: "Settings…"), symbol: "gearshape", shortcut: "⌘,",
-                                   keywords: ["preferences"]) {
+                                   keywords: ["preferences", "options"]) {
             model.showSettings()
         })
         #if DEBUG
@@ -1303,6 +1447,8 @@ struct CommandPalette: View {
             list.append(PaletteCommand(id: "tools-guide", title: String(localized: "API Key Setup Guide"), symbol: "questionmark.circle",
                 keywords: ["learn", "tools", "start", "tutorial"]) { model.showToolGuide() })
         }
+        // Individual settings come after every action, so a shared word ("lock") still lists the action first.
+        list += PaletteSettings.commands(model: model)
         return model.showsAPIKeyTools ? list : list.filter { !["new-api-key", "tools-projects", "install-tw", "go-apiKeys"].contains($0.id) }
     }
 }
@@ -1416,7 +1562,9 @@ private struct PaletteUnlock: View {
             .onChange(of: focusRequest) { Task { @MainActor in takeFocus() } }
             .onAppear { if autoFocus, focusRequest > 0, windowVisible { Task { @MainActor in takeFocus() } } }
             // Let go on close, so the next opening's request lands as a change.
-            .onChange(of: model.quickSearchDismissNonce) { focused = false }
+            .onChange(of: model.quickSearchDismissNonce) { _, dismissed in
+                if dismissed == model.quickSearchNonce { focused = false }
+            }
             .onChange(of: model.errorMessage) { _, message in
                 guard message != nil else { return }
                 password = ""
@@ -1623,6 +1771,8 @@ struct SSHPaletteChoice: Identifiable {
     let id: String
     let prompt: SSHPrompt
     let title: LocalizedStringKey
+    /// `title` as plain text, for VoiceOver.
+    let spokenTitle: String
     let symbol: String
     /// The asking app, the tool, and the key. Only the recommended choice shows them.
     let showsIdentity: Bool
@@ -1750,8 +1900,11 @@ private struct CommandLine: View {
                 .font(.system(size: 14))
                 .foregroundStyle(selected ? Color.primary : .secondary)
                 .frame(width: 32)
-            Text(command.title).font(.system(size: 14))
-            Spacer()
+            Text(command.title).font(.system(size: 14)).lineLimit(1)
+            Spacer(minLength: 8)
+            if let detail = command.detail {
+                Text(verbatim: detail).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
             if let shortcut = command.shortcut { Keycap(keys: shortcut) }
         }
         .padding(.horizontal, 10).frame(height: 36)
