@@ -55,6 +55,16 @@ import Testing
         #expect(pub.isValidSignature(sig, for: assertion.authenticatorData + clientDataHash))
     }
 
+    @Test func registrationCarriesAuthDataAndPublicKey() throws {
+        let reg = try Passkey.register(rpId: "example.com", userName: "usagi", userHandle: Data([1]), clientDataHash: clientDataHash)
+        #expect(reg.attestationObject.range(of: reg.authenticatorData) != nil)
+        #expect(reg.authenticatorData.prefix(32) == Data(SHA256.hash(data: Data("example.com".utf8))))
+        let pub = try P256.Signing.PublicKey(derRepresentation: reg.publicKey)
+        let assertion = try Passkey.assert(reg.credential, clientDataHash: clientDataHash)
+        let sig = try P256.Signing.ECDSASignature(derRepresentation: assertion.signature)
+        #expect(pub.isValidSignature(sig, for: assertion.authenticatorData + clientDataHash))
+    }
+
     @Test func counterAdvancesOnlyWhenCounting() throws {
         var cred = try Passkey.register(rpId: "example.com", userName: nil, userHandle: Data([1]), clientDataHash: clientDataHash).credential
         cred.counter = 7

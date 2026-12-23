@@ -14166,6 +14166,28 @@
         }
       }
     },
+    "Passkey added to “%@”": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de acceso añadida a «%@»"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano klucz dostępu do „%@”"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το κλειδί πρόσβασης προστέθηκε στο «%@»"
+          }
+        }
+      }
+    },
     "Folder created": {
       "localizations": {
         "es": {

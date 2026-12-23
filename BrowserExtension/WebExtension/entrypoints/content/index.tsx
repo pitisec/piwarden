@@ -4,6 +4,7 @@
 import { render } from 'solid-js/web';
 import { adoptShadowStyles, pinOverlayHost, pinToTopLayer } from '../../lib/overlay-layout';
 import { vaultFillInOverlay } from '../../lib/runtime';
+import { relayPasskeys } from '../../lib/passkey-relay';
 import { watchForSubmits } from '../../lib/save';
 import { watchSignInWith } from '../../lib/sign-in-with';
 import BridgeDownBanner from './BridgeDownBanner';
@@ -22,6 +23,8 @@ export default defineContentScript({
   async main(ctx) {
     watchForSubmits();
     watchSignInWith();
+    // Safari sends a page's passkey upgrade to macOS AutoFill itself; the others come through the extension.
+    if (import.meta.env.BROWSER !== 'safari') relayPasskeys();
     const ui = await createShadowRootUi(ctx, {
       name: 'triwarden-overlay',
       position: 'overlay',
