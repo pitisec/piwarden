@@ -36,6 +36,21 @@
     "copyPassword": "Copiar contraseña",
     "copyTotp": "Copiar código de verificación"
   },
+  "popup": {
+    "thisSite": "Este sitio",
+    "generator": "Generador",
+    "fill": "Rellenar",
+    "fillLabel": "Rellenar $1",
+    "more": "Más para $1",
+    "copied": "Copiado",
+    "locked": "La caja fuerte está bloqueada.",
+    "unlock": "Desbloquear en Triwarden",
+    "noPage": "Los inicios de sesión aparecen aquí en los sitios web.",
+    "copy": "Copiar",
+    "length": "Longitud",
+    "words": "Palabras",
+    "copyFailed": "No se pudo copiar."
+  },
   "gen": {
     "suggestPassword": "Sugerir una contraseña segura",
     "suggestPasswordAria": "Sugerir una contraseña segura con Triwarden",

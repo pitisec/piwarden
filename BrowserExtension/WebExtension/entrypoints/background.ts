@@ -4,7 +4,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { BADGE_COLOR, badgeText } from '../lib/badge';
 import { replyErrorMessage } from '../lib/bridge-status';
 import { t } from '../lib/i18n';
-import { COMMANDS, type Reply } from '../lib/protocol';
+import { COMMANDS, type Reply, type Request } from '../lib/protocol';
 import { clientDataJSON, secureOrigin, b64url, type PasskeyAsk } from '../lib/webauthn';
 import { arrive, idpSite, isProvider, providerFromUrl, stage, take, visit, type Attempt } from '../lib/sign-in-with';
 
@@ -140,6 +140,13 @@ export default defineBackground(() => {
       void createPasskey(message.passkey as PasskeyAsk, sender.url).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // The toolbar popup: an extension page (no tab of its own) acting on the active tab it names.
+    if (message?.popup && !sender.tab && sender.id === browser.runtime.id) {
+      void handlePopup(message).then(sendResponse, (error: unknown) =>
+        sendResponse({ ok: false, error: String((error as Error)?.message ?? error) }),
+      );
+      return true;
+    }
     if (message?.signIn && tab != null) {
       void handleSignIn(message, sender).then(sendResponse, () => sendResponse(null));
       return true;
@@ -209,6 +216,42 @@ async function createPasskey(ask: PasskeyAsk, url: string | undefined): Promise<
 }
 
 type Login = { id: string; label: string; totp: boolean };
+
+type PopupMessage = { popup: string; tabId?: number; row?: string; field?: string; request?: Request };
+
+/**
+ * The toolbar popup's requests, for the tab it was opened over. The page address comes from that tab's own top frame
+ * (as for the right-click menu), never from the popup. Fill goes to the page like the right-click Autofill; copying is
+ * the app's, so no secret passes through the extension.
+ */
+async function handlePopup(message: PopupMessage): Promise<unknown> {
+  const native = (request: Record<string, unknown>) =>
+    Promise.resolve(browser.runtime.sendNativeMessage(HOST, request)) as Promise<Reply | undefined>;
+  const tabId = message.tabId;
+  const url = tabId != null ? await pageUrl(tabId) : undefined;
+  switch (message.popup) {
+    case 'match': {
+      if (!url) return { ok: true, rows: [], host: null };
+      const reply = await native({ command: 'match', url, silent: true });
+      if (reply?.ok && tabId != null) void showCount(tabId, (reply.rows ?? []).filter((r) => !r.provider).length);
+      return { ...(reply ?? { ok: false }), host: hostOf(url) };
+    }
+    case 'unlock':
+      // Not silent: the app brings its unlock forward, as when the field's icon is clicked over a locked vault.
+      return { ...((await native({ command: 'match', url, foreground: true, reveal: true })) ?? { ok: false }), host: hostOf(url) };
+    case 'fill':
+      if (tabId == null || !message.row) return { ok: false };
+      await browser.tabs.sendMessage(tabId, { trigger: 'fill', row: message.row }).catch(() => {});
+      return { ok: true };
+    case 'copy':
+      if (!message.row || !message.field) return { ok: false };
+      return (await native({ command: 'copy', query: message.row, field: message.field, url })) ?? { ok: false };
+    case 'generate':
+      return (await native({ ...message.request, command: 'generate' })) ?? { ok: false };
+    default:
+      return { ok: false };
+  }
+}
 
 /**
  * The toolbar icon counts the page's saved logins, from the same names-only `match` as the right-click menu. Nothing
