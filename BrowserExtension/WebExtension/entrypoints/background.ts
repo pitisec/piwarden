@@ -1,6 +1,7 @@
 // Relays page requests to the Triwarden app (Safari: the extension's native handler; Chrome and Firefox: the
 // bundled `tw` native-messaging host). The app decides everything: what matches, Touch ID, saving.
 import { browser, type Browser } from 'wxt/browser';
+import { BADGE_COLOR, badgeText } from '../lib/badge';
 import { replyErrorMessage } from '../lib/bridge-status';
 import { t } from '../lib/i18n';
 import { COMMANDS, type Reply } from '../lib/protocol';
@@ -166,6 +167,23 @@ export default defineBackground(() => {
 
 type Login = { id: string; label: string; totp: boolean };
 
+/**
+ * The toolbar icon counts the page's saved logins, from the same names-only `match` as the right-click menu. Nothing
+ * while the vault is locked, on a page without logins, or where the extension does not run. Per tab, so switching tabs
+ * shows each one's own count.
+ */
+async function showCount(tabId: number, count: number) {
+  const action = browser.action;
+  if (!action?.setBadgeText) return;
+  try {
+    await action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR });
+    await action.setBadgeTextColor?.({ tabId, color: '#FFFFFF' });
+    await action.setBadgeText({ tabId, text: badgeText(count) });
+  } catch {
+    // The tab closed meanwhile.
+  }
+}
+
 const actionDefs = [
   { id: 'fill', titleKey: 'ctx.autofill', field: undefined, needsCode: false },
   { id: 'username', titleKey: 'ctx.copyUsername', field: 'username', needsCode: false },
@@ -198,6 +216,7 @@ function setUpContextMenu() {
       }
     }
     if (mine !== generation) return;
+    void showCount(tabId, problem ? 0 : logins.length);
     await browser.contextMenus.removeAll();
     if (mine !== generation || !url) return; // nothing to offer on pages we do not run on
 
@@ -228,6 +247,10 @@ function setUpContextMenu() {
   browser.tabs.onActivated.addListener(schedule);
   browser.tabs.onUpdated.addListener((_id, change, tab) => {
     if (change.status === 'complete' && tab.active) schedule();
+  });
+  // Back in the browser after unlocking (or locking) in the app: the count follows.
+  browser.windows?.onFocusChanged.addListener((id) => {
+    if (id !== browser.windows.WINDOW_ID_NONE) schedule();
   });
   browser.runtime.onInstalled.addListener(schedule);
   browser.runtime.onStartup.addListener(schedule);
