@@ -12,7 +12,7 @@
 // asked twice.
 // The app doesn't interrupt: it posts a notification and keeps the login in its bell until you answer.
 import { send } from './send';
-import { textLike, usernameFor, visible } from './dom';
+import { pickUsername, textLike, usernameFor, visible } from './dom';
 
 const LOGIN_LABEL =
   /\b(log ?in|log ?on|sign ?in|sign ?on|sign ?up|register|create (?:an? |your |new )?account|join|get started|continue|next|submit|save|update|change password)\b/i;
@@ -86,7 +86,7 @@ function credsFromRemoved(node: Node): Creds | null {
   // Username may sit on a sibling that was removed in the same batch; prefer the detached subtree, then the live doc.
   return credsOf(filled, (pw) => {
     const localUser =
-      [...(node.querySelectorAll?.('input') ?? [])].filter((i) => i !== pw && textLike(i) && i.value).pop() ||
+      pickUsername([...(node.querySelectorAll?.<HTMLInputElement>('input') ?? [])].filter((i) => i !== pw && i.value)) ||
       usernameFor(pw);
     return (localUser?.value || '').trim();
   });
