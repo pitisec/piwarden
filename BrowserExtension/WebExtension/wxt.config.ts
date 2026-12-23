@@ -19,6 +19,10 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     icons: { 48: 'icon-48.png', 96: 'icon-96.png', 128: 'icon-128.png' },
     permissions: ['nativeMessaging', 'contextMenus', 'storage'],
+    // Chromium and Firefox: the toolbar icon, for the count of the page's saved logins (no popup). Safari has its own.
+    ...(browser !== 'safari' && {
+      action: { default_title: '__MSG_extName__', default_icon: { 48: 'icon-48.png', 96: 'icon-96.png', 128: 'icon-128.png' } },
+    }),
     commands: {
       'fill-login': {
         suggested_key: { default: 'Ctrl+Shift+L', mac: 'Command+Shift+L' },
