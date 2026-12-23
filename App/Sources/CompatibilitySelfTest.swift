@@ -24,6 +24,73 @@ enum CompatibilitySelfTest {
                 func enc(_ value: String) throws -> String {
                     try EncString.encrypt(Data(value.utf8), with: key).description
                 }
+                let blobSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [["id": "blob", "type": 1, "name": NSNull(), "data": #"{"format_version":1}"#,
+                                 "login": ["password": try enc("not usable")]]] as [[String: Any]]
+                ] as [String: Any])
+                let blobVault = try VaultDecoder.decode(blobSync, userKey: key)
+                check(blobVault.items.first?.kind == .unsupported && blobVault.items.first?.password == nil
+                      && blobVault.rawCiphers["blob"] != nil, "opaque sync item stays read-only and out of credentials")
+                let sealedBlob = try DataEnvelope.sealBlob(.map([
+                    (.text("version"), .text("1")),
+                    (.text("content"), .map([
+                        (.text("name"), .text("Sealed EU Login")),
+                        (.text("notes"), .text("V2 note")),
+                        (.text("typeData"), .map([
+                            (.text("type"), .text("login")),
+                            (.text("username"), .text("eu@example.com")),
+                            (.text("password"), .text("s3cr3t")),
+                            (.text("uris"), .array([.map([(.text("uri"), .text("https://eu.example.com")), (.text("match"), .null)])])),
+                        ])),
+                    ])),
+                ]), wrappingKey: key)
+                let sealedSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [["id": "sealed-1", "type": 1, "name": NSNull(), "data": sealedBlob, "favorite": false]] as [[String: Any]]
+                ] as [String: Any])
+                let sealedVault = try VaultDecoder.decode(sealedSync, userKey: key)
+                let sealedItem = sealedVault.items.first
+                check(sealedItem?.kind == .login && sealedItem?.name == "Sealed EU Login"
+                      && sealedItem?.username == "eu@example.com" && sealedItem?.password == "s3cr3t"
+                      && sealedItem?.host == "eu.example.com" && sealedItem?.notes == "V2 note",
+                      "V2 sealed cipher blob decodes into a readable login item")
+                let editedRaw = try CipherEditor.updatedCipher(raw: sealedVault.rawCiphers["sealed-1"]!,
+                                                               edit: CipherEdit(name: "Sealed EU Login 2", password: "new-secret"),
+                                                               key: key)
+                let editedCipher = try JSONSerialization.jsonObject(with: editedRaw) as! [String: Any]
+                let editedSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [editedCipher]
+                ] as [String: Any])
+                let editedItem = try VaultDecoder.decode(editedSync, userKey: key).items.first
+                check(editedCipher["name"] is NSNull && editedItem?.name == "Sealed EU Login 2"
+                      && editedItem?.password == "new-secret" && editedItem?.passwordHistory.first?.password == "s3cr3t",
+                      "editing a V2 sealed cipher re-seals data and keeps history")
+                let sendMaterial = try SendCrypto.newKeyMaterial()
+                let sendKey = try SendCrypto.key(from: sendMaterial)
+                let itemSendBlob = try CipherBlob(kind: .login, edit: CipherEdit(name: "Shared Item", username: "bob", password: "pw")).seal(key: sendKey)
+                let itemSendSync = try JSONSerialization.data(withJSONObject: [
+                    "profile": ["id": "user", "email": "user@example.com", "key": ""],
+                    "ciphers": [] as [Any],
+                    "sends": [[
+                        "id": "send-item-1", "accessId": "acc1", "type": 2,
+                        "name": try EncString.encrypt(Data("Shared Item".utf8), with: sendKey).description,
+                        "key": try EncString.encryptBytes(sendMaterial, with: key).description,
+                        "data": ["encryptionVersion": 1, "data": itemSendBlob],
+                    ] as [String: Any]]
+                ] as [String: Any])
+                let decodedSend = try VaultDecoder.decode(itemSendSync, userKey: key).sends.first
+                check(decodedSend?.kind == .item && decodedSend?.itemFields.contains { $0.value == "bob" } == true
+                      && decodedSend?.itemFields.contains { $0.secret && $0.value == "pw" } == true,
+                      "Item Send unseals its V2 cipher blob into readable fields")
+                let multi = Set(["a", "c", "b"])
+                check(VaultItemDrag.itemIDs(dragging: "b", multiSelection: multi, ordered: ["a", "b", "c", "d"]) == ["a", "b", "c"]
+                      && VaultItemDrag.count(dragging: "b", multiSelection: multi) == 3,
+                      "dragging a multi-selected item carries all selected items in list order")
+                check(VaultItemDrag.itemIDs(dragging: "d", multiSelection: multi, ordered: ["a", "b", "c", "d"]) == ["d"]
+                      && VaultItemDrag.count(dragging: "d", multiSelection: multi) == 1,
+                      "dragging an unselected item carries only that item")
                 let preset = APIKeyTemplate.fields
                 check(preset.contains { $0.name == APIKeyTemplate.environmentField && $0.kind == .text && $0.value == "API_KEY" },
                       "new API keys include an explicit default variable")
@@ -166,6 +233,15 @@ enum CompatibilitySelfTest {
                 // AutoFill PIN unlock (persistent + session bridge).
                 let pinAccount = SavedAccount(id: "autofill-pin", email: "pin@example.com", serverKind: "selfHosted",
                                               serverURL: "https://example.invalid", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")
+                for salt in [nil, "CaseSensitiveABcd1234"] as [String?] {
+                    var saved = pinAccount
+                    saved.passwordSalt = salt
+                    saved.protectedUserKey = try MasterPasswordChange(email: saved.email, newPassword: "fixture",
+                                                                      kdf: saved.kdf, userKey: key, salt: salt).protectedUserKey
+                    try AccountStore.saveForLogin(saved)
+                    check(AccountStore.unlock(saved.id, password: "fixture")?.combined == key.combined,
+                          salt == nil ? "offline unlock with legacy email" : "offline unlock with saved server salt")
+                }
                 try AccountStore.saveForLogin(pinAccount)
                 check(AppModel().accounts.contains { $0.id == pinAccount.id },
                       "Settings lists the signed-in account after reloading from disk")

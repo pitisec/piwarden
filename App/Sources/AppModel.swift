@@ -1466,8 +1466,13 @@ final class AppModel {
             let result = try await client.loginDetailed(email: email, password: password,
                                                         twoFactor: isDeviceCode ? nil : code.map { ("0", $0) },
                                                         newDeviceOTP: isDeviceCode ? code : nil)
-            try await finishLogin(environment: environment, client: client, kdf: result.kdf, protectedUserKey: result.protectedUserKey,
-                                  userKey: result.userKey, refreshToken: result.refreshToken)
+            try await finishLogin(environment: environment, client: client, kdf: result.kdf, salt: result.salt,
+                                  protectedUserKey: result.protectedUserKey, userKey: result.userKey, refreshToken: result.refreshToken)
+        } catch APIError.http(_, let message?) where message.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare("invalid_username_or_password") == .orderedSame {
+            errorMessage = environment.isOfficialCloud
+                ? String(localized: "Check your email, master password, and server. For Bitwarden, choose the same region as your web vault (bitwarden.com or bitwarden.eu).")
+                : String(localized: "Wrong email or master password.")
         } catch {
             handle(error)
         }
@@ -1516,7 +1521,7 @@ final class AppModel {
                         self.deviceLogin = nil
                         self.isBusy = true
                         defer { self.isBusy = false }
-                        try await self.finishLogin(environment: environment, client: client, kdf: login.kdf,
+                        try await self.finishLogin(environment: environment, client: client, kdf: login.kdf, salt: login.salt,
                                                    protectedUserKey: login.protectedUserKey, userKey: userKey,
                                                    refreshToken: login.refreshToken)
                         return
@@ -1557,7 +1562,8 @@ final class AppModel {
     }
 
     /// Saves the account, opens its session and syncs — shared by password and SSO login.
-    private func finishLogin(environment: ServerEnvironment, client: VaultClient, kdf: KDFConfig, protectedUserKey: String,
+    private func finishLogin(environment: ServerEnvironment, client: VaultClient, kdf: KDFConfig, salt: String?,
+                             protectedUserKey: String,
                              userKey: SymmetricKeyPair, refreshToken: String?) async throws {
         UserDefaults.standard.set(serverKind.rawValue, forKey: "serverKind")
         UserDefaults.standard.set(serverURL, forKey: "serverURL")
@@ -1565,7 +1571,7 @@ final class AppModel {
         let custom: CustomURLs? = if case .custom(let urls) = environment { urls } else { nil }
         let id = SavedAccount.makeID(serverKind: serverKind.rawValue, serverURL: serverURL, email: email, customURLs: custom)
         let account = SavedAccount(id: id, email: email, serverKind: serverKind.rawValue, serverURL: serverURL,
-                                   kdf: kdf, protectedUserKey: protectedUserKey, customURLs: custom)
+                                   kdf: kdf, passwordSalt: salt, protectedUserKey: protectedUserKey, customURLs: custom)
         // Verify the first V2 sync before saving any credentials or sharing the session with AutoFill.
         let session = makeAccountSession(account, key: userKey, client: client)
         do {
@@ -1641,7 +1647,7 @@ final class AppModel {
         defer { isBusy = false }
         do {
             let key = try await Task.detached { try pending.client.unlockSSO(pending.session, password: password) }.value
-            try await finishLogin(environment: pending.environment, client: pending.client, kdf: pending.session.kdf,
+            try await finishLogin(environment: pending.environment, client: pending.client, kdf: pending.session.kdf, salt: pending.session.salt,
                                   protectedUserKey: pending.session.protectedUserKey, userKey: key,
                                   refreshToken: pending.session.refreshToken)
             pendingSSO = nil
@@ -1977,26 +1983,55 @@ final class AppModel {
         do { try await session.deleteFolder(id) } catch { _ = failed(error) }
     }
 
-    /// Moves items into a folder. A folder belongs to one account, so only that account's items move.
+    /// Moves items into a folder using one bulk request per account. A folder belongs to one account, so only that
+    /// account's personal items move.
     func move(itemIDs: [String], toFolderIn folderIds: [String]) async {
-        guard allowMutation(itemIDs) else { return }
+        var seen = Set<String>()
+        let uniqueIDs = itemIDs.filter { seen.insert($0).inserted }
+        guard !uniqueIDs.isEmpty, allowMutation(uniqueIDs) else { return }
         // `--demo` / previews have no server: move the items here, as Trash and Archive do.
         if sessions.isEmpty, previewUnlocked {
             guard let folder = folders.first(where: { folderIds.contains($0.id) }) else { return }
-            for id in itemIDs { optimistic(id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            let movable = items.filter { uniqueIDs.contains($0.id) && $0.organizationId == nil && $0.folderId != folder.id }
+            guard !movable.isEmpty else { return }
+            for item in movable { optimistic(item.id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            clearMovedSelection(movable.map(\.id))
+            flash(String(localized: "Moved \(movable.count) item(s)"))
             return
         }
-        var moved: [VaultItem] = []
-        for id in itemIDs {
-            guard let item = items.first(where: { $0.id == id }), let session = session(for: item),
-                  let folderId = folderIds.first(where: { fid in session.folders.contains { $0.id == fid } }),
-                  item.folderId != folderId else { continue }
-            do { try await session.update(id, edit: CipherEdit(folderId: .some(folderId))); moved.append(item) } catch { _ = failed(error); return }
+        var batches: [(session: AccountSession, folderId: String, folderName: String, items: [VaultItem])] = []
+        for session in sessions {
+            guard let folder = session.folders.first(where: { folderIds.contains($0.id) }) else { continue }
+            let movable = items.filter {
+                uniqueIDs.contains($0.id) && $0.accountId == session.id && $0.organizationId == nil && $0.folderId != folder.id
+            }
+            if !movable.isEmpty { batches.append((session, folder.id, folder.name, movable)) }
         }
-        if !moved.isEmpty {
+        let moved = batches.flatMap(\.items)
+        guard !moved.isEmpty else { return }
+        for batch in batches {
+            for item in batch.items {
+                optimistic(item.id) { $0.folderId = batch.folderId; $0.folderName = batch.folderName }
+            }
+        }
+        do {
+            for batch in batches {
+                try await batch.session.bulk(.move(folderId: batch.folderId), ids: batch.items.map(\.id))
+            }
+            clearMovedSelection(moved.map(\.id))
             offerUndo(String(localized: "Moved \(moved.count) item(s)"), actionName: String(localized: "Move")) { [weak self] in
                 await self?.moveBack(moved)
             }
+        } catch {
+            revert(); _ = failed(error)
+        }
+    }
+
+    private func clearMovedSelection(_ movedIDs: [String]) {
+        guard !multiSelection.isEmpty else { return }
+        withAnimation(.snappy(duration: 0.2)) {
+            multiSelection.subtract(movedIDs)
+            if multiSelection.count <= 1 { multiSelection = [] }
         }
     }
 

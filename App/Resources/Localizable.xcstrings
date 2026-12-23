@@ -8276,6 +8276,28 @@
         }
       }
     },
+    "Check your email, master password, and server. For Bitwarden, choose the same region as your web vault (bitwarden.com or bitwarden.eu).": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba el correo, la contraseña maestra y el servidor. Para Bitwarden, elige la misma región que en la bóveda web (bitwarden.com o bitwarden.eu)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdź adres e-mail, hasło główne i serwer. W przypadku Bitwarden wybierz ten sam region co w sejfie internetowym (bitwarden.com lub bitwarden.eu)."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ελέγξτε το email, τον κύριο κωδικό πρόσβασης και τον διακομιστή. Για το Bitwarden, επιλέξτε την ίδια περιοχή με το web vault σας (bitwarden.com ή bitwarden.eu)."
+          }
+        }
+      }
+    },
     "Checked %@": {
       "localizations": {
         "es": {
@@ -52884,6 +52906,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Triwarden nie może zapisać tego konta na tym Macu. Sprawdź wolne miejsce na dysku i uprawnienia plików, a potem zaloguj się ponownie."
+          }
+        }
+      }
+    },
+    "This Send uses a restriction this app can't change. The link is unchanged.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Send usa una restricción que esta app no puede cambiar. El enlace no cambia."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten element Send ma ograniczenie, którego ta aplikacja nie może zmienić. Link pozostaje bez zmian."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το Send χρησιμοποιεί έναν περιορισμό που αυτή η εφαρμογή δεν μπορεί να αλλάξει. Ο σύνδεσμος παραμένει ίδιος."
           }
         }
       }

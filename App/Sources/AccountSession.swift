@@ -23,12 +23,14 @@ final class AccountSession {
 
     private let userKey: SymmetricKeyPair
     private(set) var client: VaultClient?
-    private var rawCiphers: [String: Data] = [:]
+    /// Fingerprints of the currently decrypted items, so a full sync skips re-decrypting unchanged ones.
+    private var cipherFingerprints: [String: VaultDecoder.CipherFingerprint] = [:]
     /// The sync payload as last saved (every secret still encrypted), and the parts of it read often.
     private var payload = Data()
     /// Editing needs only the type and key ownership. Do not retain every encrypted field a second time after decode.
     private struct CipherMetadata {
         let type: Int
+        let hasFieldData: Bool
         let organizationId: String?
         let itemKey: String?
     }
@@ -220,11 +222,18 @@ final class AccountSession {
         let unchanged = changed.map { ids in
             Dictionary(items.lazy.filter { !ids.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         } ?? [:]
-        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id, unchanged: unchanged)
+        let reusable: [String: (fingerprint: VaultDecoder.CipherFingerprint, item: VaultItem)] = changed == nil
+            ? Dictionary(items.compactMap { item in
+                cipherFingerprints[item.id].map { (item.id, ($0, item)) }
+            }, uniquingKeysWith: { a, _ in a })
+            : [:]
+        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id,
+                                            unchanged: unchanged, reusable: reusable)
         payload = data
         cipherIndex = Dictionary(vault.sync.ciphers.map {
-            ($0.id, CipherMetadata(type: $0.type, organizationId: $0.organizationId, itemKey: $0.key))
+            ($0.id, CipherMetadata(type: $0.type, hasFieldData: $0.hasFieldData, organizationId: $0.organizationId, itemKey: $0.key))
         }, uniquingKeysWith: { a, _ in a })
+        cipherFingerprints = vault.fingerprints
         profile = vault.sync.profile
         items = vault.items
         folders = vault.folders
@@ -232,9 +241,8 @@ final class AccountSession {
         sends = vault.sends
         hiddenCount = vault.hiddenCount
         keyring = vault.keyring
-        rawCiphers = vault.rawCiphers
-        equivalents = EquivalentDomains(syncData: data)
-        syncedDomainRules = DomainRules(syncData: data)
+        equivalents = vault.equivalents
+        syncedDomainRules = vault.domainRules
         onChange()
     }
 
@@ -314,13 +322,13 @@ final class AccountSession {
     func requireWritableItems(_ ids: [String]) throws {
         for id in ids {
             guard let cipher = cipherIndex[id] else { throw WriteError.offline }
-            try CipherEditor.requireSupportedType(cipher.type)
+            try CipherEditor.requireSupportedType(cipher.type, hasFieldData: cipher.hasFieldData)
         }
     }
 
     func update(_ id: String, edit: CipherEdit) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id) else { throw WriteError.offline }
+        guard let client, let raw = CipherEditor.rawCipher(id: id, fromSync: payload), let key = itemKey(id) else { throw WriteError.offline }
         try await client.updateCipher(id: id, CipherEditor.updatedCipher(raw: raw, edit: edit, key: key))
         try await reload([id])
     }
@@ -513,7 +521,7 @@ final class AccountSession {
     /// Moves a personal item into an organization and its collections.
     func share(_ id: String, organizationId: String, collectionIds: [String]) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id), let orgKey = keyring?.orgKeys[organizationId] else {
+        guard let client, let raw = CipherEditor.rawCipher(id: id, fromSync: payload), let key = itemKey(id), let orgKey = keyring?.orgKeys[organizationId] else {
             throw WriteError.offline
         }
         let cipher = try CipherEditor.sharedCipher(raw: raw, key: key, organizationKey: orgKey, organizationId: organizationId)
@@ -551,10 +559,11 @@ final class AccountSession {
         try await refresh()
     }
 
-    /// Changes a Send, keeping its key so the link still works.
+    /// Changes a Send, keeping its key so the link still works. The PUT keeps the current `authType` (a blank
+    /// password must not send none, or 1.38 drops the hash); `remove-password` is the extra request that drops it.
     func updateSend(_ send: SendItem, draft: SendDraft, removePassword: Bool) async throws {
         guard let client else { throw WriteError.offline }
-        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial)
+        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial, existingAuthType: send.authType)
         try await client.updateSend(id: send.id, body: sealed.body)
         if removePassword { try await client.removeSendPassword(id: send.id) }
         try await refresh()
@@ -567,7 +576,7 @@ final class AccountSession {
     /// The server's login hash for `password`, after checking it unlocks this account.
     func passwordHash(_ password: String) throws -> String {
         guard AccountStore.unlock(account.id, password: password) != nil else { throw SecurityError.wrongPassword }
-        let master = try KDF.masterKey(password: password, email: account.email, config: account.kdf)
+        let master = try KDF.masterKey(password: password, email: account.email, config: account.kdf, salt: account.passwordSalt)
         return try KDF.masterPasswordHash(masterKey: master, password: password)
     }
 
@@ -641,7 +650,8 @@ final class AccountSession {
     func changeMasterPassword(current: String, new: String, kdf: KDFConfig? = nil, hint: String?) async throws {
         guard let client else { throw WriteError.offline }
         let currentHash = try passwordHash(current)
-        let change = try MasterPasswordChange(email: account.email, newPassword: new, kdf: kdf ?? account.kdf, userKey: userKey)
+        let change = try MasterPasswordChange(email: account.email, newPassword: new, kdf: kdf ?? account.kdf, userKey: userKey,
+                                              salt: account.passwordSalt)
         if kdf != nil, new == current {
             try await client.changeKDF(currentHash: currentHash, change: change)
         } else {
