@@ -327,6 +327,8 @@ targets:
               ProvidesPasskeys: true
               SupportsCredentialExchange: true
               SupportedCredentialExchangeVersions: ["1.0"]
+              # Automatic passkey upgrades (a site's conditional create): AutoFillState.registerAutomatically.
+              SupportsConditionalPasskeyRegistration: true
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:

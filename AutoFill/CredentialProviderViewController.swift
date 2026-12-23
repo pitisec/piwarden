@@ -11,16 +11,19 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     /// which then stays on screen with dead Fill and Cancel buttons and nothing filled.
     private var visible = false
     private var pendingAnswer: (() -> Void)?
+    /// An automatic passkey upgrade (a site's conditional create) has no sheet, so its answer goes out at once.
+    private var headless = false
 
     /// Sends `answer` to the host now, or as soon as the sheet has appeared. The host takes only one answer per
     /// request, so a later one never replaces the first while it waits.
     private func answer(_ answer: @escaping () -> Void) {
-        if visible { answer() } else if pendingAnswer == nil { pendingAnswer = answer }
+        if visible || headless { answer() } else if pendingAnswer == nil { pendingAnswer = answer }
     }
 
     /// Drops an answer left over from an earlier request, so it can't go to this one (another site's password).
     private func startRequest() {
         pendingAnswer = nil
+        headless = false
     }
 
     override func loadView() {
@@ -137,6 +140,26 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                                    algorithms: request.supportedAlgorithms.map(\.rawValue),
                                    userVerificationPreference: request.userVerificationPreference),
                     registering: true)
+    }
+
+    // A site upgrades a password sign-in to a passkey on its own (WebAuthn `mediation: "conditional"` create). No sheet
+    // may show: it goes ahead only when nothing needs asking (see AutoFillState.registerAutomatically), else the site
+    // just keeps the password.
+    override func performWithoutUserInteractionIfPossible(passkeyRegistration registrationRequest: ASPasskeyCredentialRequest) {
+        startRequest()
+        headless = true
+        _ = view // loadView wires the answers
+        guard let identity = registrationRequest.credentialIdentity as? ASPasskeyCredentialIdentity else {
+            state.fail(.failed)
+            return
+        }
+        state.begin(passkey: .init(rpId: identity.relyingPartyIdentifier, clientDataHash: registrationRequest.clientDataHash,
+                                   credentialIDs: registrationRequest.excludedCredentials?.map(\.credentialID) ?? [],
+                                   userName: identity.userName, userHandle: identity.userHandle,
+                                   algorithms: registrationRequest.supportedAlgorithms.map(\.rawValue),
+                                   userVerificationPreference: registrationRequest.userVerificationPreference),
+                    registering: true)
+        Task { await state.registerAutomatically() }
     }
 
     override func prepareOneTimeCodeCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {

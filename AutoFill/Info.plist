@@ -48,6 +48,8 @@
 				<array>
 					<string>1.0</string>
 				</array>
+				<key>SupportsConditionalPasskeyRegistration</key>
+				<true/>
 				<key>SupportsCredentialExchange</key>
 				<true/>
 			</dict>

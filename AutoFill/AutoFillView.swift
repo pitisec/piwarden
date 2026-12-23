@@ -207,13 +207,7 @@ final class AutoFillState {
         verifiedThisRequest = true
         unlocked = true
         error = nil
-        if mode == .registration, let request = passkeyRequest,
-           items.contains(where: { item in
-               item.passkeys.contains { passkey in
-                   guard let rawId = passkey.rawId else { return false }
-                   return request.credentialIDs.contains(rawId)
-               }
-           }) {
+        if hasExcludedPasskey {
             fail(.matchedExcludedCredential) // the site already has one of our passkeys for this account
             return
         }
@@ -226,6 +220,17 @@ final class AutoFillState {
             }
         } else if let only = namedPasskey {
             beginSignIn(only.item, only.passkey)
+        }
+    }
+
+    /// Registration: the site already holds one of our passkeys for this account (its exclude list).
+    private var hasExcludedPasskey: Bool {
+        guard mode == .registration, let request = passkeyRequest else { return false }
+        return items.contains { item in
+            item.passkeys.contains { passkey in
+                guard let rawId = passkey.rawId else { return false }
+                return request.credentialIDs.contains(rawId)
+            }
         }
     }
 
@@ -309,9 +314,26 @@ final class AutoFillState {
         PasskeySaveTarget.suggested(userName: passkeyRequest?.userName ?? "", among: registrationTargets(accountId))
     }
 
+    /// An automatic passkey upgrade, with no sheet. It goes ahead only when nothing needs asking:
+    /// - Triwarden itself has the vault unlocked and lets AutoFill use it ("Don't ask again while Triwarden is unlocked");
+    /// - exactly one saved login for the site has the user name the site gives and a password;
+    /// - that login has no passkey yet, and the site doesn't already hold one of ours.
+    /// The passkey is added to that login; its password stays. Anything else declines quietly, and the site keeps the
+    /// password sign-in.
+    func registerAutomatically() async {
+        guard mode == .registration, let request = passkeyRequest, !request.userName.isEmpty, openFromApp() else {
+            return fail(.failed)
+        }
+        if hasExcludedPasskey { return } // open() has answered already
+        let target = PasskeySaveTarget.automatic(userName: request.userName, among: items.filter(matches))
+        guard let target, await register(accountId: target.accountId, itemId: target.id) else { return fail(.failed) }
+    }
+
     /// Creates the passkey, saves it to the server (new login, or replacing `itemId`'s passkey), then answers the site.
-    func register(accountId: String, itemId: String?) async {
-        guard let request = passkeyRequest else { return }
+    /// False when it couldn't (the reason is in `error`).
+    @discardableResult
+    func register(accountId: String, itemId: String?) async -> Bool {
+        guard let request = passkeyRequest else { return false }
         busy = true
         defer { busy = false }
         do {
@@ -326,11 +348,13 @@ final class AutoFillState {
             try await write(edit, accountId: accountId, itemId: itemId)
             completeRegistration(ASPasskeyRegistrationCredential(relyingParty: request.rpId, clientDataHash: request.clientDataHash,
                                                                  credentialID: reg.credentialID, attestationObject: reg.attestationObject))
+            return true
         } catch Passkey.Failure.unsupportedAlgorithm {
             error = String(localized: "This site needs a key type Triwarden can't create.")
         } catch {
             self.error = String(localized: "Couldn't save the passkey: \(error.localizedDescription)")
         }
+        return false
     }
 
     /// Writes an edit through the account's server, then refreshes the shared cache and QuickType list.
