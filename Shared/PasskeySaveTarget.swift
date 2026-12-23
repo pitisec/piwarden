@@ -20,4 +20,17 @@ enum PasskeySaveTarget {
         let different = theirs.contains("@") && name.contains("@") && theirs.caseInsensitiveCompare(name) != .orderedSame
         return different ? nil : only.id
     }
+
+    /// An automatic upgrade (a site's conditional passkey create, no sheet): the one login with exactly the account
+    /// name the site gave, a password and no passkey yet. Nil when there is none or more than one, so nothing is
+    /// guessed without asking.
+    static func automatic(userName: String, among candidates: [VaultItem]) -> VaultItem? {
+        let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        let same = candidates.filter { item in
+            (item.username ?? "").trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(name) == .orderedSame
+        }
+        guard same.count == 1, let only = same.first, !only.hasPasskey, only.password?.isEmpty == false else { return nil }
+        return only
+    }
 }
