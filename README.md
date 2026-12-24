@@ -25,6 +25,7 @@
   password history, clone, and "ask for master password" on sensitive items. Add, rename, replace, download and remove attachments in the item editor.
 - Several accounts at once, across servers: self-hosted Vaultwarden or Bitwarden, and Bitwarden cloud (US and EU).
   Password, two-step and single sign-on (SSO) login are supported.
+- Bitwarden V1 and V2 encryption: keep your existing server and master password, with no manual vault migration.
 - Shared vaults (Bitwarden organizations) and their shared folders (collections): a Vaults section (My vault and
   each shared vault; ⌘-click to see several together), shared folders nested like your own, move items into a shared vault, change shared folders, event logs for admins; live
   sync over WebSocket.
@@ -129,6 +130,8 @@ See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API c
 ## Security
 
 Your master password and decrypted vault keys never leave the Mac; the server only ever sees encrypted vault data.
+For a V2 account, piWarden verifies signatures on the account's security version and public key when you sign in
+with a password and on every sync; if verification fails, it stops sign-in or rejects the incoming sync.
 Touch ID protects a local encrypted copy of the vault key with a Secure Enclave key, while refresh tokens and custom
 server headers live in the Keychain. See [SECURITY.md](SECURITY.md) for the details, the threat model, and how
 to report a vulnerability privately.
