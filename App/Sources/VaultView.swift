@@ -1062,7 +1062,6 @@ struct FloatingChrome: ViewModifier {
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
 private struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.reduceMotion) private var reduceMotion
     let action: () -> Void
     @State private var asked = false
     @State private var done = false
@@ -1070,29 +1069,42 @@ private struct SyncFooterButton: View {
     var body: some View {
         Button {
             asked = true
+            done = false
             action()
         } label: {
-            Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
-                .font(.system(size: 13, weight: done ? .semibold : .medium))
-                .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 30, height: 26)
-                .contentShape(.rect)
+            // Two images, not one that changes: only the arrows turn, even when you sync again while the tick shows.
+            ZStack {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 13, weight: .medium))
+                    .modifier(SteadySpin(active: model.isSyncing, onRest: showTick))
+                    .opacity(done ? 0 : 1)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .scaleEffect(done ? 1 : 0.6)
+                    .opacity(done ? 1 : 0)
+            }
+            .animation(Motion.animation(.snappy(duration: 0.2)), value: done)
+            .frame(width: 30, height: 26)
+            .contentShape(.rect)
         }
         .buttonStyle(HeaderIconStyle())
         .disabled(model.isSyncing)
         .help(Text("Sync Now"))
         .accessibilityLabel(Text("Sync Now"))
-        .onChange(of: model.isSyncing) { was, now in
-            guard was, !now, asked else { return }
-            asked = false
-            guard model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return } // it failed
-            done = true
-            Task {
-                try? await Task.sleep(for: .seconds(1.4))
-                done = false
-            }
+        .onChange(of: model.isSyncing) { _, now in if now { done = false } }
+        .task(id: done) {
+            guard done else { return }
+            try? await Task.sleep(for: .seconds(1.4))
+            if !Task.isCancelled { done = false }
         }
+    }
+
+    /// Once the arrows are still, so the tick never swaps in mid-turn.
+    private func showTick() {
+        guard asked else { return }
+        asked = false
+        guard model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return } // it failed
+        done = true
     }
 }
 
