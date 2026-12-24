@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { generatePasswordFields, generateTargets, isGeneratePasswordField, otpTargets, wantsEmail } from './dom';
+import { generatePasswordFields, generateTargets, isGeneratePasswordField, otpTargets, usernameFor, wantsEmail } from './dom';
 
 // jsdom has no layout; `visible()` needs a non-zero box.
 HTMLElement.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
@@ -122,5 +122,38 @@ describe('otpTargets', () => {
     document.body.innerHTML = '<form><input id="code" autocomplete="one-time-code"></form>';
     expect(otpTargets()).toHaveLength(1);
     expect(otpTargets()[0]![0]!.id).toBe('code');
+  });
+});
+
+describe('usernameFor', () => {
+  const password = () => document.querySelector<HTMLInputElement>('input[type="password"]')!;
+
+  it('takes the field the page marks as the username, not a display name nearer the password', () => {
+    document.body.innerHTML = `<form>
+      <input name="username" type="text" autocomplete="username">
+      <input name="email" type="email" autocomplete="email">
+      <input name="displayName" type="text" autocomplete="name">
+      <input name="password" type="password" autocomplete="new-password">
+      <input name="password2" type="password" autocomplete="new-password">
+    </form>`;
+    expect(usernameFor(password())?.name).toBe('username');
+  });
+
+  it('skips fields marked as something else when no field is marked as the username', () => {
+    document.body.innerHTML = `<form>
+      <input name="email" type="email">
+      <input name="full" type="text" autocomplete="given-name">
+      <input name="password" type="password">
+    </form>`;
+    expect(usernameFor(password())?.name).toBe('email');
+  });
+
+  it('still takes the nearest text field on a plain login form', () => {
+    document.body.innerHTML = `<form>
+      <input name="q" type="search">
+      <input name="login" type="text">
+      <input name="password" type="password">
+    </form>`;
+    expect(usernameFor(password())?.name).toBe('login');
   });
 });

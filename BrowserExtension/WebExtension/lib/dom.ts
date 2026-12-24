@@ -13,13 +13,35 @@ export const textLike = (input: HTMLInputElement): boolean => {
   return ['text', 'email', 'tel', ''].includes(type) || /username|email/.test(input.autocomplete || '');
 };
 
-/** The username field that belongs to a password field: the nearest text-like input before it. */
+/**
+ * Autocomplete tokens that say a text field holds something other than the account name: a display name, an address,
+ * a birthday, a card, a code. A sign-up form often puts "Full name" between the username and the password.
+ */
+const NOT_USERNAME =
+  /(?:^|\s)(?:name|given-name|family-name|additional-name|nickname|honorific-prefix|honorific-suffix|organization|organization-title|street-address|address-line\d|address-level\d|postal-code|country|country-name|bday(?:-day|-month|-year)?|sex|url|photo|cc-[a-z-]+|one-time-code)(?:\s|$)/i;
+
+/**
+ * The account name among the text fields before a password: the one the page marks `autocomplete="username"`,
+ * else the nearest one not marked as something else (a display name, an address…). Null when there is none.
+ */
+export function pickUsername(before: HTMLInputElement[]): HTMLInputElement | null {
+  const text = before.filter(textLike);
+  return (
+    text.find((i) => /(?:^|\s)username(?:\s|$)/i.test(i.autocomplete || '')) ??
+    [...text].reverse().find((i) => !NOT_USERNAME.test(i.autocomplete || '')) ??
+    null
+  );
+}
+
+/** The username field that belongs to a password field (see `pickUsername`). */
 export function usernameFor(pw: HTMLInputElement): HTMLInputElement | null {
   const scope: ParentNode = pw.form || document;
   const inputs = [...scope.querySelectorAll('input')].filter(visible);
   const at = inputs.indexOf(pw);
-  for (const input of inputs.slice(0, Math.max(at, 0)).reverse()) if (textLike(input)) return input;
-  return scope.querySelector('input[autocomplete~="username"], input[type="email"]');
+  return (
+    pickUsername(inputs.slice(0, Math.max(at, 0))) ??
+    scope.querySelector('input[autocomplete~="username"], input[type="email"]')
+  );
 }
 
 /** Whether a field lays out right to left (Persian, Arabic, Hebrew pages): its text starts at the right edge. */
