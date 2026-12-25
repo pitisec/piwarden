@@ -747,7 +747,15 @@ struct CommandPalette: View {
                     }
                 }
                 .contentShape(.rect)
-                .onTapGesture { index = i; run([]) }
+                .onTapGesture {
+                    index = i
+                    // ⌥-click on an item opens it in the vault window, to edit or look closer; Return keeps ⌥ for the password.
+                    if NSEvent.modifierFlags.contains(.option), case .item(let item) = entry {
+                        finish(item) { model.showItem(item.id) }
+                    } else {
+                        run([])
+                    }
+                }
                 .onContinuousHover { phase in
                     if case .active = phase, pointer.allows(at: NSEvent.mouseLocation), index != i { index = i }
                 }
