@@ -10,25 +10,18 @@ enum SSHLinkOpener {
 
     private static let probe = URL(string: "ssh://localhost")!
 
-    /// Terminals that don't open `ssh://` links but run a command given at launch: they get `ssh [-p port] [user@]host`.
-    /// Each launch is a new instance, the way these apps document it (`open -na Ghostty.app --args -e …`).
-    private static let commandTerminals = ["com.mitchellh.ghostty", "com.github.wez.wezterm", "org.alacritty", "net.kovidgoyal.kitty"]
-
-    private static func launchArguments(_ id: String, running command: [String]) -> [String]? {
-        switch id {
-        case "com.mitchellh.ghostty", "org.alacritty": ["-e"] + command
-        case "com.github.wez.wezterm": ["start", "--"] + command
-        case "net.kovidgoyal.kitty": command
-        default: nil
-        }
-    }
+    /// Terminals that don't open `ssh://` links. A sandboxed app can't pass them launch arguments (macOS drops them), so
+    /// they get a one-off `.command` script running `ssh [-p port] [user@]host`, which both open in a new window.
+    private static let scriptTerminals = ["com.mitchellh.ghostty", "com.github.wez.wezterm"]
+    /// Opens a script only once it's running: a script it's launched with is dropped.
+    private static let launchFirst: Set<String> = ["com.github.wez.wezterm"]
 
     private static func linkHandlers() -> [URL] { NSWorkspace.shared.urlsForApplications(toOpen: probe) }
 
     /// The apps that open `ssh://` links, plus the installed terminals above, by name.
     static func apps() -> [App] {
         var seen = Set<String>()
-        let terminals = commandTerminals.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+        let terminals = scriptTerminals.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
         return (linkHandlers() + terminals).compactMap { url -> App? in
             guard let id = Bundle(url: url)?.bundleIdentifier, seen.insert(id).inserted else { return nil }
             return App(id: id, name: name(of: url))
@@ -48,15 +41,37 @@ enum SSHLinkOpener {
             NSWorkspace.shared.open(url)
             return
         }
-        if !linkHandlers().contains(where: { Bundle(url: $0)?.bundleIdentifier == id }),
-           let command = SSHCommand.arguments(url), let arguments = launchArguments(id, running: command) {
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.arguments = arguments
-            configuration.createsNewApplicationInstance = true
-            NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+        if !linkHandlers().contains(where: { Bundle(url: $0)?.bundleIdentifier == id }), scriptTerminals.contains(id),
+           let command = SSHCommand.arguments(url) {
+            run(command, in: app, id: id)
             return
         }
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    @MainActor private static func run(_ command: [String], in app: URL, id: String) {
+        let folder = FileManager.default.temporaryDirectory
+        // Left behind when a terminal never ran its script.
+        for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        where old.lastPathComponent.hasPrefix("ssh-") && old.pathExtension == "command"
+            && ((try? old.resourceValues(forKeys: [.creationDateKey]).creationDate).flatMap { $0 } ?? .distantPast) < .now.addingTimeInterval(-60) {
+            try? FileManager.default.removeItem(at: old)
+        }
+        let script = folder.appendingPathComponent("ssh-\(UUID().uuidString).command")
+        guard FileManager.default.createFile(atPath: script.path, contents: Data(SSHCommand.script(command).utf8),
+                                             attributes: [.posixPermissions: 0o700]) else {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+            return
+        }
+        guard launchFirst.contains(id), NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else {
+            NSWorkspace.shared.open([script], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+            return
+        }
+        Task { @MainActor in
+            _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+            try? await Task.sleep(for: .seconds(1.5))
+            _ = try? await NSWorkspace.shared.open([script], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        }
     }
 
     private static func name(of app: URL) -> String {

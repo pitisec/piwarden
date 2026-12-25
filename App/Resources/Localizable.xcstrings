@@ -1,24 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Listed: apps that open ssh:// links, and Ghostty, WezTerm, kitty or Alacritty, which run ssh in a new window.": {
+    "A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Listed: apps that open ssh:// links, and Ghostty or WezTerm, which run ssh in a new window.": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Μια σύνδεση με ιστότοπο ssh://χρήστης@host συνδέεται σε αυτή την εφαρμογή: ⌘O στην παλέτα, το κουμπί ανοίγματος του ιστότοπου και ο πίνακας της γραμμής μενού. Εμφανίζονται εφαρμογές που ανοίγουν συνδέσμους ssh://, καθώς και τα Ghostty, WezTerm, kitty ή Alacritty, που εκτελούν το ssh σε νέο παράθυρο."
+            "value": "Μια σύνδεση με ιστότοπο ssh://χρήστης@host συνδέεται σε αυτή την εφαρμογή: ⌘O στην παλέτα, το κουμπί ανοίγματος του ιστότοπου και ο πίνακας της γραμμής μενού. Εμφανίζονται εφαρμογές που ανοίγουν συνδέσμους ssh://, καθώς και τα Ghostty ή WezTerm, που εκτελούν το ssh σε νέο παράθυρο."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un inicio de sesión cuyo sitio web es ssh://usuario@host se conecta en esta app: ⌘O en la paleta, el botón para abrir su sitio web y el panel de la barra de menús. Se muestran las apps que abren enlaces ssh://, y Ghostty, WezTerm, kitty o Alacritty, que ejecutan ssh en una ventana nueva."
+            "value": "Un inicio de sesión cuyo sitio web es ssh://usuario@host se conecta en esta app: ⌘O en la paleta, el botón para abrir su sitio web y el panel de la barra de menús. Se muestran las apps que abren enlaces ssh://, y Ghostty o WezTerm, que ejecutan ssh en una ventana nueva."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Login, którego stroną jest ssh://użytkownik@host, łączy się w tej aplikacji: ⌘O w palecie, przycisk otwierania strony i panel na pasku menu. Na liście są aplikacje, które otwierają linki ssh://, oraz Ghostty, WezTerm, kitty i Alacritty, które uruchamiają ssh w nowym oknie."
+            "value": "Login, którego stroną jest ssh://użytkownik@host, łączy się w tej aplikacji: ⌘O w palecie, przycisk otwierania strony i panel na pasku menu. Na liście są aplikacje, które otwierają linki ssh://, oraz Ghostty i WezTerm, które uruchamiają ssh w nowym oknie."
           }
         }
       }

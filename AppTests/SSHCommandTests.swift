@@ -15,6 +15,11 @@ final class SSHCommandTests: XCTestCase {
         XCTAssertEqual(command("ssh://deploy@example.com:2222"), ["ssh", "-p", "2222", "deploy@example.com"])
     }
 
+    func testTheScriptQuotesEveryArgumentAndDeletesItself() {
+        XCTAssertEqual(SSHCommand.script(["ssh", "-p", "2222", "o'neil@example.com"]),
+                       "#!/bin/sh\nrm -f -- \"$0\"\nexec 'ssh' '-p' '2222' 'o'\\''neil@example.com'\n")
+    }
+
     func testAnOptionForAUserOrHostIsRefused() {
         XCTAssertNil(command("ssh://-oProxyCommand=x@example.com"))
     }
