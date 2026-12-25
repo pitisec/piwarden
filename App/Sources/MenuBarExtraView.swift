@@ -675,6 +675,8 @@ private struct GeneratorCard: View {
     @State private var value = ""
     @State private var showGenerator = false
     @State private var showHistory = false
+    /// The gear: length and characters, unfolded in the card under the value. Folded each time the panel opens.
+    @State private var showOptions = false
     /// A click on the value copied it: a brief "Copied" over the value says so.
     @State private var copiedFlash = false
     @State private var flashTask: Task<Void, Never>?
@@ -782,6 +784,16 @@ private struct GeneratorCard: View {
                             StrengthMeter(bits: kind == .passphrase ? phrase.entropyBits : password.entropyBits)
                         }
                         Spacer(minLength: 8)
+                        Button { withAnimation(.snappy(duration: 0.22)) { showOptions.toggle() } } label: {
+                            Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(showOptions ? Color.primary : .secondary)
+                                .frame(width: 28, height: 28)
+                                .background(Color.primary.opacity(showOptions ? 0.12 : 0.06), in: .circle)
+                        }
+                        .buttonStyle(.hover)
+                        .help(Text(optionsHelp))
+                        .accessibilityLabel(Text(optionsHelp))
+                        .accessibilityValue(showOptions ? Text("Expanded") : Text("Collapsed"))
                         Button { showHistory = true } label: {
                             Image(systemName: "clock.arrow.circlepath").font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(showHistory ? Color.primary : .secondary)
@@ -796,13 +808,18 @@ private struct GeneratorCard: View {
                         }
                         CopyIcon(symbol: "arrow.clockwise", help: regenerateHelp) { regenerate() }
                     }
+                    if showOptions {
+                        GeneratorQuickOptions(kind: kind, storedPassword: $storedPassword,
+                                              storedPassphrase: $storedPassphrase, storedPIN: $storedPIN)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                 }
             }
         }
         .onAppear(perform: regenerate)
         // The panel stays built while it's closed: fold the card (and start a fresh value) each time it opens.
         .onChange(of: windowVisible) { _, visible in
-            if visible { expanded = false; regenerate() }
+            if visible { expanded = false; showOptions = false; regenerate() }
         }
         .onChange(of: storedMode) { regenerate() }
         // Options changed in the popover (or the Generator page): follow them.
@@ -838,6 +855,13 @@ private struct GeneratorCard: View {
         default: Text("Generated password")
         }
     }
+    private var optionsHelp: LocalizedStringKey {
+        switch kind {
+        case .passphrase: "Number of words"
+        case .pin: "Length"
+        default: "Length and characters"
+        }
+    }
     private var regenerateHelp: LocalizedStringKey {
         switch kind {
         case .passphrase: "Regenerate passphrase"
@@ -859,6 +883,99 @@ private struct GeneratorCard: View {
             case .passphrase: value = phrase.generate()
             case .pin: value = pin.generate()
             default: value = password.generate()
+            }
+        }
+    }
+}
+
+/// The gear's options in the Generator card: the length and, for a password, its characters. They write the same
+/// saved settings as the Generator page and the dice's popover, so the card regenerates as they change.
+private struct GeneratorQuickOptions: View {
+    let kind: GeneratorView.Mode
+    @Binding var storedPassword: Data
+    @Binding var storedPassphrase: Data
+    @Binding var storedPIN: Data
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch kind {
+            case .passphrase:
+                AmountRow(label: "Number of words", value: phrase(\.words), range: PassphraseGenerator.wordRange)
+            case .pin:
+                AmountRow(label: "Length", value: pin(\.length), range: PINGenerator.lengthRange)
+            default:
+                AmountRow(label: "Length", value: password(\.length), range: PasswordGenerator.lengthRange)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Include").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        ToggleChip(title: "A-Z", isOn: characters(\.uppercase))
+                        ToggleChip(title: "a-z", isOn: characters(\.lowercase))
+                        ToggleChip(title: "0-9", isOn: characters(\.digits))
+                        ToggleChip(title: "!@#$", isOn: characters(\.symbols))
+                    }
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var currentPassword: PasswordGenerator {
+        (try? JSONDecoder().decode(PasswordGenerator.self, from: storedPassword)) ?? PasswordGenerator()
+    }
+
+    private func password(_ path: WritableKeyPath<PasswordGenerator, Int>) -> Binding<Int> {
+        Binding(get: { currentPassword[keyPath: path] }, set: { value in
+            var generator = currentPassword
+            generator[keyPath: path] = value
+            storedPassword = (try? JSONEncoder().encode(generator)) ?? storedPassword
+        })
+    }
+
+    /// A character set, which can't be turned off while it is the only one on.
+    private func characters(_ path: WritableKeyPath<PasswordGenerator, Bool>) -> Binding<Bool> {
+        Binding(get: { currentPassword[keyPath: path] }, set: { on in
+            guard let generator = currentPassword.settingCharacters(path, on: on) else { return }
+            storedPassword = (try? JSONEncoder().encode(generator)) ?? storedPassword
+        })
+    }
+
+    private func phrase(_ path: WritableKeyPath<PassphraseGenerator, Int>) -> Binding<Int> {
+        Binding(get: {
+            ((try? JSONDecoder().decode(PassphraseGenerator.self, from: storedPassphrase)) ?? PassphraseGenerator())[keyPath: path]
+        }, set: { value in
+            var generator = (try? JSONDecoder().decode(PassphraseGenerator.self, from: storedPassphrase)) ?? PassphraseGenerator()
+            generator[keyPath: path] = value
+            storedPassphrase = (try? JSONEncoder().encode(generator)) ?? storedPassphrase
+        })
+    }
+
+    private func pin(_ path: WritableKeyPath<PINGenerator, Int>) -> Binding<Int> {
+        Binding(get: {
+            ((try? JSONDecoder().decode(PINGenerator.self, from: storedPIN)) ?? PINGenerator())[keyPath: path]
+        }, set: { value in
+            var generator = (try? JSONDecoder().decode(PINGenerator.self, from: storedPIN)) ?? PINGenerator()
+            generator[keyPath: path] = value
+            storedPIN = (try? JSONEncoder().encode(generator)) ?? storedPIN
+        })
+    }
+}
+
+/// A label over a slider and the shared − / + stepper, clamped to its range.
+private struct AmountRow: View {
+    let label: LocalizedStringKey
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Slider(value: Binding(get: { Double(value) }, set: { value = Int($0.rounded()) }),
+                       in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
+                    .labelsHidden()
+                    .tint(.controlTint)
+                    .accessibilityLabel(Text(label))
+                NumberStepper(value: $value, range: range)
             }
         }
     }

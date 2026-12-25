@@ -16452,6 +16452,28 @@
         }
       }
     },
+    "Length and characters": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud y caracteres"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Długość i znaki"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μήκος και χαρακτήρες"
+          }
+        }
+      }
+    },
     "Licence number": {
       "localizations": {
         "es": {

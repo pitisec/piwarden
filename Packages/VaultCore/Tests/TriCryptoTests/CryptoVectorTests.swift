@@ -94,6 +94,15 @@ extension Data {
 }
 
 @Suite struct PasswordGeneratorTests {
+    @Test func theLastCharacterSetStaysOn() {
+        var g = PasswordGenerator()
+        g.uppercase = false; g.lowercase = false; g.symbols = false
+        #expect(g.settingCharacters(\.digits, on: false) == nil)
+        #expect(g.settingCharacters(\.symbols, on: true)?.symbols == true)
+        let both = g.settingCharacters(\.symbols, on: true)
+        #expect(both?.settingCharacters(\.digits, on: false)?.digits == false)
+    }
+
     @Test func respectsLengthAndClasses() {
         var g = PasswordGenerator()
         g.length = 32
