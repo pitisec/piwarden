@@ -53204,6 +53204,12 @@
     },
     "Download": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψη"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53263,17 +53269,17 @@
             "state": "translated",
             "value": "Pobierz"
           }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Завантажити"
-          }
         }
       }
     },
     "Download File…": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψη αρχείου…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53333,17 +53339,17 @@
             "state": "translated",
             "value": "Pobierz plik…"
           }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Завантажити файл…"
-          }
         }
       }
     },
     "Download “%@”?": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψη του «%@»;"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53403,17 +53409,17 @@
             "state": "translated",
             "value": "Pobrać „%@”?"
           }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Завантажити «%@»?"
-          }
         }
       }
     },
     "Downloading counts as one of this Send’s limited views.": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η λήψη μετράει ως μία από τις περιορισμένες προβολές αυτού του Send."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53473,17 +53479,17 @@
             "state": "translated",
             "value": "Pobranie zużywa jedno z ograniczonej liczby wyświetleń tego Senda."
           }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Завантаження використає один з обмеженої кількості переглядів цього Send."
-          }
         }
       }
     },
     "Enter the password you set for this Send.": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εισαγάγετε τον κωδικό πρόσβασης που ορίσατε για αυτό το Send."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53543,17 +53549,17 @@
             "state": "translated",
             "value": "Wpisz hasło ustawione dla tego Senda."
           }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введіть пароль, який ви встановили для цього Send."
-          }
         }
       }
     },
     "This Mac has no Secure Enclave, which unlocking with the Mac password needs. Use “Unlock with PIN” below instead.": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το Mac δεν διαθέτει Secure Enclave, που απαιτείται για το ξεκλείδωμα με τον κωδικό του Mac. Χρησιμοποιήστε το «Ξεκλείδωμα με PIN» παρακάτω."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -53612,12 +53618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ten Mac nie ma Secure Enclave, wymaganej do odblokowania hasłem Maca. Użyj zamiast tego opcji „Odblokuj kodem PIN” poniżej."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Цей Mac не має Secure Enclave, потрібного для розблокування паролем Mac. Натомість скористайтеся опцією «Розблокувати за допомогою PIN» нижче."
           }
         }
       }
