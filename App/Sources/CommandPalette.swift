@@ -1191,7 +1191,7 @@ struct CommandPalette: View {
             }
             // As everywhere in the palette: ⌃ the username, ⌥ the password, ⌘ the code.
             if modifiers.contains(.shift), let url = item.websiteURL {
-                finish(item) { NSWorkspace.shared.open(url) }
+                finish(item) { SSHLinkOpener.open(url) }
             } else if modifiers.contains(.control), item.kind == .login, let username = item.username, !username.isEmpty {
                 let label = String(localized: "Username")
                 finish(item, flash: String(localized: "\(label) copied")) { model.copy(username, label: label) }
@@ -1213,7 +1213,7 @@ struct CommandPalette: View {
         else if case .item(let highlighted)? = highlightedEntry { item = highlighted }
         else { return false }
         guard item.kind == .login, let url = item.sshURL else { return false }
-        finish(item) { NSWorkspace.shared.open(url) }
+        finish(item) { SSHLinkOpener.open(url) }
         return true
     }
 
@@ -1284,7 +1284,7 @@ struct CommandPalette: View {
         }
         if item.kind == .login, let ssh = item.sshURL {
             list.append(PaletteCommand(id: "ssh", title: String(localized: "Connect with SSH"), symbol: "terminal", shortcut: "⌘O") {
-                finish(item) { NSWorkspace.shared.open(ssh) }
+                finish(item) { SSHLinkOpener.open(ssh) }
             })
         }
         if let context, item.kind == .login, item.username != nil || item.password != nil {

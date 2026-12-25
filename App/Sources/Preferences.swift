@@ -16,6 +16,7 @@ enum Pref {
     static let showIcons = "showIcons"
     static let sshAgent = "sshAgent"                 // serve SSH key items over the agent socket
     static let sshApprovalSeconds = "sshApprovalSeconds" // 0 = ask for every signature
+    static let sshApp = "sshApp"                     // bundle id of the app that opens ssh:// websites; empty = macOS's default
     static let cli = "cli"                               // answer the `cw` command
     static let cliApprovalSeconds = "cliApprovalSeconds"
     static let browser = "browser"                       // answer the Safari/Chrome extension

@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Only apps that open ssh:// links are listed.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μια σύνδεση με ιστότοπο ssh://χρήστης@host συνδέεται σε αυτή την εφαρμογή: ⌘O στην παλέτα, το κουμπί ανοίγματος του ιστότοπου και ο πίνακας της γραμμής μενού. Εμφανίζονται μόνο εφαρμογές που ανοίγουν συνδέσμους ssh://."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un inicio de sesión cuyo sitio web es ssh://usuario@host se conecta en esta app: ⌘O en la paleta, el botón para abrir su sitio web y el panel de la barra de menús. Solo se muestran las apps que abren enlaces ssh://."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login, którego stroną jest ssh://użytkownik@host, łączy się w tej aplikacji: ⌘O w palecie, przycisk otwierania strony i panel na pasku menu. Na liście są tylko aplikacje, które otwierają linki ssh://."
+          }
+        }
+      }
+    },
     "Copy the link now — you can also find it again on the Send.": {
       "localizations": {
         "en": {
@@ -29,6 +51,28 @@
         }
       }
     },
+    "Default": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προεπιλογή"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminada"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domyślna"
+          }
+        }
+      }
+    },
     "Link": {
       "localizations": {
         "en": {
@@ -53,6 +97,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Σύνδεσμος"
+          }
+        }
+      }
+    },
+    "Open SSH links with": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άνοιγμα συνδέσμων SSH με"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir enlaces SSH con"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwieraj linki SSH w"
+          }
+        }
+      }
+    },
+    "SSH links": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σύνδεσμοι SSH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlaces SSH"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linki SSH"
           }
         }
       }

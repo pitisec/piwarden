@@ -481,7 +481,7 @@ private struct QuickRow: View {
                             .focusable(false)
                     }
                     if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
-                        CopyIcon(symbol: "arrow.up.right", help: "Open Website") { NSWorkspace.shared.open(url) }
+                        CopyIcon(symbol: "arrow.up.right", help: "Open Website") { SSHLinkOpener.open(url) }
                             .focusable(false)
                     }
                 }
@@ -547,7 +547,7 @@ private struct QuickRow: View {
                 Button("Copy code") { model.guarded(item) { model.copy(totp.code(), label: String(localized: "Code")) } }
             }
             if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
-                Button("Open Website") { NSWorkspace.shared.open(url) }
+                Button("Open Website") { SSHLinkOpener.open(url) }
             }
         }
     }
