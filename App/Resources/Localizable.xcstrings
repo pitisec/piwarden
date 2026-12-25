@@ -53204,6 +53204,12 @@
     },
     "Connect with SSH": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σύνδεση μέσω SSH"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
