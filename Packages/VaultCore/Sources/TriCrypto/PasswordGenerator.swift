@@ -34,6 +34,15 @@ public struct PasswordGenerator: Sendable, Equatable, Codable {
         minSpecial = try c.decodeIfPresent(Int.self, forKey: .minSpecial) ?? 1
     }
 
+    /// This generator with one character set (`\.uppercase`, `\.lowercase`, `\.digits`, `\.symbols`) turned on or off,
+    /// or nil when that would turn off the last one: a password needs characters to pick from.
+    public func settingCharacters(_ set: WritableKeyPath<PasswordGenerator, Bool>, on: Bool) -> PasswordGenerator? {
+        var next = self
+        next[keyPath: set] = on
+        guard next.uppercase || next.lowercase || next.digits || next.symbols else { return nil }
+        return next
+    }
+
     static let upper = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), lower = Array("abcdefghijklmnopqrstuvwxyz")
     static let numbers = Array("0123456789"), symbolSet = Array("!@#$%^&*-_=+?")
     static let ambiguous = Set("0O1lI")
