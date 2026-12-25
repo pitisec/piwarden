@@ -8,6 +8,11 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         case status, list, get, code, generate, lock
         /// Browser extension: logins for a page (names/usernames only), fill one, offer to save one.
         case match, fill, save
+        /// Browser extension: the page has no login, so the person looks one up by name (`query`; names/usernames only).
+        /// `codes` leaves out the logins without a one-time code.
+        case search
+        /// Browser extension: add the page's site to the login (`query`) that a `fill` with `remember` was just approved for.
+        case remember
         /// Browser extension: copy one field of a login (`field`: username, password or totp) to the clipboard. The app
         /// does the copying, so the value never reaches the extension.
         case copy
@@ -26,6 +31,23 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         /// Browser extension: open the login `query` (a row id from `match`) in the vault window, to edit it. Only a
         /// login for the page `url`. No vault data comes back.
         case show
+
+        /// Whether the browser extension may send it. The one list for the app and `tw` (Chrome, Firefox), which each
+        /// refuse anything else. Safari's handler takes fewer: see `isForSafari`.
+        public var isForBrowser: Bool {
+            switch self {
+            case .match, .fill, .save, .search, .remember, .copy, .generate, .pending, .passkey, .vault, .show: true
+            case .status, .list, .get, .code, .lock: false
+            }
+        }
+
+        /// What Safari's handler passes on: the passkey upgrade, the vault's state and Show are Chrome and Firefox only.
+        public var isForSafari: Bool {
+            switch self {
+            case .passkey, .vault, .show: false
+            default: isForBrowser
+            }
+        }
     }
     public var command: Command
     public var query: String?
@@ -65,6 +87,11 @@ public struct CLIRequest: Codable, Sendable, Equatable {
     /// when Settings › Browser › “Copy one-time code after filling a login” is on. The extension never
     /// writes the clipboard itself.
     public var copyTotp: Bool?
+    /// `fill`: the person picked this login from a search, so it may be for another site. The app asks every time and
+    /// says so.
+    public var anySite: Bool?
+    /// `fill` with `anySite`: the same approval also covers adding the site to the login (the `remember` that follows).
+    public var remember: Bool?
     /// Added by `tw` when a browser started it: that browser's extension origin (`chrome-extension://<id>/`) or, for
     /// Firefox, the add-on id. The app uses it to show which browsers are connected, since a sandboxed app cannot read
     /// their folders. The extension itself never sets it.
@@ -98,7 +125,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
                 url: String? = nil, username: String? = nil, password: String? = nil, codes: Bool? = nil,
                 reveal: Bool? = nil, foreground: Bool? = nil, silent: Bool? = nil, copyTotp: Bool? = nil,
                 origin: String? = nil, browser: String? = nil, account: String? = nil, provider: String? = nil,
-                activeTab: Bool? = nil, currentPassword: String? = nil) {
+                activeTab: Bool? = nil, currentPassword: String? = nil, anySite: Bool? = nil, remember: Bool? = nil) {
         self.command = command; self.query = query; self.field = field; self.length = length
         self.uppercase = uppercase; self.lowercase = lowercase; self.digits = digits; self.symbols = symbols
         self.avoidAmbiguous = avoidAmbiguous; self.minNumbers = minNumbers; self.minSpecial = minSpecial
@@ -107,7 +134,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         self.foreground = foreground; self.silent = silent; self.copyTotp = copyTotp
         self.origin = origin; self.browser = browser; self.account = account; self.provider = provider
         self.activeTab = activeTab
-        self.currentPassword = currentPassword
+        self.currentPassword = currentPassword; self.anySite = anySite; self.remember = remember
     }
 }
 
@@ -157,6 +184,8 @@ public struct CLIResponse: Codable, Sendable, Equatable {
     public var code: String?
     /// `match`: whether the Browser setting "Show suggestions when a field is focused" is on. The extension keeps it.
     public var autoShow: Bool?
+    /// `match`: this app answers `search`. The extension updates separately, and an older app doesn't.
+    public var canSearch: Bool?
     /// `pending`: the unlocked accounts a new login can go to (`id`, `name` = email), only when there is more than one.
     public var accounts: [Row]?
     /// `generate`: echo of the options that produced `value` (length = characters or passphrase words).
