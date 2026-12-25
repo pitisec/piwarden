@@ -26503,6 +26503,12 @@
     },
     "That key expired. Replace it in your authenticator app with this new one, then enter its code.": {
       "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το κλειδί έληξε. Αντικαταστήστε το στην εφαρμογή ελέγχου ταυτότητας με αυτό το νέο κλειδί και, στη συνέχεια, εισαγάγετε τον κωδικό του."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -26561,12 +26567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ten klucz wygasł. Zastąp go w aplikacji uwierzytelniającej tym nowym, a następnie wpisz jej kod."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Термін дії цього ключа минув. Замініть його в програмі автентифікації на цей новий, а потім уведіть її код."
           }
         }
       }
