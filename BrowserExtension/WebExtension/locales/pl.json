@@ -41,6 +41,22 @@
     "copyTotp": "Kopiuj kod jednorazowy"
   },
 
+  "popup": {
+    "thisSite": "Ta strona",
+    "generator": "Generator",
+    "fill": "Wypełnij",
+    "fillLabel": "Wypełnij: $1",
+    "more": "Więcej dla $1",
+    "copied": "Skopiowano",
+    "locked": "Sejf jest zablokowany.",
+    "unlock": "Odblokuj w Triwarden",
+    "noPage": "Dane logowania pojawiają się tu na stronach internetowych.",
+    "copy": "Kopiuj",
+    "length": "Długość",
+    "words": "Słowa",
+    "copyFailed": "Nie udało się skopiować."
+  },
+
   "gen": {
     "suggestPassword": "Zaproponuj silne hasło",
     "suggestPasswordAria": "Zaproponuj silne hasło za pomocą Triwarden",
