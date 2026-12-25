@@ -502,6 +502,9 @@ private struct QuickRow: View {
                 .help(Text("Copy code"))
                 .accessibilityLabel(Text("Copy code"))
                 .focusable(false)
+            } else {
+                // The ring's place stays empty, so every row's copy buttons line up.
+                Color.clear.frame(width: 22, height: 22).accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 8).frame(height: 44)
