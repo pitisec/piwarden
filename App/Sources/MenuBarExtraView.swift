@@ -448,7 +448,8 @@ private struct QuickRow: View {
     /// A click types the login into the app the panel was opened over (the site card), rather than copying.
     var fillsOnClick = false
     @State private var hovering = false
-    /// The pointer is over the countdown ring: the code shows beside it. Otherwise the list shows only rings.
+    /// The pointer came to the countdown ring: the code shows beside it until the pointer leaves the row. Otherwise the
+    /// list shows only rings.
     @State private var showingCode = false
     /// Keyboard focus on the row reveals its buttons, as hover does. The row is one Tab stop; its buttons stay off
     /// the Tab loop (Return does the click, VoiceOver gets each button as an action).
@@ -498,7 +499,7 @@ private struct QuickRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .onHover { inside in withAnimation(.snappy(duration: 0.15)) { showingCode = inside } }
+                .onHover { inside in if inside { withAnimation(.snappy(duration: 0.15)) { showingCode = true } } }
                 .help(Text("Copy code"))
                 .accessibilityLabel(Text("Copy code"))
                 .focusable(false)
@@ -511,7 +512,12 @@ private struct QuickRow: View {
         .background(revealed ? Color.primary.opacity(0.05) : .clear, in: .rect(cornerRadius: 11, style: .continuous))
         .contentShape(.rect)
         .onTapGesture(perform: activate)
-        .onHover { inside in withAnimation(.snappy(duration: 0.15)) { hovering = inside } }
+        .onHover { inside in
+            withAnimation(.snappy(duration: 0.15)) {
+                hovering = inside
+                if !inside { showingCode = false } // a code shown from the ring stays while the pointer is on the row
+            }
+        }
         .pointerStyle(.link)
         // Reachable by Tab (with Keyboard navigation on; a click never focuses it); Return or Space does what a click
         // does. The ring follows the row's rounded shape.
