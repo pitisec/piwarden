@@ -448,6 +448,8 @@ private struct QuickRow: View {
     /// A click types the login into the app the panel was opened over (the site card), rather than copying.
     var fillsOnClick = false
     @State private var hovering = false
+    /// The pointer is over the countdown ring: the code shows beside it. Otherwise the list shows only rings.
+    @State private var showingCode = false
     /// Keyboard focus on the row reveals its buttons, as hover does. The row is one Tab stop; its buttons stay off
     /// the Tab loop (Return does the click, VoiceOver gets each button as an action).
     @FocusState private var focused: Bool
@@ -488,13 +490,15 @@ private struct QuickRow: View {
                 Button { model.guarded(item) { model.copy(totp.code(), label: String(localized: "Code")) } } label: {
                     // On the app's shared clock: only the code and ring refresh, never the list around them.
                     HStack(spacing: 8) {
-                        LiveOTPCode(totp: totp, size: 14)
+                        // Only the ring until the pointer comes to it: codes don't sit in the open on the list.
+                        if showingCode { LiveOTPCode(totp: totp, size: 14).transition(.opacity) }
                         LiveCountdownRing(totp: totp, size: 22).accessibilityHidden(true)
                     }
                     .fixedSize() // the code keeps its width; the name truncates instead
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .onHover { inside in withAnimation(.snappy(duration: 0.15)) { showingCode = inside } }
                 .help(Text("Copy code"))
                 .accessibilityLabel(Text("Copy code"))
                 .focusable(false)
