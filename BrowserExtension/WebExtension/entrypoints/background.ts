@@ -264,6 +264,10 @@ async function handlePopup(message: PopupMessage): Promise<unknown> {
       if (tabId == null || !message.row) return { ok: false };
       await browser.tabs.sendMessage(tabId, { trigger: 'fill', row: message.row }).catch(() => {});
       return { ok: true };
+    case 'show':
+      // ⌥-click on a login: the app opens it in its vault window.
+      if (!message.row) return { ok: false };
+      return (await native({ command: 'show', query: message.row, url })) ?? { ok: false };
     case 'copy':
       if (!message.row || !message.field) return { ok: false };
       return (await native({ command: 'copy', query: message.row, field: message.field, url })) ?? { ok: false };

@@ -51,7 +51,9 @@
     "unlocking": "Ξεκλείδωμα…",
     "unlocked": "Ξεκλείδωτη",
     "lockedShort": "Κλειδωμένη",
-    "lock": "Κλείδωμα κρύπτης"
+    "lock": "Κλείδωμα κρύπτης",
+    "openHint": "Option-κλικ σε ένα όνομα για άνοιγμα στο Triwarden",
+    "showFailed": "Δεν ήταν δυνατό το άνοιγμα στο Triwarden."
   },
   "gen": {
     "suggestPassword": "Πρόταση ισχυρού κωδικού πρόσβασης",

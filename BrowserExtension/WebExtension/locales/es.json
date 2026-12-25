@@ -51,7 +51,9 @@
     "unlocking": "Desbloqueando…",
     "unlocked": "Desbloqueada",
     "lockedShort": "Bloqueada",
-    "lock": "Bloquear la caja fuerte"
+    "lock": "Bloquear la caja fuerte",
+    "openHint": "Haz clic con Opción en un nombre para abrirlo en Triwarden",
+    "showFailed": "No se pudo abrir en Triwarden."
   },
   "gen": {
     "suggestPassword": "Sugerir una contraseña segura",

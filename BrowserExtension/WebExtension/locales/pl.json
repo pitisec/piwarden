@@ -56,7 +56,9 @@
     "unlocking": "Odblokowywanie…",
     "unlocked": "Otwarty",
     "lockedShort": "Zablokowany",
-    "lock": "Zablokuj sejf"
+    "lock": "Zablokuj sejf",
+    "openHint": "Kliknij nazwę z Option, by otworzyć ją w Triwarden",
+    "showFailed": "Nie udało się otworzyć w Triwarden."
   },
 
   "gen": {
