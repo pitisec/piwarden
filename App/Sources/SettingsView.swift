@@ -1087,7 +1087,7 @@ private struct DeveloperSettings: View {
             } header: {
                 Text("SSH links")
             } footer: {
-                Text("A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Only apps that open ssh:// links are listed.")
+                Text("A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Listed: apps that open ssh:// links, and Ghostty, WezTerm, kitty or Alacritty, which run ssh in a new window.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
