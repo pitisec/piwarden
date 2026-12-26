@@ -447,6 +447,9 @@ private struct QuickRow: View {
     /// A click types the login into the app the panel was opened over (the site card), rather than copying.
     var fillsOnClick = false
     @State private var hovering = false
+    /// The pointer came to the countdown ring: the code shows beside it until the pointer leaves the row. Otherwise the
+    /// list shows only rings.
+    @State private var showingCode = false
     /// Keyboard focus on the row reveals its buttons, as hover does. The row is one Tab stop; its buttons stay off
     /// the Tab loop (Return does the click, VoiceOver gets each button as an action).
     @FocusState private var focused: Bool
@@ -476,7 +479,7 @@ private struct QuickRow: View {
                         CopyIcon(symbol: "key", help: "Copy Password") { model.copyPassword(item) }
                             .focusable(false)
                     }
-                    if let host = item.host, let url = URL(string: "https://\(host)") {
+                    if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
                         CopyIcon(symbol: "arrow.up.right", help: "Open Website") { NSWorkspace.shared.open(url) }
                             .focusable(false)
                     }
@@ -487,23 +490,33 @@ private struct QuickRow: View {
                 Button { model.guarded(item) { model.copy(totp.code(), label: String(localized: "Code")) } } label: {
                     // On the app's shared clock: only the code and ring refresh, never the list around them.
                     HStack(spacing: 8) {
-                        LiveOTPCode(totp: totp, size: 14)
+                        // Only the ring until the pointer comes to it: codes don't sit in the open on the list.
+                        if showingCode { LiveOTPCode(totp: totp, size: 14).transition(.opacity) }
                         LiveCountdownRing(totp: totp, size: 22).accessibilityHidden(true)
                     }
                     .fixedSize() // the code keeps its width; the name truncates instead
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .onHover { inside in if inside { withAnimation(.snappy(duration: 0.15)) { showingCode = true } } }
                 .help(Text("Copy code"))
                 .accessibilityLabel(Text("Copy code"))
                 .focusable(false)
+            } else {
+                // The ring's place stays empty, so every row's copy buttons line up.
+                Color.clear.frame(width: 22, height: 22).accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 8).frame(height: 44)
         .background(revealed ? Color.primary.opacity(0.05) : .clear, in: .rect(cornerRadius: 11, style: .continuous))
         .contentShape(.rect)
         .onTapGesture(perform: activate)
-        .onHover { inside in withAnimation(.snappy(duration: 0.15)) { hovering = inside } }
+        .onHover { inside in
+            withAnimation(.snappy(duration: 0.15)) {
+                hovering = inside
+                if !inside { showingCode = false } // a code shown from the ring stays while the pointer is on the row
+            }
+        }
         .pointerStyle(.link)
         // Reachable by Tab (with Keyboard navigation on; a click never focuses it); Return or Space does what a click
         // does. The ring follows the row's rounded shape.
@@ -532,7 +545,7 @@ private struct QuickRow: View {
             if let totp = item.totp {
                 Button("Copy code") { model.guarded(item) { model.copy(totp.code(), label: String(localized: "Code")) } }
             }
-            if let host = item.host, let url = URL(string: "https://\(host)") {
+            if let url = item.sshURL ?? item.host.flatMap({ URL(string: "https://\($0)") }) {
                 Button("Open Website") { NSWorkspace.shared.open(url) }
             }
         }
