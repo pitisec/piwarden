@@ -212,6 +212,8 @@ struct CommandPalette: View {
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
     @State private var index = 0
+    /// Hover picks a row only after the mouse moved, not when rows slide under a resting pointer (see PointerGate).
+    @State private var pointer = PointerGate()
     /// False while the palette is closed, so the last search never shows for a frame on the next open.
     @State private var appeared = false
     @FocusState private var focused: Bool
@@ -561,6 +563,7 @@ struct CommandPalette: View {
             toolAnswers = [:]
             toolsMode = model.paletteStartsInTools && PaletteToolSettings.isEnabled
             query = initialQuery; scopeTokens = []; index = 0
+            pointer.hold(at: NSEvent.mouseLocation)
             promoteScopes()
             // Real opens bump quickSearchNonce in show(). Skip focus on the prepare() prebuild
             // (nonce still 0): focusing the SecureField here makes AppKit order the hidden
@@ -590,11 +593,12 @@ struct CommandPalette: View {
         }
         .onChange(of: query) {
             index = 0
+            pointer.hold(at: NSEvent.mouseLocation)
             actionsFor = nil
             promoteScopes()
             announceSoon()
         }
-        .onChange(of: scopeTokens) { index = 0; announceSoon() }
+        .onChange(of: scopeTokens) { index = 0; pointer.hold(at: NSEvent.mouseLocation); announceSoon() }
         .onChange(of: toolsMode, initial: true) { _, on in
             model.paletteInTools = on
             // The apps tool scans on its first use of Tools, not at launch.
@@ -744,7 +748,9 @@ struct CommandPalette: View {
                 }
                 .contentShape(.rect)
                 .onTapGesture { index = i; run([]) }
-                .onHover { if $0 { index = i } }
+                .onContinuousHover { phase in
+                    if case .active = phase, pointer.allows(at: NSEvent.mouseLocation), index != i { index = i }
+                }
                 // One element per result. Pressing it with VoiceOver only highlights it, so the panel stays open and
                 // Return or the copy keys in the field act on it; what it can do is in its actions (VO-⌘-Space).
                 .accessibilityElement(children: .ignore)
@@ -983,6 +989,7 @@ struct CommandPalette: View {
         let count = entries.count
         guard count > 0 else { return }
         index = (index + delta + count) % count
+        pointer.hold(at: NSEvent.mouseLocation) // the list may scroll under the pointer
         announceHighlighted()
     }
 
