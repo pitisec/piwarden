@@ -42,7 +42,7 @@ struct WebsiteDetailRow: View {
                              label: index == 0 ? String(localized: "Website") : String(localized: "Website \(index + 1)"),
                              plain: true)
             Button {
-                if let url { NSWorkspace.shared.open(url) }
+                if let url { SSHLinkOpener.open(url) }
             } label: {
                 Label("Open", systemImage: "arrow.up.right")
                     .labelStyle(.iconOnly)

@@ -998,6 +998,9 @@ private struct BrowserSettings: View {
 private struct DeveloperSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.sshAgent) private var enabled = false
+    @AppStorage(Pref.sshApp) private var sshApp = ""
+    @State private var sshApps: [SSHLinkOpener.App] = []
+    @State private var sshDefaultApp: String?
     @AppStorage(Pref.cli) private var cliEnabled = false
     @AppStorage(Pref.cliApprovalSeconds) private var cliApprovalSeconds = 0
     @AppStorage(Pref.accessStatus) private var accessStatus = NotchStatusController.macHasNotch
@@ -1066,6 +1069,25 @@ private struct DeveloperSettings: View {
                 Text("SSH agent")
             } footer: {
                 Text("SSH key items from unlocked accounts are offered to ssh and git. New approvals require Touch ID or your Mac login password. Review temporary and Always Allowed permissions in Access. Private keys stay in Triwarden.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker("Open SSH links with", selection: $sshApp) {
+                    if let sshDefaultApp { Text("Default (\(sshDefaultApp))").tag("") } else { Text("Default").tag("") }
+                    ForEach(sshApps) { Text(verbatim: $0.name).tag($0.id) }
+                    // Chosen earlier and gone since: links open in the default until another is picked.
+                    if !sshApp.isEmpty, !sshApps.contains(where: { $0.id == sshApp }) { Text(verbatim: sshApp).tag(sshApp) }
+                }
+                .accessibilityIdentifier("sshApp")
+                .onAppear {
+                    sshApps = SSHLinkOpener.apps()
+                    sshDefaultApp = SSHLinkOpener.defaultAppName()
+                }
+            } header: {
+                Text("SSH links")
+            } footer: {
+                Text("A login whose website is ssh://user@host connects in this app: ⌘O in the palette, its website's open button and the menu bar panel. Listed: apps that open ssh:// links, and Ghostty or WezTerm, which run ssh in a new window.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
