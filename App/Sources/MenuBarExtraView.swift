@@ -510,7 +510,8 @@ private struct QuickRow: View {
         .padding(.horizontal, 8).frame(height: 44)
         .background(revealed ? Color.primary.opacity(0.05) : .clear, in: .rect(cornerRadius: 11, style: .continuous))
         .contentShape(.rect)
-        .onTapGesture(perform: activate)
+        // ⌥-click opens the item in the vault window, to edit it; a plain click does the main thing.
+        .onTapGesture { if NSEvent.modifierFlags.contains(.option) { model.showItem(item.id) } else { activate() } }
         .onHover { inside in
             withAnimation(.snappy(duration: 0.15)) {
                 hovering = inside
