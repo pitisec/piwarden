@@ -279,7 +279,6 @@ private struct SyncLockCapsule: View {
 }
 
 private struct FooterButton: View {
-    @Environment(\.reduceMotion) private var reduceMotion
     let symbol: String
     let help: LocalizedStringKey
     var spinning = false
@@ -288,8 +287,8 @@ private struct FooterButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
-                .symbolEffect(.rotate, isActive: spinning && Motion.plays && !reduceMotion)
                 .frame(width: 28, height: 28)
+                .modifier(SteadySpin(active: spinning))
         }
         .buttonStyle(.hover)
         .foregroundStyle(.secondary)
