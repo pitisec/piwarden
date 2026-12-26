@@ -1,7 +1,7 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { browser } from 'wxt/browser';
 import { t } from '../../lib/i18n';
-import { shortHost, viewFor, type MatchAnswer, type View } from '../../lib/popup';
+import { shortHost, vaultState, viewFor, type MatchAnswer, type View } from '../../lib/popup';
 import type { Reply, Request, Row } from '../../lib/protocol';
 import { AppMark } from '../content/AppMark';
 
@@ -27,8 +27,10 @@ export default function Popup() {
     noteTimer = setTimeout(() => setNote(''), 1600);
   };
 
-  async function load() {
-    const next = viewFor(await ask<MatchAnswer>({ popup: 'match' }));
+  const [busy, setBusy] = createSignal(false); // waiting for Touch ID or the app's unlock
+
+  async function load(popup = 'match') {
+    const next = viewFor(await ask<MatchAnswer>({ popup }));
     setView(next);
     // While locked, look again now and then: the list appears once the vault opens in the app.
     clearInterval(poll);
@@ -44,6 +46,12 @@ export default function Popup() {
     clearInterval(poll);
     clearTimeout(noteTimer);
   });
+
+  async function unlock() {
+    setBusy(true);
+    await load('unlock');
+    setBusy(false);
+  }
 
   async function fill(row: Row) {
     await ask({ popup: 'fill', row: row.id });
@@ -67,11 +75,24 @@ export default function Popup() {
         <AppMark size={20} />
         <span class="title">{t('extName')}</span>
         <Show when={host()}>{(h) => <span class="host">{shortHost(h())}</span>}</Show>
+        <Show when={vaultState(view())}>
+          {(state) => (
+            <span class={`state ${state()}`} role="status">
+              <LockGlyph open={state() === 'unlocked'} />
+              {state() === 'unlocked' ? t('popup.unlocked') : t('popup.lockedShort')}
+            </span>
+          )}
+        </Show>
+        <Show when={vaultState(view()) === 'unlocked'}>
+          <button class="icon" aria-label={t('popup.lock')} title={t('popup.lock')} onClick={() => void load('lock')}>
+            <LockGlyph open={false} />
+          </button>
+        </Show>
       </header>
 
       <main>
         <Show when={tab() === 'site'} fallback={<Generator ask={ask} flash={flash} />}>
-          <SiteView view={view()} open={open()} setOpen={setOpen} fill={fill} copy={copy} unlock={() => void ask({ popup: 'unlock' })} />
+          <SiteView view={view()} open={open()} setOpen={setOpen} fill={fill} copy={copy} busy={busy()} unlock={unlock} />
         </Show>
       </main>
 
@@ -98,6 +119,7 @@ function SiteView(props: {
   fill: (row: Row) => void;
   copy: (row: Row, field: 'username' | 'password' | 'totp') => void;
   unlock: () => void;
+  busy: boolean;
 }) {
   const v = () => props.view;
   return (
@@ -108,8 +130,8 @@ function SiteView(props: {
       <Show when={v().kind === 'locked'}>
         <div class="empty">
           <p>{t('popup.locked')}</p>
-          <button class="primary" onClick={() => props.unlock()}>
-            {t('popup.unlock')}
+          <button class="primary" disabled={props.busy} onClick={() => props.unlock()}>
+            {props.busy ? t('popup.unlocking') : t('popup.unlock')}
           </button>
         </div>
       </Show>
@@ -167,6 +189,22 @@ function SiteView(props: {
         </ul>
       </Show>
     </>
+  );
+}
+
+/** A padlock, closed or open, in the text colour (the header's vault state and Lock button). */
+function LockGlyph(props: { open: boolean }) {
+  return (
+    <svg class="glyph" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      <path
+        d={props.open ? 'M3.5 5.5V3.75a2.5 2.5 0 0 1 4.9-.7' : 'M3.5 5.5V3.75a2.5 2.5 0 0 1 5 0V5.5'}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+      <rect x="2" y="5.25" width="8" height="5.75" rx="1.4" fill="currentColor" />
+    </svg>
   );
 }
 

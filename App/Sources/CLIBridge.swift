@@ -279,7 +279,7 @@ final class CLIBridge {
 
     private func handle(_ request: CLIRequest, peer: FramedSocketServer.Peer) async -> CLIResponse {
         guard let model else { return .failure("Triwarden is quitting.") }
-        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending, .passkey].contains(request.command)
+        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending, .passkey, .vault].contains(request.command)
         if browserCommand { noteBrowser(request) }
         let enabled = UserDefaults.standard.bool(forKey: browserCommand ? Pref.browser : Pref.cli) || approveOverride != nil
         guard enabled else {
@@ -452,6 +452,24 @@ final class CLIBridge {
                 ? .success("done") : .failure("Couldn't save it. It's still waiting in Triwarden.")
         case .passkey:
             return await addPasskey(request, model: model, peer: peer)
+        case .vault:
+            // The extension's lock state and its Unlock / Lock buttons. No vault data, only our own extension.
+            guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
+            switch request.field {
+            case "lock":
+                model.lock()
+            case "unlock" where !model.isUnlocked:
+                // Touch ID right away when an account has it; otherwise (or when it can't ask now) the unlock the
+                // Browser setting names, as a click on a locked field does. A cancelled Touch ID stays cancelled.
+                if model.touchIDEnabled {
+                    if await model.unlockWithTouchID() == .retryWhenInteractive { offerUnlock() }
+                } else {
+                    offerUnlock()
+                }
+            default:
+                break
+            }
+            return .success(model.isUnlocked ? "unlocked" : "locked")
         case .status:
             return .success(model.isUnlocked
                 ? "unlocked · \(model.sessions.count) account(s) · \(model.items.filter { !$0.isDeleted && !$0.isArchived }.count) items"

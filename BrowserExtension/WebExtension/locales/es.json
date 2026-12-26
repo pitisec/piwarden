@@ -44,12 +44,16 @@
     "more": "Más para $1",
     "copied": "Copiado",
     "locked": "La caja fuerte está bloqueada.",
-    "unlock": "Desbloquear en Triwarden",
+    "unlock": "Desbloquear",
     "noPage": "Los inicios de sesión aparecen aquí en los sitios web.",
     "copy": "Copiar",
     "length": "Longitud",
     "words": "Palabras",
-    "copyFailed": "No se pudo copiar."
+    "copyFailed": "No se pudo copiar.",
+    "unlocking": "Desbloqueando…",
+    "unlocked": "Desbloqueada",
+    "lockedShort": "Bloqueada",
+    "lock": "Bloquear la caja fuerte"
   },
   "gen": {
     "suggestPassword": "Sugerir una contraseña segura",

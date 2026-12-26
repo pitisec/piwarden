@@ -49,12 +49,16 @@
     "more": "More for $1",
     "copied": "Copied",
     "locked": "The vault is locked.",
-    "unlock": "Unlock in Triwarden",
+    "unlock": "Unlock",
     "noPage": "Logins show up here on websites.",
     "copy": "Copy",
     "length": "Length",
     "words": "Words",
-    "copyFailed": "Couldn't copy."
+    "copyFailed": "Couldn't copy.",
+    "unlocking": "Unlocking…",
+    "unlocked": "Unlocked",
+    "lockedShort": "Locked",
+    "lock": "Lock the vault"
   },
 
   "gen": {
