@@ -56,7 +56,9 @@
     "unlocking": "Unlocking…",
     "unlocked": "Unlocked",
     "lockedShort": "Locked",
-    "lock": "Lock the vault"
+    "lock": "Lock the vault",
+    "openHint": "Option-click a name to open it in Triwarden",
+    "showFailed": "Couldn't open it in Triwarden."
   },
 
   "gen": {
