@@ -72,6 +72,13 @@ export default function Popup() {
     window.close();
   }
 
+  /** ⌥-click on a login's name: the app opens it in its vault window, to edit it. */
+  async function show(row: Row) {
+    const reply = await ask<Reply>({ popup: 'show', row: row.id });
+    if (reply?.ok) window.close();
+    else flash(reply?.error || t('popup.showFailed'));
+  }
+
   async function copy(row: Row, field: 'username' | 'password' | 'totp') {
     setOpen(null);
     const reply = await ask<Reply>({ popup: 'copy', row: row.id, field });
@@ -106,7 +113,7 @@ export default function Popup() {
 
       <main>
         <Show when={tab() === 'site'} fallback={<Generator ask={ask} flash={flash} />}>
-          <SiteView view={view()} open={open()} setOpen={setOpen} fill={fill} copy={copy} busy={busy()} unlock={unlock} />
+          <SiteView view={view()} open={open()} setOpen={setOpen} fill={fill} show={show} copy={copy} busy={busy()} unlock={unlock} />
         </Show>
       </main>
 
@@ -131,6 +138,7 @@ function SiteView(props: {
   open: string | null;
   setOpen: (id: string | null) => void;
   fill: (row: Row) => void;
+  show: (row: Row) => void;
   copy: (row: Row, field: 'username' | 'password' | 'totp') => void;
   unlock: () => void;
   busy: boolean;
@@ -165,7 +173,7 @@ function SiteView(props: {
                     {(icon) => <img src={`data:image/png;base64,${icon()}`} alt="" draggable={false} />}
                   </Show>
                 </span>
-                <span class="text">
+                <span class="text" title={t('popup.openHint')} onClick={(event) => event.altKey && props.show(row)}>
                   <span class="name">{row.name}</span>
                   <Show when={row.detail}>
                     <span class="detail">{row.detail}</span>

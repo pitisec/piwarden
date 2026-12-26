@@ -279,7 +279,7 @@ final class CLIBridge {
 
     private func handle(_ request: CLIRequest, peer: FramedSocketServer.Peer) async -> CLIResponse {
         guard let model else { return .failure("Triwarden is quitting.") }
-        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending, .passkey, .vault].contains(request.command)
+        let browserCommand = [.match, .fill, .save, .copy, .generate, .pending, .passkey, .vault, .show].contains(request.command)
         if browserCommand { noteBrowser(request) }
         let enabled = UserDefaults.standard.bool(forKey: browserCommand ? Pref.browser : Pref.cli) || approveOverride != nil
         guard enabled else {
@@ -452,6 +452,19 @@ final class CLIBridge {
                 ? .success("done") : .failure("Couldn't save it. It's still waiting in Triwarden.")
         case .passkey:
             return await addPasskey(request, model: model, peer: peer)
+        case .show:
+            // ⌥-click on a login in the extension's popup: the same as Show in Vault in the app. No vault data back.
+            guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
+            guard model.isUnlocked else { return lockedFillOrCopy() }
+            guard let item = model.items.first(where: { $0.id == request.query && !$0.isDeleted && !$0.isArchived }) else {
+                return .failure("That login is no longer in your vault.")
+            }
+            let host = request.url.flatMap(URL.init(string:))?.host() ?? ""
+            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains).count == 1 else {
+                return .failure("“\(item.name)” isn't for \(host).")
+            }
+            model.showItem(item.id)
+            return .success("shown")
         case .vault:
             // The extension's lock state and its Unlock / Lock buttons. No vault data, only our own extension.
             guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }

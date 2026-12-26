@@ -23,6 +23,9 @@ public struct CLIRequest: Codable, Sendable, Equatable {
         /// `field` `unlock` the app asks for Touch ID (or brings its unlock forward when Touch ID is off); with
         /// `lock` it locks.
         case vault
+        /// Browser extension: open the login `query` (a row id from `match`) in the vault window, to edit it. Only a
+        /// login for the page `url`. No vault data comes back.
+        case show
     }
     public var command: Command
     public var query: String?
