@@ -3,6 +3,16 @@ import { replyErrorMessage } from '../../lib/bridge-status';
 import { generateTargets, isRTL, setValue, usernameFor, visible, wantsEmail, type GenerateTarget } from '../../lib/dom';
 import { t } from '../../lib/i18n';
 import { applyMenuDrag, generateMenuPlace, iconPosition, menuLeft, menuVertical } from '../../lib/overlay-layout';
+import {
+  DEFAULT_PASSPHRASE,
+  DEFAULT_PASSWORD,
+  generateRequest,
+  passphraseFromReply,
+  passwordFromReply,
+  type Kind,
+  type PassphraseOpts,
+  type PasswordOpts,
+} from '../../lib/generator-options';
 import type { Request } from '../../lib/protocol';
 import { send } from '../../lib/send';
 import { AppMark } from './AppMark';
@@ -22,26 +32,6 @@ import { AppMark } from './AppMark';
  */
 
 type Target = GenerateTarget;
-type Kind = 'password' | 'passphrase';
-
-type PasswordOpts = {
-  length: number;
-  uppercase: boolean;
-  lowercase: boolean;
-  digits: boolean;
-  symbols: boolean;
-  avoidAmbiguous: boolean;
-  minNumbers: number;
-  minSpecial: number;
-};
-
-type PassphraseOpts = {
-  words: number;
-  separator: string;
-  capitalize: boolean;
-  includeNumber: boolean;
-};
-
 /** The menu shows a ready value the moment it opens, like a password manager's inline generator. */
 type Menu = {
   target: Target;
@@ -67,24 +57,6 @@ type Who = {
 };
 /** Approximate height with password options open; used for placement + drag clamp until the node is measured. */
 const MENU_HEIGHT = 460;
-
-const DEFAULT_PASSWORD: PasswordOpts = {
-  length: 20,
-  uppercase: true,
-  lowercase: true,
-  digits: true,
-  symbols: true,
-  avoidAmbiguous: true,
-  minNumbers: 1,
-  minSpecial: 1,
-};
-
-const DEFAULT_PASSPHRASE: PassphraseOpts = {
-  words: 6,
-  separator: '-',
-  capitalize: false,
-  includeNumber: false,
-};
 
 /** Digits and symbols in their own colours, so 0/O and l/1 read apart at a glance (as in Passwords and Bitwarden). */
 function Pretty(props: { value: string }) {
@@ -318,51 +290,19 @@ export default function GenerateOverlay() {
 
   function applyReplyOptions(kind: Kind, reply: Awaited<ReturnType<typeof send>>) {
     if (kind === 'password') {
-      setPassword({
-        length: reply.length ?? password().length,
-        uppercase: reply.uppercase ?? password().uppercase,
-        lowercase: reply.lowercase ?? password().lowercase,
-        digits: reply.digits ?? password().digits,
-        symbols: reply.symbols ?? password().symbols,
-        avoidAmbiguous: reply.avoidAmbiguous ?? password().avoidAmbiguous,
-        minNumbers: reply.minNumbers ?? password().minNumbers,
-        minSpecial: reply.minSpecial ?? password().minSpecial,
-      });
+      setPassword(passwordFromReply(reply, password()));
       setSeededPassword(true);
     } else {
-      setPassphrase({
-        words: reply.length ?? passphrase().words,
-        separator: reply.separator ?? passphrase().separator,
-        capitalize: reply.capitalize ?? passphrase().capitalize,
-        includeNumber: reply.includeNumber ?? passphrase().includeNumber,
-      });
+      setPassphrase(passphraseFromReply(reply, passphrase()));
       setSeededPassphrase(true);
     }
   }
 
   function buildGenerateRequest(kind: Kind): Request {
-    const request: Request = {
-      command: 'generate',
-      field: kind === 'passphrase' ? 'passphrase' : undefined,
-    };
-    if (kind === 'password' && seededPassword()) {
-      const p = password();
-      request.length = p.length;
-      request.uppercase = p.uppercase;
-      request.lowercase = p.lowercase;
-      request.digits = p.digits;
-      request.symbols = p.symbols;
-      request.avoidAmbiguous = p.avoidAmbiguous;
-      request.minNumbers = p.minNumbers;
-      request.minSpecial = p.minSpecial;
-    } else if (kind === 'passphrase' && seededPassphrase()) {
-      const p = passphrase();
-      request.length = p.words;
-      request.separator = p.separator;
-      request.capitalize = p.capitalize;
-      request.includeNumber = p.includeNumber;
-    }
-    return request;
+    return generateRequest(kind, {
+      password: seededPassword() ? password() : undefined,
+      passphrase: seededPassphrase() ? passphrase() : undefined,
+    });
   }
 
   /**

@@ -2,11 +2,25 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { browser } from 'wxt/browser';
 import { t } from '../../lib/i18n';
 import { shortHost, vaultState, viewFor, type MatchAnswer, type View } from '../../lib/popup';
-import type { Reply, Request, Row } from '../../lib/protocol';
+import {
+  CHARACTER_SETS,
+  DEFAULT_PASSPHRASE,
+  DEFAULT_PASSWORD,
+  generateRequest,
+  LENGTH,
+  MINIMUM,
+  passphraseFromReply,
+  passwordFromReply,
+  toggleSet,
+  WORDS,
+  type Kind,
+  type PassphraseOpts,
+  type PasswordOpts,
+} from '../../lib/generator-options';
+import type { Reply, Row } from '../../lib/protocol';
 import { AppMark } from '../content/AppMark';
 
 type Tab = 'site' | 'generator';
-type Kind = 'password' | 'passphrase';
 
 /** The toolbar popup: the active tab's logins (fill, copy through the app) and the generator, like Bitwarden's. */
 export default function Popup() {
@@ -208,19 +222,20 @@ function LockGlyph(props: { open: boolean }) {
   );
 }
 
-/** A fresh password or passphrase from the app's generator, with its saved options. */
+/** A fresh password or passphrase from the app's generator, with every option the app's Generator has. Changes are
+ *  saved in the app, so the menu bar, the in-page generator and the app show the same settings. */
 function Generator(props: { ask: <T>(m: Record<string, unknown>) => Promise<T | undefined>; flash: (text: string) => void }) {
   const [kind, setKind] = createSignal<Kind>('password');
   const [value, setValue] = createSignal('');
-  const [length, setLength] = createSignal<number | undefined>();
   const [error, setError] = createSignal('');
+  const [password, setPassword] = createSignal<PasswordOpts | null>(null); // null until the app reports its own
+  const [passphrase, setPassphrase] = createSignal<PassphraseOpts | null>(null);
   let mine = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  async function generate(withLength = false) {
+  async function generate() {
     const asking = ++mine;
-    const request: Request = { command: 'generate', field: kind() === 'passphrase' ? 'passphrase' : undefined };
-    if (withLength && length() != null) request.length = length();
+    const request = generateRequest(kind(), { password: password() ?? undefined, passphrase: passphrase() ?? undefined });
     const reply = await props.ask<Reply>({ popup: 'generate', request });
     if (asking !== mine) return;
     if (!reply?.ok || !reply.value) {
@@ -229,16 +244,30 @@ function Generator(props: { ask: <T>(m: Record<string, unknown>) => Promise<T | 
     }
     setError('');
     setValue(reply.value);
-    if (reply.length != null) setLength(reply.length);
+    if (kind() === 'password') setPassword(passwordFromReply(reply, password() ?? DEFAULT_PASSWORD));
+    else setPassphrase(passphraseFromReply(reply, passphrase() ?? DEFAULT_PASSPHRASE));
   }
 
   onMount(() => void generate());
   onCleanup(() => clearTimeout(timer));
 
+  /** Option changes (a slider drag especially) settle into one request. */
+  const regenerate = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void generate(), 160);
+  };
+  const patchPassword = (next: PasswordOpts) => {
+    setPassword(next);
+    regenerate();
+  };
+  const patchPassphrase = (patch: Partial<PassphraseOpts>) => {
+    setPassphrase((p) => ({ ...(p ?? DEFAULT_PASSPHRASE), ...patch }));
+    regenerate();
+  };
+
   const switchKind = (next: Kind) => {
     if (next === kind()) return;
     setKind(next);
-    setLength(undefined);
     void generate();
   };
 
@@ -250,8 +279,6 @@ function Generator(props: { ask: <T>(m: Record<string, unknown>) => Promise<T | 
       props.flash(t('popup.copyFailed'));
     }
   }
-
-  const range = () => (kind() === 'password' ? { min: 8, max: 64 } : { min: 3, max: 12 });
 
   return (
     <div class="generator">
@@ -268,29 +295,132 @@ function Generator(props: { ask: <T>(m: Record<string, unknown>) => Promise<T | 
           {value() || t('gen.generating')}
         </output>
       </Show>
-      <Show when={length() != null}>
-        <label class="length">
-          <span>{kind() === 'password' ? t('popup.length') : t('popup.words')}</span>
-          <input
-            type="range"
-            min={range().min}
-            max={range().max}
-            value={length()}
-            onInput={(e) => {
-              setLength(Number(e.currentTarget.value));
-              clearTimeout(timer);
-              timer = setTimeout(() => void generate(true), 160);
-            }}
-          />
-          <span class="count">{length()}</span>
-        </label>
-      </Show>
       <div class="actions">
-        <button onClick={() => void generate(true)}>{t('gen.anotherOne')}</button>
+        <button onClick={() => void generate()}>{t('gen.anotherOne')}</button>
         <button class="primary" disabled={!value()} onClick={() => void copy()}>
           {t('popup.copy')}
         </button>
       </div>
+
+      <Show when={kind() === 'password' && password()}>
+        {(p) => (
+          <div class="options">
+            <Amount
+              label={t('gen.length')}
+              value={p().length}
+              range={LENGTH}
+              onChange={(length) => patchPassword({ ...p(), length })}
+            />
+            <div class="option">
+              <span class="label">{t('gen.include')}</span>
+              <div class="chips">
+                <For each={CHARACTER_SETS}>
+                  {([set, title]) => (
+                    <button class="chip" aria-pressed={p()[set]} onClick={() => patchPassword(toggleSet(p(), set))}>
+                      {title}
+                    </button>
+                  )}
+                </For>
+              </div>
+            </div>
+            <div class="minimums">
+              <Count
+                label={t('gen.minNumbers')}
+                aria={t('gen.minimumNumbers')}
+                value={p().minNumbers}
+                disabled={!p().digits}
+                onChange={(minNumbers) => patchPassword({ ...p(), minNumbers })}
+              />
+              <Count
+                label={t('gen.minSpecial')}
+                aria={t('gen.minimumSpecial')}
+                value={p().minSpecial}
+                disabled={!p().symbols}
+                onChange={(minSpecial) => patchPassword({ ...p(), minSpecial })}
+              />
+            </div>
+            <Switch
+              label={t('gen.avoidAmbiguousAria')}
+              on={p().avoidAmbiguous}
+              onChange={(avoidAmbiguous) => patchPassword({ ...p(), avoidAmbiguous })}
+            />
+          </div>
+        )}
+      </Show>
+
+      <Show when={kind() === 'passphrase' && passphrase()}>
+        {(w) => (
+          <div class="options">
+            <Amount label={t('gen.wordCount')} value={w().words} range={WORDS} onChange={(words) => patchPassphrase({ words })} />
+            <label class="option inline">
+              <span class="label">{t('gen.wordSeparator')}</span>
+              <input
+                class="separator"
+                type="text"
+                maxlength={3}
+                value={w().separator}
+                onInput={(e) => patchPassphrase({ separator: e.currentTarget.value.slice(0, 3) })}
+              />
+            </label>
+            <Switch label={t('gen.capitalize')} on={w().capitalize} onChange={(capitalize) => patchPassphrase({ capitalize })} />
+            <Switch label={t('gen.includeNumber')} on={w().includeNumber} onChange={(includeNumber) => patchPassphrase({ includeNumber })} />
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** Length or word count: a slider with the number and −/+ beside it. */
+function Amount(props: { label: string; value: number; range: { min: number; max: number }; onChange: (n: number) => void }) {
+  const clamp = (n: number) => Math.min(props.range.max, Math.max(props.range.min, n));
+  return (
+    <div class="option">
+      <span class="label">{props.label}</span>
+      <div class="amount">
+        <input
+          type="range"
+          min={props.range.min}
+          max={props.range.max}
+          value={props.value}
+          aria-label={props.label}
+          onInput={(e) => props.onChange(Number(e.currentTarget.value))}
+        />
+        <Stepper label={props.label} value={props.value} min={props.range.min} max={props.range.max} onChange={(n) => props.onChange(clamp(n))} />
+      </div>
+    </div>
+  );
+}
+
+/** Minimum numbers / special characters (0–9), dimmed while that set is off. */
+function Count(props: { label: string; aria: string; value: number; disabled: boolean; onChange: (n: number) => void }) {
+  return (
+    <div class="option count" data-disabled={props.disabled}>
+      <span class="label">{props.label}</span>
+      <Stepper label={props.aria} value={props.value} min={MINIMUM.min} max={MINIMUM.max} disabled={props.disabled} onChange={props.onChange} />
+    </div>
+  );
+}
+
+function Stepper(props: { label: string; value: number; min: number; max: number; disabled?: boolean; onChange: (n: number) => void }) {
+  return (
+    <div class="stepper" role="group" aria-label={props.label}>
+      <button aria-label={t('gen.decrease', props.label)} disabled={props.disabled || props.value <= props.min} onClick={() => props.onChange(props.value - 1)}>
+        −
+      </button>
+      <span aria-live="polite">{props.value}</span>
+      <button aria-label={t('gen.increase', props.label)} disabled={props.disabled || props.value >= props.max} onClick={() => props.onChange(props.value + 1)}>
+        +
+      </button>
+    </div>
+  );
+}
+
+function Switch(props: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div class="option inline">
+      <span class="label">{props.label}</span>
+      <button class="switch" role="switch" aria-checked={props.on} aria-label={props.label} onClick={() => props.onChange(!props.on)} />
     </div>
   );
 }
