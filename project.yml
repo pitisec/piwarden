@@ -172,6 +172,7 @@ targets:
       - App/Sources/PointerGate.swift
       - App/Sources/SSHCommand.swift
       - Shared/BrowserPasskey.swift
+      - App/Sources/VaultItemAutoType.swift
       - Shared/EquivalentDomains.swift
       - Shared/IdentifiedArrayBinding.swift
       - Shared/PasskeySaveTarget.swift
@@ -181,6 +182,8 @@ targets:
         product: TriCrypto
       - package: VaultCore
         product: VaultwardenAPI
+      - package: VaultCore
+        product: SSHAgent
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.icontests
