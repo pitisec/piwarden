@@ -28,7 +28,17 @@
     "openToUnlock": "Abrir Triwarden",
     "codeCopied": "Código copiado",
     "youSignInWith": "Aquí iniciaste sesión con $1",
-    "signInCard": "Método de inicio de sesión"
+    "signInCard": "Método de inicio de sesión",
+    "searchAll": "Buscar en todos tus inicios de sesión",
+    "searchHint": "Busca un inicio de sesión guardado para otro sitio. Tú decides si recordar este sitio.",
+    "searchNone": "No se encontraron inicios de sesión.",
+    "notSavedFor": "“$1” no está guardado para $2.",
+    "rememberHint": "Recuerda el sitio y este inicio de sesión se ofrecerá aquí la próxima vez.",
+    "fillOnce": "Rellenar una vez",
+    "fillRemember": "Rellenar y recordar",
+    "back": "Atrás",
+    "siteAdded": "Este sitio se añadió a “$1”.",
+    "siteNotAdded": "Se rellenó, pero no se pudo añadir el sitio a “$1”."
   },
   "ctx": {
     "autofill": "Autorrellenar inicio de sesión",
