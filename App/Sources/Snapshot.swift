@@ -2535,7 +2535,7 @@ private struct NotchPreview: View {
             state.expanded = expanded; state.present = true
             if request {
                 state.request = NotchRequest(id: UUID(), kind: .ssh, symbol: "key.fill", title: "Terminal",
-                                             subtitle: "wants to sign with GitHub development", detail: "git",
+                                             subtitle: String(localized: "wants to sign with \("GitHub development")"), detail: "git",
                                              deadline: .now.addingTimeInterval(42), waiting: 2) { _ in }
             }
         }
