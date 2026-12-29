@@ -7,9 +7,10 @@ import SwiftUI
 extension IconStore {
     static let shared: IconStore = {
         #if DEBUG
-        // Offline checks and demo launches stay off the user's icon cache and login Keychain.
+        // Self-tests, snapshots, benchmarks and demo launches stay off the user's icon cache and login Keychain: an
+        // ad-hoc build gets a new code hash each time, so macOS would ask for the Keychain password after every rebuild.
         let args = CommandLine.arguments
-        if args.contains("--selftest-compatibility") || args.contains("--demo") || args.contains("--demo-full") {
+        if args.contains(where: { arg in ["--selftest", "--snapshot", "--bench", "--demo"].contains { arg.hasPrefix($0) } }) {
             let allowIcons = !args.contains("--selftest-compatibility")
             return IconStore(cacheDir: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
                              key: SymmetricKey(size: .bits256), iconsEnabled: { allowIcons && enabled })
