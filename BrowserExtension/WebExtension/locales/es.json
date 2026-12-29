@@ -130,6 +130,11 @@
     "savedTo": "Guardado en $1.",
     "toAccount": "Se guarda en $1",
     "chooseAccount": "Guardar en la cuenta",
+    "folder": "Carpeta: $1",
+    "noFolder": "Sin carpeta",
+    "chooseFolder": "Guardar en carpeta",
+    "folderUnavailable": "Esta carpeta ya no está disponible. Elige otra carpeta.",
+    "accountUnavailable": "Esta cuenta no está disponible. Desbloquéala o elige otra cuenta.",
     "updated": "Contraseña actualizada."
   }
 }

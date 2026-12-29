@@ -137,6 +137,11 @@
     "savedTo": "Saved to $1.",
     "toAccount": "Saves to $1",
     "chooseAccount": "Save to account",
+    "folder": "Folder: $1",
+    "noFolder": "No folder",
+    "chooseFolder": "Save to folder",
+    "folderUnavailable": "This folder is no longer available. Choose another folder.",
+    "accountUnavailable": "This account is unavailable. Unlock it or choose another account.",
     "updated": "Password updated."
   }
 }
