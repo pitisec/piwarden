@@ -126,13 +126,20 @@ struct KeyboardShortcutsView: View {
         Entry(keys: "Esc", title: "Deny"),
     ])
 
+    static let notchApprovals = Group(title: "Approval requests in the notch", symbol: "checkmark.shield.fill", entries: [
+        Entry(keys: "⌘1", title: "Allow Once"),
+        Entry(keys: "⌘2", title: "10 min"),
+        Entry(keys: "⌘3", title: "Until Lock"),
+        Entry(keys: "⌘I", title: "Details…"),
+    ])
+
     static let notch = Group(title: "Notch status", symbol: "rectangle.topthird.inset.filled", entries: [
         Entry(keys: "-click", title: "Open or close the list"),
         Entry(keys: "-drag", title: "Move it anywhere"),
     ])
 
     private var catalog: [Group] {
-        [Self.window, Self.item, Self.search, Self.palette, Self.otherApp, Self.passwordField, Self.approvals, Self.notch, everywhere]
+        [Self.window, Self.item, Self.search, Self.palette, Self.otherApp, Self.passwordField, Self.approvals, Self.notchApprovals, Self.notch, everywhere]
     }
 
     private func matching(_ group: Group) -> Group? {
@@ -242,7 +249,7 @@ struct KeyboardShortcutsView: View {
         .clipShape(.rect(cornerRadius: 22, style: .continuous))
         .onAppear {
             // These answer only on their own cards; matching them here would light rows the panel can't act on.
-            practice.entries = catalog.filter { $0.id != Self.approvals.id && $0.id != Self.notch.id }.flatMap(\.entries)
+            practice.entries = catalog.filter { ![Self.approvals.id, Self.notchApprovals.id, Self.notch.id].contains($0.id) }.flatMap(\.entries)
             practice.onMatch = { ids in
                 if !query.isEmpty { query = "" }
                 practiceIDs = ids
@@ -735,7 +742,7 @@ struct KeyCap: View {
                     .font(.system(size: 11, weight: .medium))
             }
         }
-        .foregroundStyle(.primary.opacity(0.9))
+        .foregroundStyle(Color.primary.opacity(0.9))
         .padding(.horizontal, symbol != nil || key.count > 1 ? 5 : 0)
         .frame(minWidth: 20, minHeight: 20)
         .background {
