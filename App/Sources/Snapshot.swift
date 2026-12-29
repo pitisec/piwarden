@@ -94,6 +94,8 @@ enum Snapshot {
                 ("access-compact", AnyView(AccessPane(previewProfiles: real, previewGrants: grants.activeGrants(), previewSSHTrusts: sshTrusts, previewAlways: always, previewHistory: history)), CGSize(width: 440, height: 800)),
                 ("history-200", AnyView(AccessPane(previewProfiles: [], previewGrants: [], previewSSHTrusts: [], previewAlways: [], previewHistory: history, previewShowsHistory: true)), CGSize(width: 960, height: 760)),
                 ("notch-collapsed", AnyView(NotchPreview(expanded: false, notch: true, real: real)), CGSize(width: 620, height: 380)),
+                ("notch-collapsed-one", AnyView(NotchPreview(expanded: false, notch: true, real: real, one: true)), CGSize(width: 620, height: 380)),
+                ("notch-collapsed-until-lock", AnyView(NotchPreview(expanded: false, notch: true, real: real, untilLock: true)), CGSize(width: 620, height: 380)),
                 ("notch-expanded", AnyView(NotchPreview(expanded: true, notch: true, real: real)), CGSize(width: 620, height: 380)),
                 ("notch-request", AnyView(NotchPreview(expanded: true, notch: true, real: real, request: true)), CGSize(width: 620, height: 380)),
                 ("notch-capsule", AnyView(NotchPreview(expanded: false, notch: false, real: real)), CGSize(width: 620, height: 380)),
@@ -2516,6 +2518,10 @@ private struct NotchPreview: View {
     let notch: Bool
     let real: [SecretsProfile]
     var request = false
+    /// One approval with a timer, so no "+N" beside the icon.
+    var one = false
+    /// One approval without an end time: the narrowest closed status.
+    var untilLock = false
     @State private var state = NotchStatusState()
 
     var body: some View {
@@ -2532,6 +2538,8 @@ private struct NotchPreview: View {
                 .init(source: .ssh("gh"), symbol: "key.fill", title: "Terminal", detail: "GitHub development", expires: .now.addingTimeInterval(4 * 60 + 5)),
                 .init(source: .tool(UUID()), symbol: "shippingbox", title: real[2].title, detail: "zsh (PID 3311) · 3 keys", expires: nil)
             ].sorted { ($0.expires ?? .distantFuture) < ($1.expires ?? .distantFuture) }
+            if one { state.items = Array(state.items.prefix(1)) }
+            if untilLock { state.items.removeAll { $0.expires != nil } }
             state.expanded = expanded; state.present = true
             if request {
                 state.request = NotchRequest(id: UUID(), kind: .ssh, symbol: "key.fill", title: "Terminal",
