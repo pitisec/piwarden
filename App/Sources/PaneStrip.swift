@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+/// Horizontal scroll views that own swipes starting inside their viewport.
+struct PaneSwipeExclusions: PreferenceKey {
+    static var defaultValue: [Anchor<CGRect>] { [] }
+
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
 /// Narrow-window navigation after Reeder: the panes (sidebar, list, detail) sit side by side on one strip that
 /// slides as a whole. One pane is visible on phone-like widths, two adjacent panes on medium widths.
 /// A two-finger swipe moves the strip with the fingers and springs to the nearest pane.
@@ -36,7 +45,9 @@ struct PaneStrip: View {
             .offset(x: layout.offset + drag)
             .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .clipped()
-            .background(SwipeCatcher(onChange: track, onEnd: finish))
+            .backgroundPreferenceValue(PaneSwipeExclusions.self) { anchors in
+                SwipeCatcher(exclusions: anchors.map { geo[$0] }, onChange: track, onEnd: finish)
+            }
         }
         .animation(.spring(response: 0.38, dampingFraction: 0.86), value: depth)
     }
@@ -89,27 +100,28 @@ struct PaneStrip: View {
 /// Reports horizontal two-finger trackpad swipes over this view: cumulative distance while the fingers move,
 /// then distance and velocity when they lift. Vertical scrolling (lists) passes through untouched.
 private struct SwipeCatcher: NSViewRepresentable {
+    let exclusions: [CGRect]
     let onChange: (CGFloat) -> Void
     let onEnd: (CGFloat, CGFloat) -> Void
 
     func makeNSView(context: Context) -> CatcherView {
-        let view = CatcherView()
-        view.onChange = onChange
-        view.onEnd = onEnd
-        return view
+        CatcherView()
     }
 
     func updateNSView(_ view: CatcherView, context: Context) {
+        view.exclusions = exclusions
         view.onChange = onChange
         view.onEnd = onEnd
     }
 
     final class CatcherView: NSView {
+        override var isFlipped: Bool { true } // Match SwiftUI's top-left origin.
+        var exclusions: [CGRect] = []
         var onChange: (CGFloat) -> Void = { _ in }
         var onEnd: (CGFloat, CGFloat) -> Void = { _, _ in }
         private var monitor: Any?
-        private enum Axis { case undecided, horizontal, vertical }
-        private var axis = Axis.undecided
+        private enum Axis { case undecided, horizontal, passThrough }
+        private var axis = Axis.passThrough
         private var distance: CGFloat = 0
         private var lastDelta: CGFloat = 0
         private var lastTime: TimeInterval = 0
@@ -130,15 +142,17 @@ private struct SwipeCatcher: NSViewRepresentable {
 
         private func handle(_ event: NSEvent) -> NSEvent? {
             guard event.window === window, event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty else { return event }
-            let point = convert(event.locationInWindow, from: nil)
             switch event.phase {
             case .began:
-                guard bounds.contains(point) else { return event }
-                axis = .undecided; distance = 0; velocity = 0; lastTime = event.timestamp
+                // Decide once, even if the fingers reach the end of the row or leave it.
+                let point = convert(event.locationInWindow, from: nil)
+                let canPage = bounds.contains(point) && !exclusions.contains { $0.contains(point) }
+                axis = canPage ? .undecided : .passThrough
+                distance = 0; velocity = 0; lastTime = event.timestamp
                 return event
             case .changed:
                 if axis == .undecided, abs(event.scrollingDeltaX) + abs(event.scrollingDeltaY) > 2 {
-                    axis = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) * 1.4 ? .horizontal : .vertical
+                    axis = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) * 1.4 ? .horizontal : .passThrough
                 }
                 guard axis == .horizontal else { return event }
                 distance += event.scrollingDeltaX
@@ -148,7 +162,7 @@ private struct SwipeCatcher: NSViewRepresentable {
                 onChange(distance)
                 return nil // ours: don't let a list scroll sideways too
             case .ended, .cancelled:
-                defer { axis = .undecided }
+                defer { axis = .passThrough }
                 guard axis == .horizontal else { return event }
                 onEnd(distance, velocity)
                 return nil

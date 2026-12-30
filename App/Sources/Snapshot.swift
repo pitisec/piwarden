@@ -497,6 +497,15 @@ enum Snapshot {
                          appearance: appearance, to: dir.appending(path: "vault-shared-\(name).png"))
             render(desktop(CodesPane().environment(vault).tint(.brand), dark: name == "dark"),
                    size: CGSize(width: 900, height: 620), appearance: appearance, to: dir.appending(path: "vault-shared-codes-\(name).png"))
+            // One-Time Codes with more vault tags than fit: the tags scroll, and the page never pushes the sidebar out.
+            let sharedVaults = vault.organizations
+            vault.organizations += (1...8).map { Grouping(id: "org-many-\($0)", name: "Shared vault \($0)") }
+            vault.requestedSection = nil
+            renderWindow(VaultView().environment(vault).tint(.brand), size: CGSize(width: 1000, height: 620),
+                         appearance: appearance, to: dir.appending(path: "codes-many-vaults-start-\(name).png"),
+                         thenChange: { vault.requestedSection = .codes },
+                         to: dir.appending(path: "codes-many-vaults-\(name).png"))
+            vault.organizations = sharedVaults
             vault.selectedID = "5" // in two shared folders: each a pill
             renderWindow(VaultView(initialSelection: "5").environment(vault).tint(.brand), size: CGSize(width: 1180, height: 860),
                          appearance: appearance, to: dir.appending(path: "vault-shared-two-\(name).png"))
@@ -1081,6 +1090,7 @@ enum Snapshot {
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .fullSizeContentView, .closable, .miniaturizable, .resizable]
         window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true // as in the app's window (.hiddenTitleBar)
         window.appearance = NSAppearance(named: appearance)
         window.setContentSize(resizeFrom ?? size)
         window.orderFrontRegardless()
