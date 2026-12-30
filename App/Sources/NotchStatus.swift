@@ -231,7 +231,7 @@ final class NotchStatusController {
 
     /// A sample SSH request; any answer just clears it.
     func showRequestDemo() {
-        present(NotchRequest(id: UUID(), kind: .ssh, symbol: "key.fill", title: "Terminal", subtitle: "wants to sign with GitHub development",
+        present(NotchRequest(id: UUID(), kind: .ssh, symbol: "key.fill", title: "Terminal", subtitle: String(localized: "wants to sign with \("GitHub development")"),
                              detail: "git", deadline: .now.addingTimeInterval(60), waiting: 2) { [weak self] _ in self?.clearRequest(.ssh) })
     }
     #endif
