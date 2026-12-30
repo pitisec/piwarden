@@ -216,6 +216,10 @@ struct CommandPalette: View {
     @State private var pointer = PointerGate()
     /// The item ↑ / ↓ chose, so it stays chosen when the window's title adds rows above it.
     @State private var chosenItemID: String?
+    /// ↑ / ↓ through what the palette was closed with (see PaletteHistoryRecall).
+    @State private var recall = PaletteHistoryRecall()
+    /// Hands the arrows back to the results a moment after an entry shows.
+    @State private var recallTimer: Task<Void, Never>?
     /// ↵ that came before the window's title did, and the result it was for.
     @State private var pendingReturn: (entryID: String, modifiers: SwiftUI.EventModifiers)?
     /// False while the palette is closed, so the last search never shows for a frame on the next open.
@@ -571,6 +575,7 @@ struct CommandPalette: View {
             query = initialQuery; scopeTokens = []; index = 0
             pointer.hold(at: NSEvent.mouseLocation)
             chosenItemID = nil; pendingReturn = nil
+            recall.reset(); recallTimer?.cancel()
             promoteScopes()
             // Real opens bump quickSearchNonce in show(). Skip focus on the prepare() prebuild
             // (nonce still 0): focusing the SecureField here makes AppKit order the hidden
@@ -593,6 +598,7 @@ struct CommandPalette: View {
         }
         .onChange(of: model.quickSearchDismissNonce) { _, dismissed in
             guard dismissed == model.quickSearchNonce else { return }
+            recordHistory()
             focused = false
             for tool in toolRegistry.tools { tool.sessionDidEnd() }
             pendingAnnouncement?.cancel(); pendingAnnouncement = nil
@@ -605,9 +611,14 @@ struct CommandPalette: View {
             pendingReturn = nil
             actionsFor = nil
             promoteScopes()
+            recall.fieldChanged(historyEntries, to: fieldEntry)
             announceSoon()
         }
-        .onChange(of: scopeTokens) { index = 0; chosenItemID = nil; pendingReturn = nil; pointer.hold(at: NSEvent.mouseLocation); announceSoon() }
+        .onChange(of: scopeTokens) {
+            index = 0; chosenItemID = nil; pendingReturn = nil; pointer.hold(at: NSEvent.mouseLocation)
+            recall.fieldChanged(historyEntries, to: fieldEntry)
+            announceSoon()
+        }
         .onChange(of: toolsMode, initial: true) { _, on in
             model.paletteInTools = on
             // The apps tool scans on its first use of Tools, not at launch.
@@ -692,8 +703,7 @@ struct CommandPalette: View {
                 .font(.system(size: 19))
                 .focused($focused)
                 .accessibilityHint(Text("Up and Down Arrow choose a result. Return opens it, Right Arrow lists what you can do with it."))
-                .onKeyPress(.downArrow) { move(1); return .handled }
-                .onKeyPress(.upArrow) { move(-1); return .handled }
+                .onKeyPress(keys: [.upArrow, .downArrow]) { press in arrow(up: press.key == .upArrow, press.modifiers) }
                 .onKeyPress(.escape) {
                     if actionsFor != nil { closeActions() }
                     else { close() }
@@ -757,15 +767,15 @@ struct CommandPalette: View {
                 Group {
                     switch entry {
                     case .item(let item):
-                        ItemLine(item: item, selected: i == index, highlight: parsed.text)
+                        ItemLine(item: item, selected: i == index && showsSelection, highlight: parsed.text)
                     case .command(let command):
-                        CommandLine(command: command, selected: i == index)
+                        CommandLine(command: command, selected: i == index && showsSelection)
                     case .generated(let request):
-                        GeneratedLine(request: request, value: generated, selected: i == index)
+                        GeneratedLine(request: request, value: generated, selected: i == index && showsSelection)
                     case .ssh(let choice):
-                        SSHPaletteLine(choice: choice, selected: i == index)
+                        SSHPaletteLine(choice: choice, selected: i == index && showsSelection)
                     case .tool(let result):
-                        ToolLine(result: result, selected: i == index)
+                        ToolLine(result: result, selected: i == index && showsSelection)
                     }
                 }
                 .contentShape(.rect)
@@ -1020,6 +1030,65 @@ struct CommandPalette: View {
     }
 
     // MARK: Keys
+
+    /// ↑ / ↓: through the history while the field is empty or shows an entry from it, else through the results.
+    /// ⌥↑ / ⌥↓ always go through the history (in an item's actions they move as ↑ / ↓ do).
+    private func arrow(up: Bool, _ modifiers: SwiftUI.EventModifiers) -> KeyPress.Result {
+        let always = modifiers.contains(.option)
+        if actionsFor == nil {
+            if recallHistory(older: up, always: always) { return .handled }
+            if always { return .handled }
+        }
+        move(up ? -1 : 1)
+        return .handled
+    }
+
+    /// The history of the mode the palette is in: Tools, or the vault (only while it is open).
+    private var historyEntries: [PaletteHistoryEntry] {
+        toolsMode ? model.paletteToolsHistory.entries : model.isUnlocked ? model.paletteVaultHistory.entries : []
+    }
+
+    /// What the field holds, chips included, as the history keeps it.
+    private var fieldEntry: PaletteHistoryEntry { PaletteHistoryEntry(tokens: scopeTokens, text: query) }
+
+    /// While ↑ / ↓ go through the history no row is shown as chosen, unless there is just one (the arrows stay put).
+    private var showsSelection: Bool { !recall.isBrowsing || entries.count == 1 }
+
+    /// Puts the previous (older) or next entry in the field. False when the arrow isn't for the history.
+    private func recallHistory(older: Bool, always: Bool) -> Bool {
+        let list = historyEntries
+        guard let entry = older ? recall.previous(list, showing: fieldEntry, always: always)
+                                : recall.next(list, showing: fieldEntry, always: always) else { return false }
+        scopeTokens = entry.tokens
+        query = entry.text
+        startBrowsingWindow()
+        return true
+    }
+
+    /// After a moment with more than one result, the arrows go back to the results and the first one lights up.
+    private func startBrowsingWindow() {
+        recallTimer?.cancel()
+        recallTimer = Task { @MainActor in
+            try? await Task.sleep(for: PaletteHistoryRecall.browsingWindow)
+            while !Task.isCancelled, recall.isBrowsing {
+                if entries.count > 1 {
+                    recall.endBrowsing()
+                    index = 0
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    /// Every way of closing the palette ends here: what the field held goes first in its mode's history. Over a locked
+    /// vault nothing is kept.
+    private func recordHistory() {
+        if toolsMode { model.paletteToolsHistory.record(fieldEntry) }
+        else if model.isUnlocked { model.paletteVaultHistory.record(fieldEntry) }
+        recall.reset()
+        recallTimer?.cancel()
+    }
 
     private func move(_ delta: Int) {
         let count = entries.count
@@ -1533,6 +1602,12 @@ struct CommandPalette: View {
             list.append(PaletteCommand(id: "add-account", title: String(localized: "Add Account…"), symbol: "person.badge.plus",
                                        keywords: ["login", "sign in", "account"]) { model.bringToFront(); model.beginAddAccount() })
         }
+        list.append(PaletteCommand(id: "clear-palette-history", title: String(localized: "Clear Palette History"),
+                                   symbol: "clock.arrow.circlepath", keywords: ["history", "searches", "recent", "forget"]) {
+            // The palette closes on this command: the vault's history skips that closing, Tools' isn't recorded then.
+            model.paletteVaultHistory.clear()
+            model.paletteToolsHistory.forget()
+        })
         list.append(PaletteCommand(id: "help", title: String(localized: "Triwarden Help"), symbol: "questionmark.circle", shortcut: "⌘?",
                                    keywords: ["help", "guide", "docs"]) { model.showHelp() })
         list.append(PaletteCommand(id: "shortcuts", title: String(localized: "Keyboard Shortcuts"), symbol: "keyboard", shortcut: "⌃⇧/",
