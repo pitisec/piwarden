@@ -10067,6 +10067,28 @@
       },
       "extractionState": "stale"
     },
+    "Clear Palette History": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść historię palety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar historial de la paleta"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκκαθάριση ιστορικού παλέτας"
+          }
+        }
+      }
+    },
     "Clear SSH history?": {
       "localizations": {
         "es": {
@@ -32516,6 +32538,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Προηγούμενο ή επόμενο στοιχείο"
+          }
+        }
+      }
+    },
+    "Previous searches": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprzednie wyszukiwania"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsquedas anteriores"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προηγούμενες αναζητήσεις"
           }
         }
       }

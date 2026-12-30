@@ -104,6 +104,7 @@ struct KeyboardShortcutsView: View {
         Entry(keys: "⇧↵", title: "Open Website"),
         Entry(keys: "⌘O", title: "Connect with SSH"),
         Entry(keys: "→  Tab", title: "All of an item's actions"),
+        Entry(keys: "↑  ⌥↑  ⌥↓", title: "Previous searches"),
         Entry(keys: ">", title: "Commands only", kind: .typed),
         Entry(keys: "gen 24", title: "A new 24-character password", kind: .typed),
     ])

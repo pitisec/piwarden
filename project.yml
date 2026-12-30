@@ -170,6 +170,7 @@ targets:
       - App/Sources/SingleFlight.swift
       - App/Sources/LoginSaveDecision.swift
       - App/Sources/PointerGate.swift
+      - App/Sources/PaletteHistory.swift
       - App/Sources/SSHCommand.swift
       - Shared/BrowserPasskey.swift
       - App/Sources/VaultItemAutoType.swift

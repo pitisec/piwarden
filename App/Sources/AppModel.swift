@@ -971,6 +971,12 @@ final class AppModel {
     /// Generated values the user copied or used, newest first. Memory only; cleared on lock.
     typealias GeneratedEntry = GeneratorHistoryEntry
     var generatorHistory: [GeneratedEntry] = []
+    /// What the palette was closed with over the vault (↑ in its empty field). In memory only, gone when the vault locks.
+    @ObservationIgnored let paletteVaultHistory = PaletteQueryHistory()
+    /// What the palette was closed with in Tools, kept across launches.
+    @ObservationIgnored let paletteToolsHistory = PaletteQueryHistory(entries: PaletteHistoryStore.loadTools()) {
+        PaletteHistoryStore.saveTools($0)
+    }
 
     /// `site`: the page the browser extension generated it for, if any.
     func rememberGenerated(_ value: String, kind: String, site: String? = nil) {
@@ -2729,6 +2735,7 @@ final class AppModel {
         forgetUndo()
         LargeType.close()
         generatorHistory = []
+        paletteVaultHistory.forget()
         AttachmentFiles.wipe()
         sshAgent?.reset()
         cli?.reset()
