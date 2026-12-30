@@ -44,42 +44,12 @@ struct UnlockView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .padding(.bottom, 20)
 
-                // An SSH signature brought the window forward: say who is waiting, and offer a way to refuse.
-                if let request = model.sshAgent?.unlockRequest {
-                    SSHUnlockBanner(request: request) { model.sshAgent?.cancelUnlockRequest() }
-                        .frame(maxWidth: 460)
-                        .padding(.horizontal, 24)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .padding(.top, 44)
-                        .transition(.opacity)
-                } else if let pending = model.pendingCredentialExchange {
-                    HStack(spacing: 12) {
-                        Image(systemName: "square.and.arrow.down.fill")
-                            .font(.system(size: 16))
-                            .foregroundStyle(.tint)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Ready to import from \(pending.sourceName)")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text(pending.preview.items.isEmpty
-                                 ? "Unlock your vault to see why these items can't be imported."
-                                 : "Unlock your vault to review \(pending.preview.items.count) items.")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 8)
-                        Button("Cancel") { model.cancelPendingCredentialExchange() }
-                            .buttonStyle(.appSecondary)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
-                    .frame(maxWidth: 460)
+                // A pending request, along the top.
+                banner
                     .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .padding(.top, 44)
                     .transition(.opacity)
-                }
             }
         }
         .ignoresSafeArea()
@@ -114,6 +84,50 @@ struct UnlockView: View {
             Task { @MainActor in focused = true }
         }
         .onChange(of: password) { _, typed in if !typed.isEmpty, model.errorMessage != nil { model.errorMessage = nil } }
+    }
+
+    /// Name the pending request and offer a way to refuse it.
+    @ViewBuilder
+    private var banner: some View {
+        if let request = model.sshAgent?.unlockRequest {
+            SSHUnlockBanner(request: request) { model.sshAgent?.cancelUnlockRequest() }
+                .frame(maxWidth: 460)
+                .transition(.opacity)
+        } else if let pending = model.pendingCredentialExchange {
+            HStack(spacing: 12) {
+                Image(systemName: "square.and.arrow.down.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ready to import from \(pending.sourceName)")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text(pending.preview.items.isEmpty
+                         ? "Unlock your vault to see why these items can't be imported."
+                         : "Unlock your vault to review \(pending.preview.items.count) items.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Button("Cancel") { model.cancelPendingCredentialExchange() }
+                    .buttonStyle(.appSecondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+            .frame(maxWidth: 460)
+            .transition(.opacity)
+        }
+    }
+
+    /// "Not you? Log out" (all accounts only) above the account pill.
+    private var accountFooter: some View {
+        VStack(spacing: 10) {
+            logOutLine
+            // Account pill.
+            AccountLine()
+                .padding(.horizontal, 24)
+        }
     }
 
     /// "Not you? Log out" at the bottom of the window (all accounts only: one account's door goes back instead).
@@ -326,10 +340,12 @@ private struct AccountLine: View {
     }
 }
 
-/// Embedded Touch ID prompt (the system's own sensor glyph) that unseals every enrolled account in place.
-private struct InlineTouchID: View {
+/// Embedded Touch ID prompt. Access requests target one account, the main door opens all enrolled accounts.
+struct InlineTouchID: View {
     @Environment(AppModel.self) private var model
     var ready: Bool
+    var access: AccessUnlockPrompt? = nil
+    var compact = false
     @State private var context = LAContext()
     @State private var attempt = 0
     @State private var prompting = false
@@ -344,22 +360,28 @@ private struct InlineTouchID: View {
 
     /// Touch ID prompts inline in the sensor glyph. The Mac password (or Apple Watch) needs the system's own sheet:
     /// the embedded view can't take a password, so binding it there would wait forever.
-    private var inline: Bool { model.quickUnlock == .touchID }
+    private var method: AccountStore.QuickUnlockMethod { access?.quickUnlock ?? model.quickUnlock }
+    private var inline: Bool { method == .touchID }
+
+    private func authenticate(_ context: LAContext) async -> AppModel.TouchIDUnlockResult {
+        if let access { return await access.authenticate(context) }
+        return await model.unlockWithTouchID(context: context)
+    }
 
     var body: some View {
         let dark = scheme == .dark
-        let open = hovering || prompting
+        let open = !compact && (access != nil || hovering || prompting)
         HStack(spacing: 0) {
             ZStack {
                 // The system glyph only draws during a prompt; show ours otherwise.
-                Image(systemName: model.quickUnlock.symbol).font(.system(size: 17)).foregroundStyle(.secondary)
+                Image(systemName: method.symbol).font(.system(size: 17)).foregroundStyle(.secondary)
                     .opacity(prompting ? 0 : 1)
                 if inline { TouchIDGlyph(context: context).opacity(prompting ? 1 : 0) }
             }
             .frame(width: 24, height: 24)
             .padding(.leading, 8)
 
-            Text("Use \(model.quickUnlock.name) to unlock").font(.system(size: 12, weight: .semibold))
+            Text("Use \(method.name) to unlock").font(.system(size: 12, weight: .semibold))
                 .fixedSize()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { labelWidth = $0 }
                 .padding(.leading, 8).padding(.trailing, 10)
@@ -377,9 +399,9 @@ private struct InlineTouchID: View {
         .contentShape(.capsule)
         .onHover { h in withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { hovering = h } }
         .onTapGesture { requestManualAttempt() }
-        .help(open ? Text("Try \(model.quickUnlock.name) again") : Text("Use \(model.quickUnlock.name) to unlock"))
+        .help(open ? Text("Try \(method.name) again") : Text("Use \(method.name) to unlock"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Use \(model.quickUnlock.name) to unlock"))
+        .accessibilityLabel(Text("Use \(method.name) to unlock"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { requestManualAttempt() }
         .onChange(of: ready, initial: true) { _, isReady in
@@ -400,12 +422,13 @@ private struct InlineTouchID: View {
                 requestSoftRetryIfNeeded()
             }
         }
+        .onDisappear { if access != nil { context.invalidate() } }
         .task(id: attempt) {
             guard attempt > 0, ready else { return }
             let startedReadyCycle = readyCycle
             guard inline else {
                 withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { prompting = true }
-                await model.unlockWithTouchID()
+                _ = await authenticate(LAContext())
                 withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { prompting = false }
                 return
             }
@@ -424,7 +447,7 @@ private struct InlineTouchID: View {
                 prompting = false
                 return
             }
-            let result = await model.unlockWithTouchID(context: fresh)
+            let result = await authenticate(fresh)
             withAnimation(.snappy(duration: 0.28, extraBounce: 0)) { prompting = false }
             guard result == .retryWhenInteractive else { return }
             retryWhenReady = true
@@ -453,11 +476,13 @@ private struct InlineTouchID: View {
 }
 
 /// Reports whether the SwiftUI unlock surface's own window can present an interactive authentication prompt.
-private struct UnlockWindowReadinessProbe: NSViewRepresentable {
+struct UnlockWindowReadinessProbe: NSViewRepresentable {
+    var needsActiveApp = true
     var changed: (Bool) -> Void
 
     func makeNSView(context: Context) -> ReadinessView {
         let view = ReadinessView()
+        view.needsActiveApp = needsActiveApp
         view.changed = changed
         return view
     }
@@ -469,6 +494,7 @@ private struct UnlockWindowReadinessProbe: NSViewRepresentable {
 
     final class ReadinessView: NSView {
         var changed: ((Bool) -> Void)?
+        var needsActiveApp = true
         private var observers: [NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
@@ -496,7 +522,7 @@ private struct UnlockWindowReadinessProbe: NSViewRepresentable {
 
         func reportSoon() { DispatchQueue.main.async { [weak self] in self?.report() } }
 
-        private func report() { changed?(window?.isKeyWindow == true && NSApp.isActive) }
+        private func report() { changed?(window?.isKeyWindow == true && (!needsActiveApp || NSApp.isActive)) }
 
         private func stopObserving() {
             observers.forEach(NotificationCenter.default.removeObserver)
@@ -608,7 +634,7 @@ private struct TouchIDGlyph: NSViewRepresentable {
     }
 }
 
-/// "git is waiting to sign with GitHub": why the vault window just came forward. Unlocking continues to the usual
+/// A waiting signature also appears on the main door if the user opens it. Unlocking continues to the usual
 /// approval; Cancel refuses the signature. Names only, never key material.
 struct SSHUnlockBanner: View {
     let request: SSHUnlockRequest
