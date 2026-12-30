@@ -137,6 +137,11 @@
     "savedTo": "Zapisano w: $1.",
     "toAccount": "Zapisze w: $1",
     "chooseAccount": "Zapisz na koncie",
+    "folder": "Folder: $1",
+    "noFolder": "Bez folderu",
+    "chooseFolder": "Zapisz w folderze",
+    "folderUnavailable": "Ten folder nie jest już dostępny. Wybierz inny folder.",
+    "accountUnavailable": "To konto jest niedostępne. Odblokuj je lub wybierz inne konto.",
     "updated": "Uaktualniono hasło."
   }
 }

@@ -1278,6 +1278,15 @@ enum AttachmentSelfTest {
 /// real (signed, sandboxed) app: log in → lock → offline unlock from cache → resume session → wrong password → log out.
 @MainActor
 enum SelfTest {
+    private static func saveInFolder(_ id: String, url: String, folder: String,
+                                     bridge: (CLIRequest) async -> CLIResponse) async -> Bool {
+        let folders = await bridge(CLIRequest(command: .pending, query: id, field: "folders", url: url))
+        let stale = await bridge(CLIRequest(command: .pending, query: id, field: "save", url: url, folder: UUID().uuidString))
+        let saved = await bridge(CLIRequest(command: .pending, query: id, field: "save", url: url, folder: folder))
+        let listed = folders.rows?.contains(where: { $0.id == folder }) == true
+        return listed && stale.code == "save_folder" && saved.ok
+    }
+
     /// `--selftest <server> <email> <password> [<second email> <second password>]`
     static func runIfRequested() {
         let args = CommandLine.arguments
@@ -1819,21 +1828,34 @@ enum SelfTest {
                 let same = await bridge(CLIRequest(command: .save, url: page, username: "web-user", password: "web-pass-1"))
                 let changed = await bridge(CLIRequest(command: .save, url: page, username: "web-user", password: "web-pass-2"))
                 let reauth = await bridge(CLIRequest(command: .save, url: page, password: "sudo-prompt"))
-                let added = await bridge(CLIRequest(command: .save, url: "https://new.chiikawa.test/login", username: "newbie", password: "n-0"))
-                let retried = await bridge(CLIRequest(command: .save, url: "https://new.chiikawa.test/login", username: "newbie", password: "n-1"))
+                let newSite = "https://new.chiikawa.test/login"
+                let added = await bridge(CLIRequest(command: .save, url: newSite, username: "newbie", password: "n-0"))
+                let retried = await bridge(CLIRequest(command: .save, url: newSite, username: "newbie", password: "n-1"))
                 let offered = await bridge(CLIRequest(command: .save, url: "https://other.chiikawa.test/", username: "x", password: "y"))
                 let waiting = model.cli.pendingSaves
                 let unwritten = model.items.first { $0.id == webID }?.password == "web-pass-1" && !model.items.contains { $0.host == "new.chiikawa.test" }
-                for save in waiting { await model.cli.answerSave(save.id, save: save.host != "other.chiikawa.test") }
+                let folderID = await model.createFolder(name: "Selftest/Browser", accountId: firstID)
+                for save in waiting {
+                    guard save.host == "new.chiikawa.test", let folderID else {
+                        await model.cli.answerSave(save.id, save: save.host != "other.chiikawa.test")
+                        continue
+                    }
+                    let saved = await saveInFolder(save.id, url: newSite, folder: folderID, bridge: bridge)
+                    check(saved,
+                          "browser: a missing folder keeps the save pending for a retry")
+                }
                 let again = await bridge(CLIRequest(command: .save, url: "https://other.chiikawa.test/", username: "x", password: "y"))
                 let newItem = model.items.first { $0.host == "new.chiikawa.test" }
                 check(same.value == "unchanged" && changed.value == "pending" && reauth.value == "ignored" && added.value == "pending"
                       && retried.value == "pending" && offered.value == "pending" && waiting.count == 3 && unwritten
                       && again.value == "skipped" && model.cli.pendingSaves.isEmpty
                       && model.items.first { $0.id == webID }?.password == "web-pass-2"
-                      && newItem?.username == "newbie" && newItem?.password == "n-1" && !model.items.contains { $0.host == "other.chiikawa.test" },
+                      && newItem?.username == "newbie" && newItem?.password == "n-1"
+                      && !model.items.contains { $0.host == "other.chiikawa.test" },
                       "browser: queue new and changed logins without a dialog, ignore re-auth prompts, retry replaces, respect Not Now")
+                check(folderID != nil && newItem?.folderId == folderID, "browser: new login saved to the chosen folder")
                 for item in model.items where item.name == "Selftest web" || item.host == "new.chiikawa.test" { await model.deleteForever(item) }
+                if let folderID { await model.deleteFolder(folderID) }
                 model.cli.reset()
 
                 model.cli.stop()

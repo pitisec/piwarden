@@ -31,15 +31,28 @@ export default function SavePrompt() {
   /** More than one unlocked account: where a new login can go, and the one picked here (else the one the app named). */
   const [accounts, setAccounts] = createSignal<Row[]>([]);
   const [chosen, setChosen] = createSignal<Row | null>(null);
-  /** The account menu, the same menu as the email one: open, and the row ↑/↓ is on. */
-  const [picking, setPicking] = createSignal(false);
+  const [canChooseFolder, setCanChooseFolder] = createSignal(false);
+  const [folders, setFolders] = createSignal<Row[] | null>(null);
+  const [folder, setFolder] = createSignal<Row | null>(null);
+  const [picking, setPicking] = createSignal<'account' | 'folder' | null>(null);
   const [active, setActive] = createSignal(-1);
+  const choices = () => picking() === 'folder' ? folders() ?? [] : accounts();
+  const selected = (a: Row) => picking() === 'folder'
+    ? a.id === (folder()?.id ?? '')
+    : chosen() ? a.id === chosen()?.id : a.name === row()?.account;
   /** Closed with × or Escape on this page: stays in the app's bell, not shown again here until something new waits. */
   const hidden = new Set<string>();
   let asking = 0;
   let canReportShown = false;
   let shown: string | undefined;
   let promptEl: HTMLDivElement | undefined;
+  let listEl: HTMLDivElement | undefined;
+
+  function resetFolder() {
+    setFolder(null);
+    setFolders(null);
+    setPicking(null);
+  }
 
   function reportShown() {
     const id = row()?.id;
@@ -58,11 +71,15 @@ export default function SavePrompt() {
       setDone(null);
       setError(null);
       setChosen(null);
-      setPicking(false);
+      resetFolder();
     }
+    setCanChooseFolder(reply?.canChooseFolder === true);
     setAccounts(reply?.ok ? (reply.accounts ?? []) : []);
     // The picked account was locked meanwhile: back to the one the app names, instead of a Save that keeps failing.
-    if (!accounts().some((a) => a.id === chosen()?.id)) setChosen(null);
+    if (chosen() && !accounts().some((a) => a.id === chosen()?.id)) {
+      setChosen(null);
+      resetFolder();
+    }
     if (url) setSite(new URL(url).hostname);
     setRow(next);
     canReportShown = reply?.canReportShown === true;
@@ -73,39 +90,79 @@ export default function SavePrompt() {
     if (busy()) return;
     setBusy(true);
     const account = save ? chosen()?.id : undefined;
-    const reply = await send({ command: 'pending', query: r.id, field: save ? 'save' : 'never', ...(account && { account }) });
+    const target = save ? folder()?.id : undefined;
+    const reply = await send({
+      command: 'pending', query: r.id, field: save ? 'save' : 'never',
+      ...(account && { account }), ...(target && { folder: target }),
+    });
     setBusy(false);
-    if (!reply.ok) return setError(replyErrorMessage(reply));
+    if (row()?.id !== r.id) return;
+    if (!reply.ok) {
+      if (reply.code === 'save_folder') {
+        resetFolder();
+        return setError(t('save.folderUnavailable'));
+      }
+      if (reply.code === 'save_account') {
+        setChosen(null);
+        resetFolder();
+        return setError(t('save.accountUnavailable'));
+      }
+      return setError(replyErrorMessage(reply));
+    }
     hidden.add(r.id);
     if (save) {
-      const to = chosen()?.name ?? r.account;
+      const to = folder()?.name ?? chosen()?.name ?? r.account;
       setDone(r.name && !r.provider ? t('save.updated') : to ? t('save.savedTo', to) : t('save.saved'));
       setTimeout(() => void check(), 1600);
     } else void check();
   }
 
   /** A new login can go to another unlocked account; an update stays in the account that has the login. */
-  const canPick = (r: Row) => !r.name && accounts().length > 1;
+  const canPick = (r: Row) => !r.name && (accounts().length > 1 || accounts().some((a) => a.name !== r.account));
   const pick = (a: Row) => {
-    setChosen(a);
-    setPicking(false);
+    if (picking() === 'folder') setFolder(a.id ? a : null);
+    else if (!selected(a)) {
+      setChosen(a);
+      resetFolder();
+    }
+    setError(null);
+    setPicking(null);
   };
-  const openPicker = () => {
-    setActive(Math.max(0, accounts().findIndex((a) => a.name === (chosen()?.name ?? row()?.account))));
-    setPicking(true);
+  const openPicker = async (kind: 'account' | 'folder') => {
+    if (picking() === kind) return setPicking(null);
+    const id = row()?.id;
+    if (!id) return;
+    setError(null);
+    setPicking(kind);
+    if (kind === 'folder' && !folders()) {
+      const account = chosen()?.id;
+      setBusy(true);
+      const reply = await send({ command: 'pending', query: id, field: 'folders', ...(account && { account }) });
+      setBusy(false);
+      if (row()?.id !== id || picking() !== kind) return;
+      if (!reply.ok) {
+        setPicking(null);
+        if (reply.code === 'save_account') return setError(t('save.accountUnavailable'));
+        return setError(replyErrorMessage(reply));
+      }
+      setFolders([{ id: '', name: t('save.noFolder') }, ...(reply.rows ?? [])]);
+    }
+    setActive(Math.max(0, choices().findIndex(selected)));
+    listEl?.children[active()]?.scrollIntoView?.({ block: 'nearest' });
   };
-  const pickerKeys = (e: KeyboardEvent) => {
-    if (!picking()) {
+  const pickerKeys = (e: KeyboardEvent, kind: 'account' | 'folder') => {
+    if (picking() !== kind) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        openPicker();
+        void openPicker(kind);
       }
       return;
     }
-    const list = accounts();
+    const list = choices();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((i) => (e.key === 'ArrowDown' ? Math.min(i + 1, list.length - 1) : Math.max(i - 1, 0)));
+      listEl?.children[active()]?.scrollIntoView?.({ block: 'nearest' });
     } else if (e.key === 'Enter' && list[active()]) {
       e.preventDefault();
       pick(list[active()]!);
@@ -126,12 +183,12 @@ export default function SavePrompt() {
     const keys = (e: KeyboardEvent) => {
       const r = row();
       if (e.key !== 'Escape' || !r) return;
-      if (picking()) setPicking(false);
+      if (picking()) setPicking(null);
       else close(r);
     };
     // A click outside closes the account menu, as with the email menu.
     const outside = (e: MouseEvent) => {
-      if (picking() && promptEl && !e.composedPath().includes((promptEl.getRootNode() as ShadowRoot).host)) setPicking(false);
+      if (picking() && promptEl && !e.composedPath().includes((promptEl.getRootNode() as ShadowRoot).host)) setPicking(null);
     };
     browser.runtime.onMessage.addListener(asked);
     document.addEventListener('visibilitychange', reportShown);
@@ -182,17 +239,32 @@ export default function SavePrompt() {
                         type="button"
                         class="save-detail save-account"
                         aria-haspopup="menu"
-                        aria-expanded={picking()}
-                        aria-activedescendant={picking() && active() >= 0 ? `save-account-${active()}` : undefined}
+                        aria-expanded={picking() === 'account'}
+                        aria-activedescendant={picking() === 'account' ? `save-option-${active()}` : undefined}
                         disabled={busy()}
-                        on:click={() => (picking() ? setPicking(false) : openPicker())}
-                        on:keydown={pickerKeys}
+                        on:click={() => void openPicker('account')}
+                        on:keydown={(e) => pickerKeys(e, 'account')}
                       >
                         <span class="save-account-name">{t('save.toAccount', chosen()?.name ?? a())}</span>
                         {chevron}
                       </button>
                     </Show>
                   )}
+                </Show>
+                <Show when={canChooseFolder() && !r().name}>
+                  <button
+                    type="button"
+                    class="save-detail save-account save-folder"
+                    aria-haspopup="menu"
+                    aria-expanded={picking() === 'folder'}
+                    aria-activedescendant={picking() === 'folder' && folders() ? `save-option-${active()}` : undefined}
+                    disabled={busy()}
+                    on:click={() => void openPicker('folder')}
+                    on:keydown={(e) => pickerKeys(e, 'folder')}
+                  >
+                    <span class="save-account-name">{t('save.folder', folder()?.name ?? t('save.noFolder'))}</span>
+                    {chevron}
+                  </button>
                 </Show>
                 <Show when={error()}>
                   <span class="save-error">{error()}</span>
@@ -209,22 +281,22 @@ export default function SavePrompt() {
               ×
             </button>
           </div>
-          <Show when={picking() && !done()}>
+          <Show when={picking() && !done() && choices().length}>
             <div
               class="menu save-accounts"
               role="menu"
-              aria-label={t('save.chooseAccount')}
+              aria-label={t(picking() === 'folder' ? 'save.chooseFolder' : 'save.chooseAccount')}
               on:mousedown={(e) => e.preventDefault()}
             >
-              <div class="list">
-                <div class="group">{t('save.chooseAccount')}</div>
-                <For each={accounts()}>
+              <div class="group">{t(picking() === 'folder' ? 'save.chooseFolder' : 'save.chooseAccount')}</div>
+              <div class="list" ref={listEl}>
+                <For each={choices()}>
                   {(a, i) => (
                     <div
-                      id={`save-account-${i()}`}
+                      id={`save-option-${i()}`}
                       class="row"
                       role="menuitemradio"
-                      aria-checked={a.name === (chosen()?.name ?? r().account)}
+                      aria-checked={selected(a)}
                       data-active={i() === active()}
                       onMouseEnter={() => setActive(i())}
                       on:click={() => pick(a)}

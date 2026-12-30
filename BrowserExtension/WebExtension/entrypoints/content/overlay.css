@@ -1001,6 +1001,7 @@ button.note-action:focus-visible {
 }
 .save-title {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .save-detail {
   color: color-mix(in srgb, var(--ink) 60%, transparent);
@@ -1008,9 +1009,10 @@ button.note-action:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* With more than one unlocked account the account line opens the email menu's list to send a new login elsewhere. */
+/* Account and folder choices share the email menu's list. */
 .save-account {
   display: flex;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
   max-width: 100%;
@@ -1039,6 +1041,13 @@ button.note-action:focus-visible {
   top: calc(100% + 6px);
   right: 0;
   width: 100%;
+}
+.save-accounts .list {
+  max-height: min(256px, 40vh);
+}
+.save-accounts .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .save-error {
   margin-top: 4px;

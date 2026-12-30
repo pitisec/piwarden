@@ -176,13 +176,12 @@ final class CLIBridge {
         // One entry per site and username: a retry after a typo replaces the first attempt instead of piling up. The same
         // password under another username on the site is the same attempt with the username edited (offered when a
         // suggested password was used, then again on submit), so it replaces too.
-        // With more than one unlocked account every prompt names the one Save writes to — captured here, used at
-        // answer time, so what the card says is what happens. An update writes in the existing login's account, so
-        // that account is the one named; a new login goes to the default account.
+        // Capture the destination now so changing the sidebar selection can't redirect the save.
         let accounts = model?.sessions ?? []
-        let accountID = (existing?.id).flatMap { id in items.first { $0.id == id }?.accountId }
-            ?? (accounts.count > 1 ? model?.defaultAccountId : nil)
-        let accountEmail = accountID.flatMap { id in accounts.first { $0.id == id }?.account.email }
+        // The sidebar can be focused on a locked account while another vault is open.
+        let defaultAccount = accounts.first { $0.id == model?.defaultAccountId } ?? accounts.first
+        let accountID = (existing?.id).flatMap { id in items.first { $0.id == id }?.accountId } ?? defaultAccount?.id
+        let accountEmail = (model?.accounts.count ?? 0) > 1 ? accounts.first { $0.id == accountID }?.account.email : nil
         let replaced = pendingSaves.filter { $0.key == key || ($0.host == host && $0.password == password) }
         if let same = replaced.first(where: { $0.key == key }), same.password == password, same.existingID == existing?.id {
             return "pending"
@@ -248,7 +247,7 @@ final class CLIBridge {
         return reply
     }
 
-    func answerSave(_ id: String, save: Bool, accountID: String? = nil) async -> Bool {
+    func answerSave(_ id: String, save: Bool, accountID: String? = nil, folderID: String? = nil) async -> Bool {
         guard let index = pendingSaves.firstIndex(where: { $0.id == id }) else { return false }
         let pending = pendingSaves.remove(at: index)
         LoginSaveNotifier.withdraw([pending.id])
@@ -268,7 +267,7 @@ final class CLIBridge {
         } else {
             let name = pending.host.hasPrefix("www.") ? String(pending.host.dropFirst(4)) : pending.host
             var edit = CipherEdit(name: name, username: pending.username, password: pending.password,
-                                  uri: "\(pending.scheme)://\(pending.host)")
+                                  uri: "\(pending.scheme)://\(pending.host)", folderId: folderID)
             // A plain custom field, so every Bitwarden client shows it and an export keeps it.
             if let provider = pending.provider {
                 edit.password = nil
@@ -475,10 +474,11 @@ final class CLIBridge {
                                     provider: $0.provider?.rawValue)
                 })
                 reply.canReportShown = true
-                // More than one unlocked account: the card can send a new login to another one.
-                if model.sessions.count > 1 {
+                // Even one unlocked account can be an alternative if the original destination locked.
+                if model.accounts.count > 1 {
                     reply.accounts = model.sessions.map { CLIResponse.Row(id: $0.id, name: $0.account.email, detail: "") }
                 }
+                reply.canChooseFolder = true
                 return reply
             }
             guard let pending = pendingSaves.first(where: { $0.id == id && $0.host == host }) else {
@@ -495,13 +495,36 @@ final class CLIBridge {
                     return .failure(Self.denied)
                 }
             }
+            if request.field == "folders" {
+                guard !pending.isUpdate, let account = request.account ?? pending.accountID,
+                      let session = model.session(for: account) else {
+                    return .failure("Choose an unlocked account.", code: "save_account")
+                }
+                // Folder names can reveal private information. Only fetch them on request, with browser approval.
+                if session.folders.isEmpty { return .list([]) }
+                guard await approve(String(localized: "show folder names for \(session.account.email)"), peer: peer,
+                                    browser: true, browserBundleID: request.browser) else { return .failure(Self.denied) }
+                guard model.isUnlocked, model.session(for: account) === session,
+                      pendingSaves.contains(where: { $0.id == id }) else {
+                    return .failure("Choose an unlocked account.", code: "save_account")
+                }
+                return .list(session.folders.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                    .map { CLIResponse.Row(id: $0.id, name: $0.name, detail: "") })
+            }
             // Another account, picked on the card: only for a new login (an update stays where the login is), and only
             // one that is unlocked now.
-            let account = request.account.flatMap { model.session(for: $0) == nil ? nil : $0 }
-            if save, request.account != nil, account == nil || pending.isUpdate {
-                return .failure("Choose an unlocked account.")
+            if save, pending.isUpdate, request.account != nil || request.folder != nil {
+                return .failure("Choose an unlocked account.", code: "save_account")
             }
-            return await answerSave(id, save: save, accountID: account)
+            if save, !pending.isUpdate {
+                guard let account = request.account ?? pending.accountID, let session = model.session(for: account) else {
+                    return .failure("Choose an unlocked account.", code: "save_account")
+                }
+                if let folder = request.folder, !session.folders.contains(where: { $0.id == folder }) {
+                    return .failure("Choose another folder.", code: "save_folder")
+                }
+            }
+            return await answerSave(id, save: save, accountID: request.account, folderID: request.folder)
                 ? .success("done") : .failure("Couldn't save it. It's still waiting in Triwarden.")
         case .passkey:
             return await addPasskey(request, model: model, peer: peer)
@@ -840,7 +863,7 @@ struct PendingLoginSave: Identifiable, Equatable, Sendable {
     /// The login whose password this replaces; nil saves a new login.
     let existingID: String?
     let existingName: String?
-    /// Where Save writes: set only with more than one unlocked account, so every prompt can say which one.
+    /// The destination captured at submission. Only show the email when multiple accounts are configured.
     let accountID: String?
     let accountEmail: String?
     /// Remembers a "Sign in with" instead of a password (`password` is then empty).
