@@ -2705,7 +2705,7 @@ private struct NoListAnimation: ViewModifier {
 
 /// Sits in each standard-table row's background and turns off the AppKit table's own selection fill and background,
 /// so the row's card shows the selection (as in the drawn list) while VoiceOver still hears a native table.
-private struct TableChrome: NSViewRepresentable {
+struct TableChrome: NSViewRepresentable {
     /// The item list's Letters/Months rotor, set on the table (nil for tables without one).
     var rotor: TableRotor.Marks? = nil
 
@@ -3475,7 +3475,6 @@ struct ItemDetail: View {
     @State private var optionPeek = false
     @State private var peekWait: Task<Void, Never>?
     @State private var starBurst = 0
-    @State private var confirmDelete = false
     @State private var dropping = false
     #if DEBUG
     var previewSecretProfiles: [SecretsProfile]?
@@ -3541,7 +3540,7 @@ struct ItemDetail: View {
                 }
             }
 
-            Label("You choose how long this tool can use the key.", systemImage: "lock.shield")
+            Label("You can use this key with multiple tools. Each tool needs its own approval.", systemImage: "lock.shield")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if item.reprompt {
@@ -3606,15 +3605,16 @@ struct ItemDetail: View {
     }
 
     private var provideToToolButton: some View {
-        Button { model.provideKeyToTool(item) } label: {
+        let title: LocalizedStringKey = secretUses.isEmpty ? "Provide to Tool…" : "Provide to Another Tool…"
+        return Button { model.provideKeyToTool(item) } label: {
             HStack(spacing: 8) {
-                Text("Provide to Tool…")
+                Text(title)
                 Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
                     .accessibilityHidden(true)
             }
         }
         .buttonStyle(.appPrimary)
-        .accessibilityLabel(Text("Provide to Tool…"))
+        .accessibilityLabel(Text(title))
         .accessibilityIdentifier("provideAPIKeyToTool")
     }
 
@@ -3859,11 +3859,6 @@ struct ItemDetail: View {
         }
         // The window puts its corner controls in the header itself only while no item's actions carry them.
         .preference(key: ItemActionsInHeader.self, value: showsHeaderActions)
-        .confirmationDialog("Delete “\(item.name)” forever?", isPresented: $confirmDelete) {
-            Button("Delete Forever", role: .destructive) { Task { await model.deleteForever(item) } }
-        } message: {
-            Text("This can't be undone.")
-        }
         .onChange(of: model.optionHeld, initial: true) { _, held in setOptionPeek(held) }
         .onDisappear { peekWait?.cancel() }
     }
@@ -3874,7 +3869,7 @@ struct ItemDetail: View {
         if item.isDeleted {
             entries = [
                 ActionMenuEntry(title: String(localized: "Restore"), symbol: "arrow.uturn.backward") { Task { await model.restore(item) } },
-                ActionMenuEntry(title: String(localized: "Delete Forever"), symbol: "trash.slash", destructive: true) { confirmDelete = true },
+                ActionMenuEntry(title: String(localized: "Delete Forever"), symbol: "trash.slash", destructive: true) { model.confirmDeleteForever(item) },
             ]
         } else {
             var list: [ActionMenuEntry] = []
@@ -3943,7 +3938,7 @@ struct ItemDetail: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 10)
             } else if item.isDeleted {
                 toolbarButton("arrow.uturn.backward", help: "Restore", effect: .wiggleBack) { Task { await model.restore(item) } }
-                toolbarButton("trash.slash", help: "Delete Forever", effect: .bounce) { confirmDelete = true }
+                toolbarButton("trash.slash", help: "Delete Forever", effect: .bounce) { model.confirmDeleteForever(item) }
                     .foregroundStyle(.red)
             } else {
                 // Reveal, then a divider, whenever the item has anything secret (password, private key, card code…).
