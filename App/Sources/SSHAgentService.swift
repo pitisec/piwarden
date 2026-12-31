@@ -8,7 +8,7 @@ import SSHAgent
 /// 10 minutes, or until the vault locks. An app on the allowlist signs whenever the vault is unlocked.
 ///
 /// While the vault is locked the agent still lists remembered public keys. A signature then asks the person to
-/// unlock (the vault window comes forward and says who is waiting), and continues to the usual approval.
+/// unlock in the notch or a small panel, then continues to the usual approval.
 @MainActor @Observable
 final class SSHAgentService {
     /// App Group folder for logs, the allowlist and remembered public keys (regular files, not sockets).
@@ -56,7 +56,7 @@ final class SSHAgentService {
     private var parsed: [String: (pem: String, key: SSHPrivateKey)] = [:]
     private var publicKeys = SSHPublicKeyCache()
     private var publicKeysFile: URL?
-    private let unlockWait = SSHUnlockWait()
+    @ObservationIgnored private var unlockTask: Task<SSHUnlockWait.Outcome, Never>?
     private var trust = SSHTrustStore()
     var activeTrusts: [SSHTrust] { trust.entries.filter { $0.until.map { $0 > .now } ?? true } }
     private let prompts = SSHApprovalQueue()
@@ -74,22 +74,13 @@ final class SSHAgentService {
 
     private func hidePrompt() {
         approvalPanel.hide()
-        // A locked signature asking in the notch is not an approval card: it stays until its own wait ends.
-        if let notch = model?.notch, unlockRequest == nil || notch.requestID != unlockRequest?.id { notch.clearRequest(.ssh) }
+        model?.notch?.clearRequest(.ssh)
     }
-    /// The grant chosen in the notch for a locked signature, which Touch ID then unlocked for (request ID).
-    private var notchUnlockGrant: (requestID: UUID, grant: SSHGrant)?
     private weak var model: AppModel?
     private let accessLogFile: URL
     private let allowlistFile: URL
     /// Self-test hook: skip the card and Touch ID. Arguments stay (key name, peer process name).
     var approveOverride: ((String, String) -> Bool)?
-    /// Self-test hook: replaces bringing the vault window forward for a locked signature (argument: account ID).
-    var unlockPresenter: ((String) -> Void)?
-
-    private func offerUnlock(_ accountID: String) {
-        if let unlockPresenter { unlockPresenter(accountID) } else { model?.offerUnlockForSSH(accountID: accountID) }
-    }
 
     init(model: AppModel? = nil, logURL: URL = SSHAgentService.logURL, allowlistURL: URL = SSHAgentService.allowlistURL) {
         self.model = model
@@ -148,7 +139,6 @@ final class SSHAgentService {
     /// Turning the agent off also forgets the remembered public keys.
     func stop() {
         reset()
-        cancelUnlockRequest()
         server?.stop()
         server = nil
         if managesLocation {
@@ -161,6 +151,7 @@ final class SSHAgentService {
 
     /// Signing out of an account (nil: every account) forgets its public keys.
     func forgetPublicKeys(accountID: String? = nil) {
+        if accountID == nil || unlockRequest?.accountID == accountID { cancelUnlockRequest() }
         if let accountID { publicKeys.remove(accountID: accountID) } else { publicKeys.removeAll() }
         guard let publicKeysFile else { return }
         if publicKeys.entries.isEmpty {
@@ -174,7 +165,7 @@ final class SSHAgentService {
 
     /// The first ask in this unlock leads with Allow Once. A later ask leads with Trust Until Lock.
     var pendingLeadsWithUntilLock: Bool {
-        guard let pending, !pending.onceOnly else { return false }
+        guard let pending, !pending.onceOnly, !pending.confirmedByUnlock else { return false }
         return SSHApprovalEmphasis.leadsWithUntilLock(priorAsks: accessLog.priorAsks(trustKey: pending.trustKey, since: sessionStarted))
     }
 
@@ -190,7 +181,7 @@ final class SSHAgentService {
     /// The menu bar or a notification tap brings the waiting card back, or the unlock screen when the vault is locked.
     func reveal() {
         if let unlockRequest, !isUnlocked(unlockRequest.accountID) {
-            offerUnlock(unlockRequest.accountID)
+            model?.revealAccessUnlock(id: unlockRequest.id)
             return
         }
         presentPending(reveal: true)
@@ -198,9 +189,12 @@ final class SSHAgentService {
 
     /// "Cancel" on the unlock screen: every signature waiting for unlock is refused.
     func cancelUnlockRequest() {
-        guard unlockRequest != nil else { return }
+        guard let request = unlockRequest else { return }
         unlockRequest = nil
-        Task { await unlockWait.finish(.cancelled) }
+        unlockTask?.cancel()
+        unlockTask = nil
+        model?.cancelAccessUnlock(id: request.id)
+        SSHApprovalNotifier.cancel(request.id)
     }
 
     func revokeTrust(id: String) {
@@ -216,8 +210,25 @@ final class SSHAgentService {
         recent = []
     }
 
+    /// Another account can remain open. Retire only the signing requests and keys from the closing account.
+    func accountWillLock(_ accountID: String) {
+        if unlockRequest?.accountID == accountID { cancelUnlockRequest() }
+        let ids = Set(model?.items.filter { $0.accountId == accountID && $0.kind == .sshKey }.map(\.id) ?? [])
+        guard !ids.isEmpty else { return }
+        for id in ids { parsed[id] = nil }
+        for entry in trust.entries where ids.contains(entry.keyID) { trust.revoke(id: entry.id) }
+        trustedUntilLock = trust.untilLock
+        if !inflight.isEmpty {
+            Task {
+                await prompts.settle(.deny) { ids.contains($0.keyID) }
+                await refreshPending()
+            }
+        }
+    }
+
     /// Forget approvals and parsed keys (on lock). The access log and remembered public keys stay.
     func reset() {
+        cancelUnlockRequest()
         _ = list() // remember the keys as they are at lock, so a key deleted just before is not offered
         authorizationGeneration = UUID()
         authentication?.invalidate()
@@ -228,7 +239,6 @@ final class SSHAgentService {
         parsed = [:]
         trust.reset()
         trustedUntilLock = []
-        notchUnlockGrant = nil
         sessionStarted = .now
         Task { await prompts.denyAll(); await refreshPending() }
     }
@@ -283,22 +293,23 @@ final class SSHAgentService {
     }
 
     private func live(_ listed: SSHPublicIdentity) -> SSHAgentServer.Identity? {
-        identities().first { $0.identity.id == listed.id && $0.identity.key.publicBlob == listed.publicBlob }?.identity
-            ?? identities().first { $0.identity.key.publicBlob == listed.publicBlob }?.identity
+        let matches = identities().filter { $0.accountID == listed.accountID && $0.identity.key.publicBlob == listed.publicBlob }
+        return (matches.first { $0.identity.id == listed.id } ?? matches.first)?.identity
     }
 
     /// A signature for a listed key. While its account is locked, asks to unlock first; then the usual approval.
     private func authorize(_ listed: SSHPublicIdentity, _ peer: SSHAgentServer.Peer, _ operation: SSHOperation) async -> SSHPrivateKey? {
+        guard isRunning else { return nil }
         if let identity = live(listed) {
-            return await approve(identity, peer, operation, unlockedAt: nil) ? identity.key : nil
+            return await approve(identity, peer, operation, accountID: listed.accountID, unlockedAt: nil) ? identity.key : nil
         }
         let requester = SSHProcess.requester(for: peer)
         guard approveOverride == nil, let model, model.accounts.contains(where: { $0.id == listed.accountID }) else {
             record(requester, key: listed.name, operation: operation, outcome: .locked)
             return nil
         }
-        let (outcome, requestID) = await waitForUnlock(requester, key: listed, operation: operation)
-        switch outcome {
+        let generation = authorizationGeneration
+        switch await waitForUnlock(requester, key: listed, operation: operation) {
         case .unlocked: break
         case .cancelled:
             record(requester, key: listed.name, operation: operation, outcome: .denied)
@@ -309,111 +320,62 @@ final class SSHAgentService {
         }
         let unlockedAt = Date.now
         // The account's items arrive just after unlock.
-        for _ in 0..<50 where live(listed) == nil && isUnlocked(listed.accountID) {
+        for _ in 0..<50 where generation == authorizationGeneration && isUnlocked(listed.accountID) && live(listed) == nil {
             try? await Task.sleep(for: .milliseconds(100))
         }
-        guard let identity = live(listed) else {
-            if isUnlocked(listed.accountID) {
-                model.flash(String(localized: "“\(listed.name)” is no longer in the vault, so “\(requester.displayName)” couldn't sign."))
-            }
+        guard generation == authorizationGeneration, isUnlocked(listed.accountID) else {
             record(requester, key: listed.name, operation: operation, outcome: .locked)
             return nil
         }
-        let chosen = notchUnlockGrant.flatMap { $0.requestID == requestID ? $0.grant : nil }
-        return await approve(identity, peer, operation, unlockedAt: unlockedAt, chosen: chosen) ? identity.key : nil
+        guard let identity = live(listed) else {
+            model.flash(String(localized: "“\(listed.name)” is no longer in the vault, so “\(requester.displayName)” couldn't sign."))
+            record(requester, key: listed.name, operation: operation, outcome: .locked)
+            return nil
+        }
+        guard await approve(identity, peer, operation, accountID: listed.accountID, unlockedAt: unlockedAt),
+              generation == authorizationGeneration, isUnlocked(listed.accountID) else { return nil }
+        return identity.key
     }
 
-    /// Shows who is waiting on the unlock screen and waits for that account to unlock, Cancel, or the deadline.
-    private func waitForUnlock(_ requester: SSHRequester, key: SSHPublicIdentity, operation: SSHOperation) async -> (SSHUnlockWait.Outcome, UUID) {
+    /// Share one unlock only within the same account. Each signature still goes through its own approval checks.
+    private func waitForUnlock(_ requester: SSHRequester, key: SSHPublicIdentity, operation: SSHOperation) async -> SSHUnlockWait.Outcome {
         if var request = unlockRequest {
+            guard request.accountID == key.accountID, let unlockTask else { return .cancelled }
             request.waiting += 1
             unlockRequest = request
-            if let notch = model?.notch, notch.requestID == request.id { showUnlockCard(request, on: notch) }
-        } else {
-            let request = SSHUnlockRequest(id: UUID(), displayName: requester.displayName, via: requester.via, keyName: key.name,
-                                           accountID: key.accountID, operation: operation,
-                                           reviewFirst: requester.signature == .invalid || { if case .unrecognized = operation { true } else { false } }(),
-                                           deadline: Date.now.addingTimeInterval(NotchStatusController.seconds(SSHUnlockWait.timeout)))
-            unlockRequest = request
-            if !presentUnlockInNotch(request) {
-                SSHApprovalNotifier.armUnlock(request)
-                offerUnlock(key.accountID)
-            }
-            watchUnlock(request)
+            return await unlockTask.value
         }
-        let id = unlockRequest!.id
-        return (await unlockWait.wait(), id)
-    }
-
-    /// The key's account opens with Touch ID and the notch takes requests: the notch asks, and the answer unlocks
-    /// with Touch ID and signs, without the vault window. Otherwise false: the vault window asks, as before.
-    private func presentUnlockInNotch(_ request: SSHUnlockRequest) -> Bool {
-        // The notch has no room for the signature warning or for what an unknown request means.
-        guard unlockPresenter == nil, !request.reviewFirst, AccountStore.quickUnlockMethod(request.accountID) == .touchID,
-              AccountStore.quickUnlockMethod == .touchID, let notch = model?.notchForApprovals else { return false }
-        showUnlockCard(request, on: notch)
-        return true
-    }
-
-    private func showUnlockCard(_ request: SSHUnlockRequest, on notch: NotchStatusController) {
-        let id = request.id
-        notch.present(NotchRequest(id: id, kind: .ssh, symbol: "key.fill", title: request.displayName,
-            subtitle: SSHPrompt.requestPhrase(request.operation, keyName: request.keyName), detail: request.via,
-            deadline: request.deadline, waiting: request.waiting) { [weak self] choice in
-                guard let self, self.unlockRequest?.id == id else { return }
-                switch choice {
-                case .deny:
-                    notch.clearRequest(.ssh)
-                    cancelUnlockRequest()
-                case .review:
-                    // The vault window, as before: a password, a PIN or another account's door.
-                    notch.clearRequest(.ssh)
-                    offerUnlock(request.accountID)
-                case .once: unlockFromNotch(id, grant: .once, on: notch)
-                case .tenMinutes: unlockFromNotch(id, grant: .tenMinutes, on: notch)
-                case .untilLock: unlockFromNotch(id, grant: .untilLock, on: notch)
-                }
-            })
-    }
-
-    /// Touch ID for the choice made in the notch. Unlocking ends the wait (`watchUnlock`), and the signature then
-    /// goes ahead with that grant, without asking again. A cancelled or failed Touch ID puts the choices back.
-    private func unlockFromNotch(_ id: UUID, grant: SSHGrant, on notch: NotchStatusController) {
-        guard let model else { return }
-        notch.markBusy(id)
-        notchUnlockGrant = (id, grant)
-        Task { @MainActor in
-            let result = await model.unlockWithTouchID()
-            guard result != .unlocked, self.unlockRequest?.id == id else { return }
-            self.notchUnlockGrant = nil
-            notch.markBusy(id, false)
-        }
-    }
-
-    /// Polls rather than hooking every unlock path (password, PIN, Touch ID, an account's own door).
-    private func watchUnlock(_ request: SSHUnlockRequest) {
-        Task { @MainActor in
-            while self.unlockRequest?.id == request.id {
-                try? await Task.sleep(for: .milliseconds(200))
-                guard self.unlockRequest?.id == request.id else { break }
-                if self.isUnlocked(request.accountID) {
-                    // Cleared first: a request arriving now finds the key unlocked and never joins a finished wait.
-                    self.unlockRequest = nil
-                    await self.unlockWait.finish(.unlocked)
-                } else if Date.now >= request.deadline {
-                    self.unlockRequest = nil
-                    await self.unlockWait.finish(.timedOut)
-                }
-            }
+        guard let model else { return .cancelled }
+        let allowNotch: Bool
+        if case .unrecognized = operation { allowNotch = false }
+        else { allowNotch = requester.signature != .invalid }
+        let deadline = ContinuousClock.now.advanced(by: SSHUnlockWait.timeout)
+        let request = SSHUnlockRequest(id: UUID(), displayName: requester.displayName, via: requester.via, keyName: key.name,
+                                       accountID: key.accountID,
+                                       deadline: Date.now.addingTimeInterval(NotchStatusController.seconds(SSHUnlockWait.timeout)))
+        unlockRequest = request
+        SSHApprovalNotifier.armUnlock(request)
+        // A shared task also covers a synchronous refusal (e.g. another prompt already owns the panel).
+        let task = Task<SSHUnlockWait.Outcome, Never> { @MainActor in
+            guard self.unlockRequest?.id == request.id else { return .cancelled }
+            let result = await model.requestAccessUnlock(
+                id: request.id, accountID: request.accountID, title: request.displayName,
+                subtitle: String(localized: "wants to sign with \(request.keyName)"), deadline: deadline, allowNotch: allowNotch
+            ) { [weak self] in self?.unlockRequest?.id == request.id }
+            guard self.unlockRequest?.id == request.id else { return .cancelled }
+            self.unlockRequest = nil
+            self.unlockTask = nil
             SSHApprovalNotifier.cancel(request.id)
-            if let notch = self.model?.notch, notch.requestID == request.id { notch.clearRequest(.ssh) }
+            guard ContinuousClock.now < deadline else { return .timedOut }
+            return result != .cancelled && self.isUnlocked(request.accountID) ? .unlocked : .cancelled
         }
+        unlockTask = task
+        return await task.value
     }
 
     /// `unlockedAt`: the vault was unlocked for this signature, which proves the owner is here.
-    /// `chosen`: the grant already picked in the notch before Touch ID unlocked for this signature.
-    private func approve(_ identity: SSHAgentServer.Identity, _ peer: SSHAgentServer.Peer, _ operation: SSHOperation, unlockedAt: Date?,
-                         chosen: SSHGrant? = nil) async -> Bool {
+    private func approve(_ identity: SSHAgentServer.Identity, _ peer: SSHAgentServer.Peer, _ operation: SSHOperation,
+                         accountID: String, unlockedAt: Date?) async -> Bool {
         if let approveOverride {
             let allowed = approveOverride(identity.name, peer.processName)
             recent.insert((.now, identity.name, peer.processName, allowed), at: 0)
@@ -421,7 +383,7 @@ final class SSHAgentService {
             return allowed
         }
         let requester = SSHProcess.requester(for: peer)
-        guard model?.isUnlocked == true else {
+        guard isUnlocked(accountID) else {
             record(requester, key: identity.name, operation: operation, outcome: .locked)
             return false
         }
@@ -436,14 +398,6 @@ final class SSHAgentService {
             record(requester, key: identity.name, operation: operation, outcome: .allowlisted)
             model?.noteActivity()
             return true
-        }
-
-        if let chosen, unlockedAt != nil, requester.signature != .invalid {
-            let ok = await authenticate(.allow(chosen), requester: requester, identity: identity, operation: operation,
-                                        generation: authorizationGeneration, unlockedAt: unlockedAt)
-            record(requester, key: identity.name, operation: operation, outcome: Self.outcome(ok: ok, choice: .allow(chosen)))
-            if ok { model?.noteActivity() }
-            return ok
         }
 
         // One card never answers for a request it didn't show: another user, server or kind of signature gets its own.
@@ -464,6 +418,11 @@ final class SSHAgentService {
                                appPath: requester.appPath, confirmedByUnlock: unlockedAt != nil,
                                operation: operation, tools: requester.tools, signature: requester.signature)
         let generation = authorizationGeneration
+        let session = model?.session(for: accountID)
+        let current = { [weak self, weak session] in
+            guard let self else { return false }
+            return generation == authorizationGeneration && isUnlocked(accountID) && model?.session(for: accountID) === session
+        }
         let task = Task { @MainActor in
             async let choice = self.prompts.ask(prompt)
             await Task.yield()
@@ -472,7 +431,7 @@ final class SSHAgentService {
             let decided = await choice
             SSHApprovalNotifier.cancel(prompt.id)
             let ok = await self.authenticate(decided, requester: requester, identity: identity, operation: operation,
-                                             generation: generation, unlockedAt: unlockedAt)
+                                             current: current, unlockedAt: unlockedAt)
             if ok { await self.settleCovered() }
             await self.refreshPending()
             return (ok, decided)
@@ -488,14 +447,12 @@ final class SSHAgentService {
     }
 
     private func authenticate(_ choice: SSHChoice, requester: SSHRequester, identity: SSHAgentServer.Identity,
-                              operation: SSHOperation, generation: UUID,
+                              operation: SSHOperation, current: () -> Bool,
                               unlockedAt: Date? = nil) async -> Bool {
         if case .covered = choice {
-            return model?.isUnlocked == true && generation == authorizationGeneration
-                && isCovered(trustKey: requester.trustKey, keyID: identity.id, operation: operation)
+            return current() && isCovered(trustKey: requester.trustKey, keyID: identity.id, operation: operation)
         }
-        guard case .allow(let grant) = choice, !authenticating, generation == authorizationGeneration,
-              model?.isUnlocked == true else { return false }
+        guard case .allow(let grant) = choice, !authenticating, current() else { return false }
         // Unlocking for this very signature already proved the owner. Always Allow still asks: it outlives the unlock.
         let confirmed = grant != .always && unlockedAt.map { Date.now.timeIntervalSince($0) < Self.unlockConfirms } == true
         if !confirmed {
@@ -509,7 +466,7 @@ final class SSHAgentService {
             let ok = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
             guard ok else { return false }
         }
-        guard model?.isUnlocked == true, generation == authorizationGeneration else { return false }
+        guard current() else { return false }
         if grant == .always {
             var list = allowlist
             list.add(SSHAllowlistEntry(trustKey: requester.trustKey, displayName: requester.displayName))
@@ -651,10 +608,6 @@ struct SSHUnlockRequest: Equatable {
     var via: String
     var keyName: String
     var accountID: String
-    /// What the first waiting signature is for. Nil in snapshots.
-    var operation: SSHOperation? = nil
-    /// Its app's signature can't be confirmed, or the request is of an unknown kind: the vault window asks, not the notch.
-    var reviewFirst = false
     var deadline: Date
     var waiting = 1
 }
