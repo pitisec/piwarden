@@ -830,7 +830,7 @@ struct NotchStatusView: View {
                 if let request = state.request {
                     Group {
                         if let unlock = request.unlock {
-                            AccessUnlockCard(prompt: unlock).id(ObjectIdentifier(unlock))
+                            AccessUnlockCard(prompt: unlock, inNotch: true).id(ObjectIdentifier(unlock))
                         } else {
                             NotchRequestCard(request: request)
                         }

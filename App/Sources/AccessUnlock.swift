@@ -223,6 +223,8 @@ private final class AccessUnlockPanel: NSPanel {
 
 struct AccessUnlockCard: View {
     let prompt: AccessUnlockPrompt
+    /// In the notch, Touch ID starts as soon as the card shows, without waiting for the panel to be key.
+    var inNotch = false
     @State private var text = ""
     @State private var usePassword = false
     @State private var focused = false
@@ -283,7 +285,7 @@ struct AccessUnlockCard: View {
         }
         .padding(.horizontal, 22)
         .environment(model)
-        .background { UnlockWindowReadinessProbe(needsActiveApp: false) { interactive = $0 } }
+        .background { UnlockWindowReadinessProbe(needsActiveApp: false, needsKeyWindow: !inNotch) { interactive = $0 } }
         .onAppear { focused = true }
         .onChange(of: text) { _, value in if !value.isEmpty { error = nil } }
     }
