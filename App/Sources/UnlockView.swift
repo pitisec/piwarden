@@ -478,11 +478,14 @@ struct InlineTouchID: View {
 /// Reports whether the SwiftUI unlock surface's own window can present an interactive authentication prompt.
 struct UnlockWindowReadinessProbe: NSViewRepresentable {
     var needsActiveApp = true
+    /// False for the notch: its panel may not stay key (another app keeps focus), and Touch ID still reads there.
+    var needsKeyWindow = true
     var changed: (Bool) -> Void
 
     func makeNSView(context: Context) -> ReadinessView {
         let view = ReadinessView()
         view.needsActiveApp = needsActiveApp
+        view.needsKeyWindow = needsKeyWindow
         view.changed = changed
         return view
     }
@@ -495,6 +498,7 @@ struct UnlockWindowReadinessProbe: NSViewRepresentable {
     final class ReadinessView: NSView {
         var changed: ((Bool) -> Void)?
         var needsActiveApp = true
+        var needsKeyWindow = true
         private var observers: [NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
@@ -502,7 +506,8 @@ struct UnlockWindowReadinessProbe: NSViewRepresentable {
             stopObserving()
             guard let window else { reportSoon(); return }
             let center = NotificationCenter.default
-            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                         NSWindow.didChangeOcclusionStateNotification] {
                 observers.append(center.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated { self?.report() }
                 })
@@ -522,7 +527,10 @@ struct UnlockWindowReadinessProbe: NSViewRepresentable {
 
         func reportSoon() { DispatchQueue.main.async { [weak self] in self?.report() } }
 
-        private func report() { changed?(window?.isKeyWindow == true && (!needsActiveApp || NSApp.isActive)) }
+        private func report() {
+            guard needsKeyWindow else { changed?(window?.isVisible == true); return }
+            changed?(window?.isKeyWindow == true && (!needsActiveApp || NSApp.isActive))
+        }
 
         private func stopObserving() {
             observers.forEach(NotificationCenter.default.removeObserver)
