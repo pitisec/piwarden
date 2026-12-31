@@ -225,6 +225,9 @@ final class NotchStatusController {
     private var demo: [NotchAccessItem] = []
     private var demoEnd: Task<Void, Never>?
 
+    /// Exercise the real panel with synthetic requests and no vault, observers or approval preferences.
+    init() {}
+
     func showDemo() {
         demo = [
             .init(source: .tool(UUID()), symbol: "sparkles", title: "Claude Code", detail: "zsh (PID 4120) · 1 key", expires: .now.addingTimeInterval(90)),
@@ -318,7 +321,10 @@ final class NotchStatusController {
     }
 
     private func refresh() {
-        guard let model else { return }
+        guard let model else {
+            if state.request == nil { hide() }
+            return
+        }
         var items = Self.enabled ? Self.items(model) : []
         #if DEBUG
         demo.removeAll { $0.expires.map { $0 <= .now } ?? false }
@@ -1113,7 +1119,8 @@ private struct NotchSiteHintCard: View {
 }
 
 /// An approval answered in the notch: who asks for what, the time left, and the choices. Return allows (once, or
-/// until lock when that leads), Esc denies, and Details opens the full card. macOS authentication still follows.
+/// until lock when that leads), Esc denies, ⌘1 to ⌘3 pick a duration, and Details (⌘I) opens the full card. macOS
+/// authentication still follows.
 private struct NotchRequestCard: View {
     let request: NotchRequest
 
@@ -1146,6 +1153,8 @@ private struct NotchRequestCard: View {
                 }.frame(height: 30)
             } else {
                 NotchRequestButtons(leadsWithUntilLock: request.leadsWithUntilLock, choose: request.choose)
+                    // New buttons per request: a shortcut otherwise keeps answering the request it was first shown for.
+                    .id(request.id)
             }
         }
         .padding(.horizontal, Self.padding).padding(.bottom, 18).padding(.top, 4)
@@ -1182,27 +1191,33 @@ private struct NotchRequestButtons: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            pill("Deny", style: .quiet) { choose(.deny) }.keyboardShortcut(.cancelAction)
-            pill("Details…", style: .text) { choose(.review) }
+            pill("Deny", keys: "Esc", style: .quiet) { choose(.deny) }.keyboardShortcut(.cancelAction)
+            pill("Details…", keys: "⌘I", style: .text) { choose(.review) }.keyboardShortcut("i")
             Spacer(minLength: 4)
-            pill("10 min", style: .quiet) { choose(.tenMinutes) }
+            // A number always means the same duration, whichever choice leads, so a learned key never grants more.
+            pill("10 min", keys: "⌘2", style: .quiet) { choose(.tenMinutes) }.keyboardShortcut("2")
             if leadsWithUntilLock {
-                pill("Once", style: .quiet) { choose(.once) }
-                pill("Until Lock", style: .primary) { choose(.untilLock) }.keyboardShortcut(.defaultAction)
+                pill("Once", keys: "⌘1", style: .quiet) { choose(.once) }.keyboardShortcut("1")
+                pill("Until Lock", keys: "↵", style: .primary) { choose(.untilLock) }.keyboardShortcut(.defaultAction)
             } else {
-                pill("Until Lock", style: .quiet) { choose(.untilLock) }
-                pill("Allow Once", style: .primary) { choose(.once) }.keyboardShortcut(.defaultAction)
+                pill("Until Lock", keys: "⌘3", style: .quiet) { choose(.untilLock) }.keyboardShortcut("3")
+                pill("Allow Once", keys: "↵", style: .primary) { choose(.once) }.keyboardShortcut(.defaultAction)
             }
         }
     }
 
     private enum PillStyle { case primary, quiet, text }
 
-    private func pill(_ title: LocalizedStringKey, style: PillStyle, action: @escaping () -> Void) -> some View {
+    private func pill(_ title: LocalizedStringKey, keys: String, style: PillStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.system(size: 12, weight: .semibold))
+            HStack(spacing: 7) {
+                Text(title).font(.system(size: 12, weight: .semibold))
+                // The notch is black in both appearances, so the keycap follows the button, not the system.
+                KeyCap(key: keys).environment(\.colorScheme, style == .primary ? .light : .dark)
+                    .opacity(style == .text ? 0.55 : 0.8).accessibilityHidden(true)
+            }
                 .foregroundStyle(style == .primary ? Color.black : .white.opacity(style == .text ? 0.55 : 0.9))
-                .padding(.horizontal, style == .text ? 4 : 12).padding(.vertical, 7)
+                .padding(.leading, style == .text ? 4 : 12).padding(.trailing, style == .text ? 4 : 6).padding(.vertical, 4.5)
                 .background(style == .primary ? AnyShapeStyle(Color.white) : AnyShapeStyle(.white.opacity(style == .text ? 0 : 0.12)), in: Capsule())
                 .fixedSize()
         }.buttonStyle(.plain)
