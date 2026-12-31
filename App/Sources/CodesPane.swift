@@ -151,29 +151,38 @@ struct CodesPane: View {
             if let shared = sharedPeriod {
                 SharedCountdown(clock: shared.clock)
             }
-            // The tags in a plain row (a scroll view up here picks up the toolbar's inset and shifts its contents);
-            // with more vaults than fit, the row fades out at its end.
-            HStack(spacing: 6) {
-                tag(.all, String(localized: "All"), "clock.badge.checkmark", list.count, iconOnly: true)
-                tag(.recent, String(localized: "Recently Used"), "clock.arrow.circlepath", recentCodeIDs.count, iconOnly: true)
-                if !model.visibleOrganizations.isEmpty {
-                    tag(.vault(AppModel.VaultFilter.personalKey), String(localized: "My vault"), "person",
-                        list.filter { $0.organizationId == nil }.count, iconOnly: true)
-                    ForEach(model.visibleOrganizations) { org in
-                        tag(.vault(org.id), org.name, "building.2", list.filter { $0.organizationId == org.id }.count)
+            // With more vaults than fit, the row scrolls sideways and fades out at its end; it never sets the page's
+            // width (a fixed-size row here pushed the sidebar out of the window). Picking a tag brings it into view.
+            ScrollViewReader { scroller in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        tag(.all, String(localized: "All"), "clock.badge.checkmark", list.count, iconOnly: true)
+                        tag(.recent, String(localized: "Recently Used"), "clock.arrow.circlepath", recentCodeIDs.count, iconOnly: true)
+                        if !model.visibleOrganizations.isEmpty {
+                            tag(.vault(AppModel.VaultFilter.personalKey), String(localized: "My vault"), "person",
+                                list.filter { $0.organizationId == nil }.count, iconOnly: true)
+                            ForEach(model.visibleOrganizations) { org in
+                                tag(.vault(org.id), org.name, "building.2", list.filter { $0.organizationId == org.id }.count)
+                            }
+                        }
                     }
+                    .padding(.vertical, 4).padding(.leading, 2)
+                    .padding(.trailing, 16) // scrolled to the end, the last tag clears the fade
+                }
+                .scrollIndicators(.never)
+                .contentMargins(.vertical, 0, for: .scrollContent) // or the toolbar's inset shifts the tags up, out of the row
+                .frame(height: 40)
+                .onChange(of: filter) { _, picked in
+                    withAnimation(.snappy(duration: 0.25)) { scroller.scrollTo(picked, anchor: .center) }
                 }
             }
-            .fixedSize()
-            .padding(.vertical, 4).padding(.horizontal, 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .clipped()
             .mask {
                 HStack(spacing: 0) {
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 16)
                 }
             }
+            .anchorPreference(key: PaneSwipeExclusions.self, value: .bounds) { [$0] }
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                 TextField("Filter", text: $query, prompt: Text("Filter codes"))
@@ -207,6 +216,7 @@ struct CodesPane: View {
         VaultTag(title: title, symbol: symbol, count: count, picked: filter == value, iconOnly: iconOnly) {
             withAnimation(.snappy(duration: 0.25)) { filter = value }
         }
+        .id(value)
     }
 
     private func card(_ item: VaultItem) -> some View {
